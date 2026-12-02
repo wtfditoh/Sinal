@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>SINAL — Comunidade</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#090E1A">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="design-refresh.css">
+</head>
+<body>
+<div class="app-shell">
+  <div class="topbar">
+    <div class="brand">
+      <button class="avatar-btn" id="topbarAvatar"></button>
+      <div class="brand-name">SINAL</div>
+    </div>
+    <button class="icon-btn" id="logoutBtn" title="Sair">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+  </div>
+  <main>
+    <a href="equipe.html" style="color:var(--text-dim); font-size:13px; text-decoration:none;">‹ Equipe</a>
+    <div class="month-nav" style="margin-top:8px;"><div class="month-label">Comunidade</div></div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="tabAtividade">📢 Atividade</button>
+      <button class="sub-tab" id="tabMural">📌 Mural</button>
+      <button class="sub-tab" id="tabAjuda">🆘 Ajuda <span class="solicitacoes-badge" id="badgeAjuda" style="display:none;">0</span></button>
+    </div>
+
+    <div id="painelAtividade"><div id="listaFeed"></div></div>
+
+    <div id="painelMural" style="display:none;">
+      <form id="muralForm" style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="muralInput" maxlength="140" placeholder="Deixa um recado pra galera..." style="flex:1; background:var(--bg-elevated); border:1px solid var(--border); border-radius:8px; padding:10px 12px; color:var(--text); font-size:13px;">
+        <button type="submit" class="btn btn-primary" style="flex-shrink:0;">Postar</button>
+      </form>
+      <div id="listaMural"></div>
+    </div>
+
+    <div id="painelAjuda" style="display:none;">
+      <button class="btn btn-primary" id="novoPedidoBtn" style="width:100%; margin-bottom:10px;">+ Novo pedido</button>
+      <div id="listaPedidos"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="pedidoModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title">Novo pedido</div>
+    <form id="pedidoForm">
+      <div class="field">
+        <label for="pdTitulo">O que precisa</label>
+        <input type="text" id="pdTitulo" required placeholder='ex: Cartaz pra evento de jovens'>
+      </div>
+      <div class="field">
+        <label for="pdDescricao">Detalhes</label>
+        <textarea id="pdDescricao" rows="3" placeholder="Informações que ajudam quem for fazer"></textarea>
+      </div>
+      <div class="field">
+        <label for="pdSolicitante">Quem pediu (opcional)</label>
+        <input type="text" id="pdSolicitante" placeholder="ex: Irmã Marta">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="pedidoCancelBtn">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Publicar pedido</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="comunidade.js"></script>
+<script type="module" src="nav.js"></script>
+</body>
+</html>
