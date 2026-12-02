@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Painel de Mídia</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#090E1A" name="theme-color"/>
+<link href="style.css" rel="stylesheet"/>
+<link href="design-refresh.css" rel="stylesheet"/>
+</head>
+<body class="page-index">
+<div class="login-wrap"><aside class="login-story"><div class="story-brand"><span aria-hidden="true" class="signal-symbol"></span>SINAL</div><div class="story-content"><div class="eyebrow">FEITO PARA QUEM SERVE</div><h1>Nos bastidores.<br/><span>No mesmo propósito.</span></h1><p>Cultos, escalas e criatividade. Um espaço para cuidar de cada detalhe com a sua equipe de mídia.</p><div class="story-tags"><span>Organização</span><span>Equipe</span><span>Criatividade</span></div></div><div class="story-foot">SINAL · Sua equipe. Um só lugar.</div></aside>
+<div class="login-card">
+<div class="login-mark"></div>
+<div class="login-title">Bom ter você aqui.</div>
+<div class="login-sub">Entre com seu nome e senha para acessar o painel da equipe.</div>
+<form id="loginForm">
+<div class="field">
+<label for="nome">Seu nome</label>
+<input autocomplete="username" id="nome" placeholder="ex: joão" required="" type="text"/>
+</div>
+<div class="field">
+<label for="senha">Senha</label>
+<div class="campo-senha">
+<input autocomplete="current-password" id="senha" placeholder="••••••••" required="" type="password"/>
+<button aria-label="Mostrar senha" class="toggle-senha" data-alvo="senha" type="button"></button>
+</div>
+</div>
+<button class="login-btn" id="loginBtn" type="submit">Entrar</button>
+<div class="login-error" id="loginError">Nome ou senha incorretos.</div>
+</form>
+<p class="login-note">SINAL · painel da equipe de mídia</p></div>
+</div>
+<script src="index-inline-1.js" type="module"></script>
+<script src="auth.js" type="module"></script>
+<script src="index-inline-3.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>

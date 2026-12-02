@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Estúdio</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#090E1A" name="theme-color"/>
+<link href="estudio.css" rel="stylesheet"/>
+<link href="design-refresh.css" rel="stylesheet"/>
+</head>
+<body class="page-estudio">
+<div class="app"><a class="studio-back" href="criar.html">← Espaço criativo</a>
+<!-- CABEÇALHO -->
+<header class="header">
+<div class="brand">
+<div class="brand-mark"></div>
+<div>
+<h1>SINAL Studio</h1>
+<p>Gerenciador interno da mídia</p>
+</div>
+</div>
+<div class="online">
+<span></span>
+
+ONLINE
+
+</div>
+<button aria-label="Sair" class="estudio-sair" id="estudioSairBtn" title="Sair" type="button">Sair</button>
+</header>
+<!-- ABAS -->
+<div class="top-tabs">
+<button class="top-tab active" id="tabUploadBtn" type="button">Upload</button>
+<button class="top-tab" id="tabIABtn" type="button">IA</button>
+</div>
+<div id="painelUpload">
+<!-- CARD PRINCIPAL -->
+<section class="card">
+<div class="title">
+
+UPLOAD DE IMAGEM
+
+</div>
+<label class="upload-area" for="file">
+<input accept="image/*" id="file" type="file"/>
+<!-- ESTADO VAZIO -->
+<div id="emptyState">
+<div class="upload-icon">
+
+↑
+
+</div>
+<h2>
+
+Enviar imagem
+
+</h2>
+<p>
+
+Clique ou arraste uma imagem
+
+</p>
+</div>
+<!-- PREVIEW -->
+<div class="hidden" id="previewBox">
+<img id="preview"/>
+<div class="file-info">
+<span id="fileName">
+
+imagem.png
+
+</span>
+<button id="remove" type="button">
+
+✕
+
+</button>
+</div>
+</div>
+</label>
+<!-- RENOMEAR -->
+<div class="rename-box">
+<label>
+
+Nome personalizado
+
+</label>
+<input id="renameInput" placeholder="ex: cartaz-retiro-2026" type="text"/>
+<p>
+
+Opcional. Se vazio mantém o nome original.
+
+</p>
+</div>
+<!-- STATUS -->
+<div class="status-box">
+<span id="statusDot"></span>
+<span id="status">
+
+Aguardando imagem
+
+</span>
+</div>
+<!-- BARRA -->
+<div class="progress hidden">
+<div id="progressBar"></div>
+</div>
+<!-- BOTÃO -->
+<button id="upload" type="button">
+
+⚡ GERAR LINK DIRETO
+
+</button>
+</section>
+<!-- RESULTADO -->
+<section class="card hidden" id="resultCard">
+<div class="title">
+
+LINK GERADO ✓
+
+</div>
+<div class="link-box">
+<span id="url">
+</span>
+<button id="copy" type="button">
+
+📋 COPIAR LINK
+
+</button>
+</div>
+</section>
+</div> <!-- fim painelUpload -->
+<!-- IA DO SINAL -->
+<div class="hidden" id="painelIA">
+<section class="card" id="iaCard">
+<div class="ia-header">
+<div class="ia-titulo">✨ IA do SINAL</div>
+<div class="ia-subtitulo">Assistente para mídia da igreja.</div>
+</div>
+<div class="ia-modo-tabs">
+<button class="ia-modo-tab active" id="modoCultoBtn" type="button">🎤 Legenda de culto</button>
+<button class="ia-modo-tab" id="modoLivreBtn" type="button">💬 Livre</button>
+</div>
+<!-- MODO: LEGENDA DE CULTO -->
+<div id="painelModoCulto">
+<div class="ia-field">
+<label>Nome do culto</label>
+<div class="ia-input-emoji">
+<input id="cultoNome" placeholder="ex: Culto de Jovens" type="text"/>
+<span id="cultoEmojiPreview">🙏</span>
+</div>
+</div>
+<div class="ia-field">
+<label>Tema / o que foi pregado</label>
+<textarea id="cultoTema" placeholder="ex: A importância de perdoar e seguir em frente" rows="3"></textarea>
+</div>
+<div class="ia-field">
+<label>Versículo (opcional)</label>
+<input id="cultoVersiculo" placeholder="deixa em branco que a IA sugere um" type="text"/>
+</div>
+<button class="ia-btn-gerar" id="gerarLegendaCultoBtn" type="button">
+<span id="gerarLegendaCultoTexto">✨ Gerar legenda</span>
+</button>
+</div>
+<!-- MODO: LIVRE -->
+<div class="hidden" id="painelModoLivre">
+<div class="ia-sugestoes">
+<button class="ia-chip" data-texto="Escreva um aviso pra equipe" type="button">📢 Aviso</button>
+<button class="ia-chip" data-texto="Crie um convite pro culto" type="button">🙏 Convite</button>
+<button class="ia-chip" data-texto="Crie um roteiro de reel curto" type="button">🎬 Reel</button>
+<button class="ia-chip" data-texto="Sugira ideias de carrossel pro Instagram" type="button">📷 Carrossel</button>
+<button class="ia-chip" data-texto="Faça hashtags pra esse post" type="button">🏷️ Hashtags</button>
+<button class="ia-chip" data-texto="Melhore este texto: " type="button">✍️ Melhorar texto</button>
+</div>
+<textarea class="ia-textarea" id="iaInput" placeholder="Descreva o que deseja..." rows="4"></textarea>
+<button class="ia-btn-gerar" id="iaGerarBtn" type="button">
+<span id="iaGerarTexto">✨ Gerar</span>
+</button>
+</div>
+<div class="ia-erro hidden" id="iaErro"></div>
+<div class="ia-historico-cabecalho">
+<div class="title">HISTÓRICO</div>
+<button class="ia-limpar-historico" id="iaLimparHistoricoBtn" type="button">🗑 Limpar</button>
+</div>
+<div id="iaHistorico"></div>
+</section>
+</div> <!-- fim painelIA -->
+</div>
+<script src="estudio.js" type="module"></script>
+<script src="estudio-inline-2.js" type="module"></script>
+<script src="nav.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>

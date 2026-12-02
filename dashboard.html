@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Dashboard</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#090E1A" name="theme-color"/>
+<link href="style.css" rel="stylesheet"/>
+<link href="design-refresh.css" rel="stylesheet"/>
+</head>
+<body class="page-dashboard"><a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo</a>
+<div class="app-shell">
+<div class="topbar">
+<div class="brand">
+<button aria-label="Abrir meu perfil" class="avatar-btn" id="topbarAvatar"></button>
+<div class="brand-name">SINAL</div>
+<span class="brand-caption">Mídia da igreja</span></div>
+<button aria-label="Ativar notificações" class="icon-btn" id="btnAtivarNotif" style="display:none; margin-left:auto; margin-right:8px;" title="Ativar notificações">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"></path>
+</svg>
+<span class="notif-dot active"></span>
+</button>
+<button aria-label="Sair" class="icon-btn" id="logoutBtn" title="Sair">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+<polyline points="16 17 21 12 16 7"></polyline>
+<line x1="21" x2="9" y1="12" y2="12"></line>
+</svg>
+</button>
+</div>
+<main id="conteudoPrincipal"><section class="page-heading"><div><div class="eyebrow">PLANEJAMENTO</div><h1>Cultos</h1><p>Cada culto organizado. Cada detalhe no lugar.</p></div><button aria-label="Novo culto" class="fab-inner page-add" id="addBtn" title="Novo culto"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-width="2.5" viewBox="0 0 24 24" width="24"><path d="M12 5v14M5 12h14"></path></svg><span>Novo culto</span></button></section>
+<div class="dash-semana-header">
+<div class="dash-semana-nav">
+<button aria-label="Mês anterior" class="month-arrow" id="prevMonth">‹</button>
+<div class="month-label" id="monthLabel">—</div>
+<button aria-label="Próximo mês" class="month-arrow" id="nextMonth">›</button>
+</div>
+</div>
+<div class="dash-summary"><div class="proximo-culto-card" id="proximoCultoBox" style="display:none;">
+<div class="proximo-culto-label">PRÓXIMO CULTO</div>
+<div class="proximo-culto-countdown" id="proximoCultoContagem"></div>
+<div class="proximo-culto-nome" id="proximoCultoTexto"></div>
+<div class="proximo-culto-sub" id="proximoCultoSub"></div>
+</div><div class="dash-stats-row">
+<div class="dash-stats-col">
+<div class="dash-stat-card">
+<span class="dash-stat-num" id="totalCultos">0</span>
+<span class="dash-stat-tag">cultos</span>
+</div>
+<div class="dash-stat-card">
+<span class="dash-stat-num green" id="totalPostados">0</span>
+<span class="dash-stat-tag">postados</span>
+</div>
+<div class="dash-stat-card">
+<span class="dash-stat-num red" id="totalPendentes">0</span>
+<span class="dash-stat-tag">pendentes</span>
+</div>
+</div>
+<div class="dash-anel-wrap">
+<svg class="anel-svg" viewBox="0 0 120 120">
+<circle class="anel-trilho" cx="60" cy="60" r="52"></circle>
+<circle class="anel-preenchido" cx="60" cy="60" id="anelPreenchido" r="52"></circle>
+</svg>
+<div class="anel-texto">
+<div class="anel-pct" id="anelPct">0%</div>
+<div class="anel-label">no ar</div>
+</div>
+</div>
+</div></div>
+<div class="dash-actions"><button class="acao-rapida" id="compartilharPendenciasBtn">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="18"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"></path></svg>
+<span>Compartilhar pendências</span>
+</button><div class="solicitacoes-section">
+<div class="solicitacoes-header" id="pedidosSectionToggle">
+<span>Formulários dos líderes</span>
+<span class="solicitacoes-badge" id="pedidosSectionBadge" style="display:none;">0</span>
+<span class="solicitacoes-seta" id="pedidosSectionSeta">▾</span>
+</div>
+<div class="solicitacoes-body" id="pedidosSectionBody" style="display:none;">
+<div id="painelLideres">
+<button class="btn btn-primary" id="novaSolicitacaoBtn" style="width:100%; margin-bottom:10px;">+ Gerar link pra líder</button>
+<div id="listaSolicitacoes"></div>
+</div>
+</div>
+</div></div>
+<div class="dash-cultos-titulo">Cultos do mês</div>
+<div id="listaCultos">
+<div class="skeleton skeleton-culto"></div>
+<div class="skeleton skeleton-culto"></div>
+</div>
+<div class="empty-state" id="emptyState" style="display:none;">
+<div><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" style="margin:0 auto;" viewBox="0 0 24 24" width="34"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"></path></svg></div>
+<p>Nenhum culto cadastrado nesse mês ainda.<br/>Toca no + pra adicionar o primeiro.</p>
+</div>
+</main>
+
+</div>
+<!-- Modal: novo culto -->
+<div class="modal-overlay" id="modalOverlay">
+<div class="modal-sheet">
+<div class="modal-title">Novo culto</div>
+<form id="cultoForm">
+<div class="field">
+<label for="cData">Data</label>
+<input id="cData" required="" type="date"/>
+</div>
+<div class="field">
+<label for="cTipo">Tipo de culto</label>
+<input id="cTipo" placeholder="ex: Culto de Jovens, Domingo Manhã" required="" type="text"/>
+</div>
+<div class="field">
+<label for="cTema">Tema</label>
+<input id="cTema" placeholder="ex: Fé em tempos de espera" type="text"/>
+</div>
+<div class="field">
+<label for="cPregador">Pregador (opcional)</label>
+<input id="cPregador" placeholder="ex: Pastor João" type="text"/>
+</div>
+<div class="field">
+<label for="cEventoParte">Evento à parte (opcional)</label>
+<input id="cEventoParte" placeholder="ex: Batismo logo após o culto" type="text"/>
+</div>
+<div class="field">
+<label for="cVersiculo">Versículo-chave</label>
+<textarea id="cVersiculo" placeholder="ex: Hebreus 11:1" rows="2"></textarea>
+</div>
+<div class="modal-actions">
+<button class="btn" id="cancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" type="submit">Salvar culto</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Modal: nova solicitação a líder -->
+<div class="modal-overlay" id="solicitacaoModalOverlay">
+<div class="modal-sheet">
+<div class="modal-title">Gerar link pra líder</div>
+<form id="solicitacaoForm">
+<div class="field">
+<label for="sTitulo">Nome do culto/departamento</label>
+<input id="sTitulo" placeholder="ex: Culto de Senhoras" required="" type="text"/>
+</div>
+<div class="field">
+<label for="sData">Data do culto (se já souber)</label>
+<input id="sData" type="date"/>
+</div>
+<div class="modal-actions">
+<button class="btn" id="solicitacaoCancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" type="submit">Gerar link</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Modal: link gerado -->
+<div class="modal-overlay" id="linkModalOverlay">
+<div class="modal-sheet" style="text-align:center;">
+<div style="margin-bottom:8px;"><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" style="margin:0 auto;" viewBox="0 0 24 24" width="34"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
+<div class="modal-title" style="text-align:center;">Link pronto!</div>
+<p style="font-size:13px; color:var(--text-dim); margin-bottom:16px;">
+      Manda esse link pra pessoa responsável preencher.
+    </p>
+<div class="link-box" id="linkGeradoTexto"></div>
+<div class="modal-actions">
+<button class="btn" id="linkFecharBtn" type="button">Fechar</button>
+<button class="btn btn-primary" id="linkCopiarBtn" type="button">Copiar link</button>
+</div>
+</div>
+</div>
+<!-- Modal: ver/aplicar resposta -->
+<div class="modal-overlay" id="respostaModalOverlay">
+<div class="modal-sheet">
+<div class="modal-title" id="respostaModalTitulo">Resposta</div>
+<div id="respostaModalCorpo"></div>
+<div class="modal-actions">
+<button class="btn" id="respostaFecharBtn" type="button">Fechar</button>
+<button class="btn btn-primary" id="respostaAplicarBtn" type="button">Aplicar ao culto</button>
+</div>
+</div>
+</div>
+<!-- Modal: detalhe do culto -->
+<div class="modal-overlay" id="cultoDetalheOverlay">
+<div class="modal-sheet" style="max-height:90vh; overflow-y:auto;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+<div>
+<div class="modal-title" id="detalheTipo" style="margin-bottom:2px;">Culto</div>
+<div id="detalheData" style="font-family:var(--font-mono); font-size:12px; color:var(--text-faint);"></div>
+</div>
+<div class="detalhe-status pendente" id="detalheStatus"></div>
+</div>
+<div class="detalhe-grid">
+<div class="detalhe-campo"><div class="detalhe-label">Tema</div><div class="detalhe-valor" id="detalheTema"></div></div>
+<div class="detalhe-campo"><div class="detalhe-label">Pregador</div><div class="detalhe-valor" id="detalhePregador"></div></div>
+<div class="detalhe-campo" style="grid-column:1/-1;"><div class="detalhe-label">Versículo</div><div class="detalhe-valor" id="detalheVersiculo"></div></div>
+<div class="detalhe-campo" style="grid-column:1/-1;"><div class="detalhe-label">Observações</div><div class="detalhe-valor" id="detalheEventoParte"></div></div>
+</div>
+<div class="detalhe-secao-titulo">Escalados no dia</div>
+<div id="detalheEscalados" style="margin-bottom:12px;"></div>
+<a class="btn" href="#" id="detalheChecklistBtn" style="display:block; text-align:center; text-decoration:none; margin-bottom:20px;">Abrir checklist do culto</a>
+<div class="detalhe-secao-titulo">
+      Galeria de fotos
+      <label class="galeria-add-btn" id="galeriaAddLabel">
+<svg fill="none" height="14" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="14"><path d="M12 5v14M5 12h14"></path></svg>
+        Adicionar
+        <input accept="image/*" id="galeriaFileInput" multiple="" style="display:none;" type="file"/>
+</label>
+</div>
+<div id="galeriaUploadStatus" style="display:none; font-size:12px; color:var(--text-faint); margin-bottom:8px;">⏳ Enviando fotos...</div>
+<div class="galeria-grid" id="detalheGaleria"></div>
+<div class="modal-actions" style="margin-top:20px;">
+<button class="btn" id="detalheEditarBtn" type="button">✎ Editar</button>
+<button class="btn btn-excluir" id="detalheExcluirBtn" style="flex:0 0 auto;" type="button">🗑</button>
+<button class="btn" id="cultoDetalheFecharBtn" style="flex:1;" type="button">Fechar</button>
+</div>
+</div>
+</div>
+<script src="dashboard.js" type="module"></script>
+<script src="nav.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>
