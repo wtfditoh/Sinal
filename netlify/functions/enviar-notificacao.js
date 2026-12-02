@@ -1,7 +1,7 @@
 const { getMessaging } = require("firebase-admin/messaging");
 const { init, corsHeaders, exigirUsuario, HttpErro } = require("./_shared");
 
-const SITE = process.env.SITE_URL || "https://sinalpv.netlify.app";
+const SITE = process.env.URL || process.env.DEPLOY_PRIME_URL || "";
 
 exports.handler = async (event) => {
 
