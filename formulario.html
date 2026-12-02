@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informações do culto</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#FFF8EC">
+<style>
+:root{
+  --fundo:#FFF8EC; --card:#FFFFFF; --texto:#1F2430; --suave:#4A5163; --borda:#D9D2C3;
+  --verde:#1F8A4C; --verde-esc:#17703D; --ambar:#F2A900; --erro:#C0392B;
+  --base:20px;
+}
+body.letra-grande{ --base:24px; }
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  background:var(--fundo); color:var(--texto);
+  font-family:'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size:var(--base); line-height:1.45; min-height:100vh;
+  padding:16px 16px 40px;
+}
+.pagina{ max-width:560px; margin:0 auto; }
+.topo{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.marca{ font-weight:800; letter-spacing:.12em; font-size:.8em; color:var(--suave); }
+.btn-letra{
+  background:var(--card); border:2px solid var(--borda); color:var(--texto);
+  border-radius:12px; padding:8px 14px; font-size:.8em; font-weight:700; cursor:pointer; min-height:44px;
+}
+
+/* ---------- estados (carregando, erro, sucesso) ---------- */
+.estado{ text-align:center; padding:48px 12px; }
+.estado-icone{ font-size:56px; margin-bottom:12px; }
+.estado-titulo{ font-size:1.5em; font-weight:800; margin-bottom:10px; }
+.estado-texto{ color:var(--suave); }
+
+/* ---------- boas-vindas + progresso ---------- */
+.boas-vindas{ background:var(--card); border:2px solid var(--borda); border-radius:18px; padding:18px; margin-bottom:16px; }
+.boas-vindas h1{ font-size:1.25em; line-height:1.3; margin-bottom:6px; }
+.boas-vindas p{ color:var(--suave); font-size:.9em; }
+.progresso-texto{ font-weight:700; margin-bottom:8px; }
+.progresso-trilho{ height:12px; background:#E8E1D1; border-radius:99px; overflow:hidden; margin-bottom:18px; }
+.progresso-trilho span{ display:block; height:100%; width:0; background:var(--verde); border-radius:99px; transition:width .25s; }
+
+/* ---------- um passo por tela ---------- */
+.passo{ display:none; }
+.passo.ativo{ display:block; }
+.pergunta{ font-size:1.5em; font-weight:800; line-height:1.25; margin-bottom:8px; }
+.dica{ color:var(--suave); margin-bottom:16px; font-size:.95em; }
+.campo-input{
+  width:100%; font:inherit; color:var(--texto); background:var(--card);
+  border:3px solid var(--borda); border-radius:16px; padding:16px; min-height:64px;
+}
+.campo-input:focus{ outline:none; border-color:var(--verde); box-shadow:0 0 0 4px rgba(31,138,76,.18); }
+textarea.campo-input{ min-height:130px; resize:vertical; }
+.aviso-campo{ color:var(--erro); font-weight:700; margin-top:10px; display:none; }
+
+/* ---------- fotos ---------- */
+.upload-area{
+  background:var(--card); border:3px dashed var(--borda); border-radius:18px;
+  padding:26px 16px; text-align:center; cursor:pointer;
+}
+.upload-area.tem-foto{ border-style:solid; border-color:var(--verde); }
+.upload-icone{ font-size:48px; }
+.upload-titulo{ font-weight:800; font-size:1.1em; margin-top:6px; }
+.upload-subtitulo{ color:var(--suave); font-size:.85em; margin-top:4px; }
+.upload-input{ display:none; }
+.upload-preview{ display:none; margin-top:14px; }
+.upload-preview img{ max-width:100%; max-height:260px; border-radius:14px; }
+.upload-remover{
+  display:block; margin:12px auto 0; background:none; border:2px solid var(--erro); color:var(--erro);
+  border-radius:12px; padding:10px 16px; font:inherit; font-weight:700; cursor:pointer; min-height:48px;
+}
+
+/* ---------- conferência ---------- */
+.resumo{ background:var(--card); border:2px solid var(--borda); border-radius:18px; padding:6px 16px; margin-bottom:16px; }
+.resumo-item{ padding:12px 0; border-bottom:1px solid #EEE7D8; }
+.resumo-item:last-child{ border-bottom:none; }
+.resumo-rotulo{ font-size:.75em; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--suave); }
+.resumo-valor{ font-weight:600; word-break:break-word; }
+.resumo-valor.vazio{ color:var(--suave); font-weight:400; font-style:italic; }
+.resumo-editar{ background:none; border:none; color:var(--verde-esc); font:inherit; font-size:.8em; font-weight:800; text-decoration:underline; cursor:pointer; padding:6px 0; min-height:44px; }
+
+/* ---------- botões ---------- */
+.botoes{ display:flex; gap:12px; margin-top:22px; }
+.btn{
+  flex:1; font:inherit; font-weight:800; border-radius:16px; min-height:64px; padding:14px 18px; cursor:pointer;
+  border:3px solid transparent;
+}
+.btn-voltar{ flex:0 0 36%; background:var(--card); border-color:var(--borda); color:var(--texto); }
+.btn-proximo, .btn-enviar{ background:var(--verde); color:#fff; border-color:var(--verde-esc); }
+.btn-proximo:active, .btn-enviar:active{ background:var(--verde-esc); }
+.btn-proximo.pular{ background:var(--card); color:var(--texto); border-color:var(--borda); }
+.btn[disabled]{ opacity:.55; cursor:not-allowed; }
+.erro{ display:none; background:#FDECEA; border:2px solid var(--erro); color:var(--erro); font-weight:700; border-radius:14px; padding:14px; margin-top:14px; }
+.erro.active{ display:block; }
+.spinner{ width:20px; height:20px; border:3px solid rgba(255,255,255,.5); border-top-color:#fff; border-radius:50%; animation:gira .8s linear infinite; display:inline-block; vertical-align:-4px; margin-right:8px; }
+@keyframes gira{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+  <div class="topo">
+    <div class="marca">SINAL · MÍDIA</div>
+    <button type="button" class="btn-letra" id="btnLetra" aria-pressed="false">Aa  Letra maior</button>
+  </div>
+
+  <div id="carregando" class="estado">
+    <div class="estado-icone">⏳</div>
+    <div class="estado-titulo">Só um instante…</div>
+    <p class="estado-texto">Estamos buscando as informações do culto.</p>
+  </div>
+
+  <div id="naoEncontrado" class="estado" style="display:none;">
+    <div class="estado-icone">😕</div>
+    <div class="estado-titulo">Esse link não funciona</div>
+    <p class="estado-texto">Ele pode ter sido digitado errado ou já expirou. Peça um link novo pra equipe de mídia.</p>
+  </div>
+
+  <div id="jaRespondido" class="estado" style="display:none;">
+    <div class="estado-icone">✅</div>
+    <div class="estado-titulo">Já recebemos!</div>
+    <p class="estado-texto">Esse formulário já foi preenchido. Se precisar corrigir algo, fale com a equipe de mídia.</p>
+  </div>
+
+  <div id="conteudo" style="display:none;">
+
+    <div class="boas-vindas">
+      <h1>Olá! 👋 Vamos preparar <span id="tituloSolicitacao">o culto</span> juntos.</h1>
+      <p>São perguntas rápidas, uma de cada vez. Não precisa ter pressa nem saber tudo — o que não souber, é só <b>pular</b>.</p>
+    </div>
+
+    <div class="progresso-texto" id="progressoTexto" aria-live="polite">Passo 1 de 8</div>
+    <div class="progresso-trilho"><span id="progressoBarra"></span></div>
+
+    <form id="formResposta" novalidate>
+
+      <div class="passo ativo" data-obrigatorio="1">
+        <div class="pergunta">Qual é o seu nome?</div>
+        <div class="dica">Assim a equipe sabe quem está respondendo.</div>
+        <input type="text" id="rNome" class="campo-input" autocomplete="name" placeholder="Escreva seu nome aqui">
+        <div class="aviso-campo" id="avisoNome">Por favor, escreva seu nome pra continuar.</div>
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Quem vai pregar?</div>
+        <div class="dica">Nome do pastor, evangelista ou convidado. Se ainda não sabe, toque em “Pular”.</div>
+        <input type="text" id="rPregador" class="campo-input" placeholder="Ex: Pastor João Silva">
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Qual é o tema do culto?</div>
+        <div class="dica">O assunto principal da mensagem. Se não souber, toque em “Pular”.</div>
+        <input type="text" id="rTema" class="campo-input" placeholder="Ex: O poder da oração">
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Qual é o versículo?</div>
+        <div class="dica">Pode escrever só o lugar na Bíblia, como “João 3:16”. Se não souber, toque em “Pular”.</div>
+        <textarea id="rVersiculo" rows="3" class="campo-input" placeholder="Ex: João 3:16"></textarea>
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Tem foto de quem vai pregar?</div>
+        <div class="dica">Ajuda muito na divulgação. Pode tirar agora ou escolher uma que já está no celular.</div>
+        <div class="upload-area" id="uploadAreaPregador">
+          <div class="upload-icone">📷</div>
+          <div class="upload-titulo">Toque aqui para escolher a foto</div>
+          <div class="upload-subtitulo">Câmera ou galeria do celular</div>
+          <input type="file" id="fotoPregadorUpload" accept="image/*" class="upload-input">
+          <div class="upload-preview" id="fotoPregadorPreview">
+            <img id="fotoPregadorPreviewImg" src="" alt="Foto de quem vai pregar">
+            <button type="button" class="upload-remover" id="fotoPregadorRemover">✕ Tirar essa foto</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Tem foto do louvor?</div>
+        <div class="dica">Dos cantores ou músicos que vão ministrar. Se não tiver, toque em “Pular”.</div>
+        <div class="upload-area" id="uploadAreaLouvor">
+          <div class="upload-icone">🎶</div>
+          <div class="upload-titulo">Toque aqui para escolher a foto</div>
+          <div class="upload-subtitulo">Câmera ou galeria do celular</div>
+          <input type="file" id="fotoLouvorUpload" accept="image/*" class="upload-input">
+          <div class="upload-preview" id="fotoLouvorPreview">
+            <img id="fotoLouvorPreviewImg" src="" alt="Foto do louvor">
+            <button type="button" class="upload-remover" id="fotoLouvorRemover">✕ Tirar essa foto</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="passo">
+        <div class="pergunta">Vai ter algo especial?</div>
+        <div class="dica">Batismo, Santa Ceia, apresentação, convidado… Conte aqui. Se não, toque em “Pular”.</div>
+        <textarea id="rEventoParte" rows="3" class="campo-input" placeholder="Ex: Batismo logo após o culto"></textarea>
+      </div>
+
+      <div class="passo" id="passoRevisao">
+        <div class="pergunta">Confira e envie</div>
+        <div class="dica">Está tudo certo? Se algo estiver errado, toque em “Corrigir” ao lado.</div>
+        <div class="resumo" id="resumo"></div>
+        <button type="submit" class="btn btn-enviar" id="respostaBtn" style="width:100%;">
+          <span id="btnTexto">✔ Enviar para a equipe</span>
+        </button>
+        <div class="erro" id="respostaError">Não conseguimos enviar. Veja se o celular está com internet e toque em enviar de novo.</div>
+      </div>
+
+      <div class="botoes" id="barraBotoes">
+        <button type="button" class="btn btn-voltar" id="btnVoltar" style="display:none;">‹ Voltar</button>
+        <button type="button" class="btn btn-proximo" id="btnProximo">Próximo ›</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="enviado" class="estado" style="display:none;">
+    <div class="estado-icone">🙌</div>
+    <div class="estado-titulo">Muito obrigada!</div>
+    <p class="estado-texto">As informações já chegaram na equipe de mídia. Pode fechar essa página. Deus abençoe! ✨</p>
+  </div>
+
+</div>
+
+<script type="module" src="formulario.js"></script>
+<script type="module" src="formulario-passos.js"></script>
+</body>
+</html>
