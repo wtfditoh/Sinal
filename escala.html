@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>SINAL — Escala</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0B0D12">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <div class="topbar">
+    <div class="brand">
+      <button class="avatar-btn" id="topbarAvatar"></button>
+      <div class="brand-name">SINAL</div>
+    </div>
+    <button class="icon-btn" id="logoutBtn" title="Sair">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+    </button>
+  </div>
+
+  <main>
+
+    <div class="solicitacoes-section">
+      <div class="solicitacoes-header" id="rotacoesToggle">
+        <span>🔁 Escalas automáticas</span>
+        <span class="solicitacoes-seta" id="rotacoesSeta">▾</span>
+      </div>
+      <div class="solicitacoes-body" id="rotacoesBody" style="display:none;">
+        <button class="btn btn-primary" id="novaRotacaoBtn" style="width:100%; margin-bottom:10px;">+ Nova rotação</button>
+        <div id="listaRotacoes"></div>
+      </div>
+    </div>
+
+    <div class="month-nav">
+      <button class="month-arrow" id="prevMonth">‹</button>
+      <div class="month-label" id="monthLabel">—</div>
+      <button class="month-arrow" id="nextMonth">›</button>
+    </div>
+
+    <div class="calendar-weekdays">
+      <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+
+    <button class="btn" id="baixarEscalaBtn" style="width:100%; margin-top:16px;">⬇ Baixar escala do mês (pra mandar no zap)</button>
+
+    <div class="metrica-secao-titulo">Escala completa do mês</div>
+    <div id="listaEscalaMes">
+      <div class="skeleton skeleton-cartaz"></div>
+      <div class="skeleton skeleton-cartaz"></div>
+    </div>
+    <div class="empty-state" id="emptyStateMes" style="display:none;">
+      <div style="font-size:28px;">🗓️</div>
+      <p>Nenhuma escala cadastrada nesse mês ainda.</p>
+    </div>
+
+  </main>
+
+  <button class="fab-inner" id="addBtn" title="Nova escala"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+  
+
+</div>
+
+<!-- Modal: detalhe do dia -->
+<div class="modal-overlay" id="diaModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title" id="diaModalTitle">Dia</div>
+    <div id="diaModalLista"></div>
+    <button class="btn btn-primary" id="diaAddBtn" style="width:100%; margin-top:14px;">+ Adicionar pessoa</button>
+  </div>
+</div>
+
+<!-- Modal: nova escala -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title">Nova escala</div>
+    <form id="escalaForm">
+      <div class="field">
+        <label for="eData">Data do culto</label>
+        <input type="date" id="eData" required>
+      </div>
+      <div class="field">
+        <label for="eFuncao">Função</label>
+        <select id="eFuncao" required>
+          <option value="Fotos">Fotos</option>
+          <option value="Transmissão/Live">Transmissão / Live</option>
+          <option value="Câmera">Câmera</option>
+          <option value="Stories/Redes">Stories / Redes sociais</option>
+          <option value="Datashow">Datashow / Projeção</option>
+          <option value="Som">Som</option>
+          <option value="Edição">Edição</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ePessoa">Responsável</label>
+        <input type="text" id="ePessoa" placeholder="Nome da pessoa" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelBtn">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: nova rotação automática -->
+<div class="modal-overlay" id="rotacaoModalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title">Nova rotação automática</div>
+    <form id="rotacaoForm">
+      <div class="field">
+        <label for="rNome">Nome da rotina</label>
+        <input type="text" id="rNome" required placeholder='ex: Fotos - Domingos'>
+      </div>
+      <div class="field">
+        <label for="rFuncao">Função</label>
+        <select id="rFuncao" required>
+          <option value="Câmera">Câmera</option>
+          <option value="Transmissão/Live">Transmissão / Live</option>
+          <option value="Fotos">Fotos</option>
+          <option value="Stories/Redes">Stories / Redes sociais</option>
+          <option value="Datashow">Datashow / Projeção</option>
+          <option value="Som">Som</option>
+          <option value="Edição">Edição</option>
+        </select>
+      </div>
+     <div class="field-hint" style="margin-bottom:12px;">
+  A escala será gerada automaticamente para todos os cultos cadastrados no mês, independente do dia da semana.
+</div>
+      <div class="field">
+        <label for="rPessoas">Pessoas, em ordem de rodízio</label>
+        <input type="text" id="rPessoas" required placeholder="ex: Ryan, Milcah, Rayane">
+        <div class="field-hint">Separa por vírgula. O app vai alternando entre elas, um dia pra cada, sem repetir a ordem toda hora — continua de onde parou mês a mês.</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="rotacaoCancelBtn">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar rotação</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="escala.js"></script>
+<script type="module" src="nav.js"></script>
+</body>
+</html>
