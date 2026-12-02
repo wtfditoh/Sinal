@@ -26,7 +26,7 @@ messaging.onBackgroundMessage((payload) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const urlDestino = event.notification.data?.url || "https://sinalpv.netlify.app/dashboard.html";
+const urlDestino = event.notification.data?.url || new URL("/dashboard.html", self.location.origin).href;
 
   event.waitUntil(
     clients.matchAll({
