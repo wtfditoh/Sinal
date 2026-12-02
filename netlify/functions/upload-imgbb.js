@@ -4,7 +4,7 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/g
 
 function headers() {
   return {
-    "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "https://sinalpv.netlify.app",
+    "Access-Control-Allow-Origin": process.env.URL || "",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
