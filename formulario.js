@@ -215,7 +215,7 @@ document.getElementById("formResposta").addEventListener("submit", async (e) => 
           solicitacaoId: id,
           titulo: "✅ Formulário respondido!",
           mensagem: `${nomeLider} respondeu o formulário. Pregador: ${pregador}. Tema: ${tema}. Confira no app.`,
-          link: "https://sinalpv.netlify.app/dashboard.html",
+          link: `${window.location.origin}/dashboard.html`,
           imagem: fotoPregadorUrl || fotoLouvorUrl || null
         })
       });
