@@ -10,7 +10,6 @@ function init() {
   return { auth: getAuth(), db: getFirestore() };
 }
 
-// Defina ALLOWED_ORIGIN no Netlify (ex: https://sinalpv.netlify.app). Sem isso, usa o padrão abaixo.
 function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": process.env.ALLOWED_ORIGIN || "https://sinalpv.netlify.app",
