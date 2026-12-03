@@ -1,0 +1,37 @@
+/* Cultos — layout próprio */
+.dash-semana-header{position:sticky;top:64px;z-index:20;margin:0 -18px 18px;padding:8px 18px;background:rgba(8,11,20,.8);backdrop-filter:blur(16px)}
+.dash-semana-nav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:99px;padding:5px}
+.dash-semana-nav .month-label{font-size:16px;font-weight:800;letter-spacing:-.02em;text-transform:capitalize}
+.dash-summary{display:grid!important;gap:12px;grid-template-columns:1fr!important;margin-bottom:12px}
+.dash-stats-row{display:flex!important;align-items:center;justify-content:space-between;gap:16px;padding:20px 22px!important;border-radius:28px!important;background:var(--card)!important;border:1px solid var(--border)!important;min-height:0!important}
+.dash-stats-col{display:flex!important;gap:22px;flex:1}
+.dash-stat-card{display:flex!important;flex-direction:column;background:none!important;border:0!important;padding:0!important}
+.dash-stat-num{font-size:34px!important;font-weight:800!important;letter-spacing:-.04em;line-height:1}
+.dash-stat-tag{font-size:12.5px!important;color:var(--text-dim);text-transform:none!important;letter-spacing:0!important;margin-top:4px}
+.dash-anel-wrap{width:92px!important;height:92px!important;flex:none}
+.anel-preenchido{stroke:url(#x)!important;stroke:var(--accent-2)!important;stroke-linecap:round}
+.dash-actions{display:grid!important;gap:12px;grid-template-columns:1fr!important;margin-bottom:6px}
+.acao-rapida{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:99px!important;background:var(--text)!important;color:#080B14!important;border:0!important;font-weight:800;font-size:15px}
+.solicitacoes-section{padding:4px 18px!important}
+.solicitacoes-header{min-height:54px;display:flex;align-items:center;gap:10px;font-weight:700}
+.solicitacoes-seta{margin-left:auto}
+/* Cartão de culto = "ingresso" */
+#listaCultos{display:grid;gap:12px}
+.culto-card{padding:0!important;overflow:hidden;display:grid;grid-template-columns:1fr;position:relative}
+.culto-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:#FFB454}
+.culto-card.postado::before{background:var(--accent-2)}
+.culto-card-top{display:flex;align-items:center;gap:16px;padding:18px 18px 12px 24px}
+.culto-data-badge{flex:none;width:62px;height:68px;border-radius:20px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.culto-data-badge-dia{font-size:28px;font-weight:800;line-height:1;letter-spacing:-.04em}
+.culto-data-badge-mes{font-size:12px;color:var(--text-dim);margin-top:3px;text-transform:lowercase}
+.culto-info{min-width:0;flex:1}.culto-tipo{font-size:18px;font-weight:800;letter-spacing:-.03em}
+.culto-tema{font-size:13.5px;color:var(--text-dim);margin-top:3px;overflow-wrap:anywhere}
+.culto-tag-lider{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(167,139,250,.18);color:#D5C9FF}
+.culto-checklist{display:flex;gap:8px;padding:0 18px 12px 24px;flex-wrap:wrap}
+.culto-check{min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:13.5px;font-weight:600}
+.culto-check.feito{background:rgba(66,214,176,.16);border-color:transparent;color:#7DEBCB}
+.culto-btn-acao{margin:0 18px 18px 24px;min-height:48px;border-radius:99px;border:0;background:var(--grad);color:#0A0F1C;font-weight:800;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.culto-btn-acao.undo{background:rgba(255,255,255,.07);color:var(--text-dim)}
+@media(min-width:900px){#listaCultos{grid-template-columns:1fr 1fr}.dash-summary{grid-template-columns:1.1fr 1fr!important}.dash-actions{grid-template-columns:1fr 1.4fr!important}}
+.ct-ferramentas{margin-top:18px}
+.ct-ferramentas .dash-actions{display:grid;gap:12px}

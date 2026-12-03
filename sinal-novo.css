@@ -1,0 +1,90 @@
+/* SINAL 4.0 — camada visual nova. Carregada por último em todas as páginas.
+   Ideia: tela escura limpa, cartões grandes e arredondados, dock flutuante, títulos fortes. */
+:root{
+  --bg:#080B14; --bg-elevated:#0F1524; --card:#121A2C; --card-hover:#182238; --border:rgba(255,255,255,.07);
+  --text:#F4F6FC; --text-dim:#A3AFC6; --text-faint:#7F8CA6;
+  --accent:#A78BFA; --accent-2:#42D6B0; --amber:#A78BFA; --green:#42D6B0; --red:#FF7185;
+  --grad:linear-gradient(135deg,#8B7CFF 0%,#A78BFA 45%,#42D6B0 130%);
+  --r-lg:28px; --r-md:20px; --r-sm:14px;
+  --dock-h:68px;
+}
+html body{background:radial-gradient(900px 500px at 50% -120px,rgba(139,124,255,.16),transparent 70%),#080B14!important;}
+
+/* ---------- Topo: leve, sem borda ---------- */
+html body .topbar{min-height:64px!important;padding:12px 20px!important;background:rgba(8,11,20,.72)!important;backdrop-filter:blur(20px) saturate(1.4);border:0!important;box-shadow:none!important;}
+html body .brand-name{font-size:22px!important;font-weight:800!important;letter-spacing:-.02em!important;background:var(--grad)!important;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+html body .brand-caption{display:none!important;}
+html body .icon-btn,html body .month-arrow{width:40px!important;height:40px!important;border-radius:50%!important;background:rgba(255,255,255,.06)!important;border:0!important;}
+html body .avatar-btn{width:40px!important;height:40px!important;border-radius:50%!important;border:0!important;padding:2px!important;background:var(--grad)!important;}
+html body .avatar-btn img{border-radius:50%;border:2px solid var(--bg);}
+
+/* ---------- Títulos de página ---------- */
+html body main{padding:8px 18px calc(var(--dock-h) + 56px)!important;}
+html body .page-heading{margin:10px 0 22px!important;}
+html body .page-heading h1,html body #saudacao{font-size:clamp(30px,8vw,40px)!important;font-weight:800!important;letter-spacing:-.035em!important;line-height:1.1!important;}
+html body .page-heading p{font-size:15px!important;color:var(--text-dim)!important;margin-top:8px;}
+html body .eyebrow{display:none!important;}
+html body .x-titulo,html body .dash-cultos-titulo,html body .metrica-secao-titulo{font-size:19px!important;font-weight:800!important;letter-spacing:-.02em!important;margin:30px 4px 14px!important;}
+
+/* ---------- Cartões: grandes, sem contorno pesado ---------- */
+html body .culto-card,html body .x-card,html body .x-hub-card,html body .dash-stat-card,html body .solicitacoes-section,
+html body .evento-item,html body .escala-dia,html body .senha-card,html body .metrica-hero,html body .modulo{
+  background:var(--card)!important;border:1px solid var(--border)!important;border-radius:var(--r-lg)!important;box-shadow:none!important;}
+html body .x-card{padding:20px!important;}
+html body .x-hub{grid-template-columns:1fr!important;gap:12px!important;}
+html body .x-hub-card{min-height:0!important;padding:18px!important;align-items:center!important;}
+html body .x-hub-card::after{content:'›'!important;font-size:26px!important;top:50%!important;transform:translateY(-50%);right:20px!important;}
+html body .x-hub-card .x-ico{width:52px!important;height:52px!important;border-radius:18px!important;border:0!important;background:var(--grad)!important;color:#0A0F1C!important;}
+html body .x-hub-card:nth-child(2n) .x-ico{background:linear-gradient(135deg,#42D6B0,#8B7CFF)!important;color:#0A0F1C!important;border:0!important;}
+html body .x-hub-card:active,html body .culto-card:active{transform:scale(.985);transition:transform .15s;}
+html body .x-barra{height:8px!important;border-radius:99px!important;background:rgba(255,255,255,.08)!important;}
+html body .x-barra>span{background:var(--grad)!important;border-radius:99px!important;}
+
+/* ---------- Próximo culto: cartão-destaque ---------- */
+html body .proximo-culto-card{border:0!important;border-radius:32px!important;padding:26px!important;background:var(--grad)!important;color:#0A0F1C!important;}
+html body .proximo-culto-card *{color:#0A0F1C!important;}
+html body .proximo-culto-card::after{border-color:rgba(10,15,28,.12)!important;}
+html body .proximo-culto-countdown{font-size:clamp(34px,10vw,48px)!important;font-weight:800!important;letter-spacing:-.04em!important;}
+html body .proximo-culto-nome{font-weight:700!important;font-size:17px!important;}
+
+/* ---------- Botões e campos ---------- */
+html body .btn,html body .btn-primary,html body .btn-enviar{border-radius:99px!important;min-height:48px;font-weight:700!important;}
+html body .btn-primary,html body .btn-enviar{background:var(--grad)!important;color:#0A0F1C!important;border:0!important;}
+html body .field input,html body .field select,html body .field textarea,html body input[type=text],html body input[type=email],html body input[type=password],html body textarea,html body select{
+  background:var(--bg-elevated)!important;border:1px solid var(--border)!important;border-radius:var(--r-sm)!important;min-height:50px;color:var(--text)!important;}
+html body .chip,html body .badge,html body .x-chip,html body .sub-tab{border-radius:99px!important;}
+html body .sub-tab.active,html body .chip.active{background:var(--text)!important;color:#080B14!important;border-color:transparent!important;}
+
+/* ---------- Modais viram bottom-sheets ---------- */
+html body .modal-overlay{background:rgba(3,5,10,.66)!important;backdrop-filter:blur(6px);}
+html body .modal-sheet{border-radius:32px 32px 0 0!important;background:var(--bg-elevated)!important;border:0!important;}
+
+/* ---------- DOCK FLUTUANTE ---------- */
+html body .bottom-nav,html body .app-shell .bottom-nav{
+  position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;
+  width:min(440px,calc(100% - 28px))!important;height:var(--dock-h);padding:8px!important;display:block!important;
+  background:rgba(18,24,40,.78)!important;backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.09)!important;border-radius:99px!important;box-shadow:0 18px 50px -12px rgba(0,0,0,.7)!important;
+  transform:translateX(-50%);transition:transform .35s cubic-bezier(.3,.8,.3,1),opacity .25s;z-index:60!important;}
+html body .bottom-nav::before,html body .bottom-nav::after{display:none!important;content:none!important;}
+html body .bottom-nav.nav-oculta{transform:translate(-50%,140%);opacity:0;}
+html body .bottom-nav-inner,html body .app-shell .bottom-nav-inner{flex-direction:row!important;height:100%;align-items:center;gap:2px!important;max-width:none!important;width:100%!important;}
+html body .nav-item,html body .app-shell .nav-item{flex:1!important;height:100%;min-height:0!important;flex-direction:row!important;justify-content:center!important;gap:8px!important;padding:0!important;border-radius:99px!important;color:var(--text-dim)!important;background:transparent!important;transition:flex .3s cubic-bezier(.3,.8,.3,1),background .2s,color .2s;}
+html body .nav-item .nav-label{display:none;font-size:13px;font-weight:700;letter-spacing:-.01em;}
+html body .nav-item.active,html body .app-shell .nav-item.active{flex:2.3!important;background:rgba(167,139,250,.2)!important;color:#fff!important;}
+html body .nav-item.active .nav-label{display:inline;}
+html body .nav-item.nav-criar:not(.active){flex:none!important;width:52px;height:52px;margin:0 4px;background:var(--grad)!important;color:#0A0F1C!important;box-shadow:0 8px 20px -6px rgba(139,124,255,.7);}
+html body .nav-item.nav-criar.active{background:var(--grad)!important;color:#0A0F1C!important;}
+html body .nav-item .notif-dot{top:12px!important;right:calc(50% - 20px)!important;}
+html body.page-inicio,html body:has(.app-shell .bottom-nav){padding-left:0!important;}
+html body .app-shell main{padding-bottom:calc(var(--dock-h) + 56px)!important;}
+html body .fab-inner{bottom:calc(var(--dock-h) + 36px)!important;}
+
+/* ---------- Telas grandes: coluna central estilo app ---------- */
+@media(min-width:900px){
+  html body .app-shell{max-width:720px!important;}
+  html body .x-hub{grid-template-columns:1fr 1fr!important;}
+  html body .modal-overlay{align-items:center!important;}
+  html body .modal-sheet{border-radius:32px!important;}
+}
+@media(prefers-reduced-motion:reduce){html body *{transition:none!important;animation:none!important;}}
