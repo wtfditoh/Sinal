@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Painel de Mídia</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#090E1A" name="theme-color"/>
+<link href="style.css" rel="stylesheet"/>
+<link href="design-refresh.css" rel="stylesheet"/>
+<link href="sinal-novo.css" rel="stylesheet"/>
+<link href="login-novo.css" rel="stylesheet"/>
+</head>
+<body class="page-index">
+<div class="lg">
+<div class="lg-topo"><span class="lg-logo" aria-hidden="true"></span><span class="lg-nome">SINAL</span></div>
+<main class="lg-meio">
+<h1>Bom ter você aqui.</h1>
+<p>Entre para ver a escala e os cultos da semana.</p>
+<form id="loginForm" class="lg-form">
+<div class="field"><label for="nome">Seu nome</label>
+<input autocomplete="username" id="nome" placeholder="ex: joão" required="" type="text"/></div>
+<div class="field"><label for="senha">Senha</label>
+<div class="campo-senha"><input autocomplete="current-password" id="senha" placeholder="••••••••" required="" type="password"/>
+<button aria-label="Mostrar senha" class="toggle-senha" data-alvo="senha" type="button"></button></div></div>
+<div class="login-error" id="loginError">Nome ou senha incorretos.</div>
+<button class="login-btn" id="loginBtn" type="submit">Entrar</button>
+</form>
+</main>
+<footer class="lg-rodape">Painel da equipe de mídia</footer>
+</div>
+<script src="index-inline-1.js" type="module"></script>
+<script src="auth.js" type="module"></script>
+<script src="index-inline-3.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>
