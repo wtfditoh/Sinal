@@ -1,0 +1,30 @@
+/* Páginas-hub (Criar, Equipe): blocos grandes em grade assimétrica */
+.hb-topo{margin:14px 0 24px}.hb-topo h1{font-size:clamp(34px,9vw,46px);font-weight:800;letter-spacing:-.04em;line-height:1}
+.hb-topo p{color:var(--text-dim);margin-top:10px;font-size:15px}
+.hb-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hb{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:168px;padding:20px;border-radius:28px;color:#fff;overflow:hidden;transition:transform .15s}
+.hb:active{transform:scale(.97)}
+.hb svg{flex:none;opacity:.95}
+.hb-txt b{display:block;font-size:19px;font-weight:800;letter-spacing:-.03em}
+.hb-txt small{display:block;margin-top:4px;font-size:13px;line-height:1.35;opacity:.78}
+.hb-wide{grid-column:1/-1;min-height:150px}
+.hb-um .hb-grande{min-height:230px}
+.hb-a{background:linear-gradient(140deg,#5B47D6,#8B7CFF)}
+.hb-b{background:#14304A}.hb-c{background:#173D38}.hb-d{background:#3A2A5E}
+.hb-e{background:#1B2236;border:1px solid var(--border)}.hb-f{background:#2A1F2E;border:1px solid rgba(255,113,133,.3)}
+.hb-g{background:linear-gradient(150deg,#2B2260,#5B47D6)}
+.hb-h{background:linear-gradient(150deg,#0F4C45,#2AA58A)}
+.hb::after{content:'';position:absolute;right:-34px;top:-34px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hb-grande::after{width:200px;height:200px;right:-50px;top:-60px}
+.hb-f[style*="none"]{display:none!important}
+@media(min-width:900px){.hb-grid{grid-template-columns:repeat(4,1fr)}.hb-a{grid-column:span 2}.hb-f{grid-column:span 2}.hb-um{grid-template-columns:1fr 1fr}.hb-um .hb-wide{grid-column:auto}}
+
+/* Eventos: inscrição */
+.ev-insc{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.ev-insc-cont{display:inline-block;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(66,214,176,.15);color:#7DEBCB}
+.ev-insc-acoes{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ev-insc-acoes .btn{min-height:42px;padding:0 16px;border-radius:99px}
+.ev-lista{margin-top:12px;display:grid;gap:8px}
+.ev-pessoa{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04)}
+.ev-pessoa small{display:block;color:var(--text-dim);margin-top:2px}
+.ev-pessoa a{font-weight:700;font-size:13px;color:#7DEBCB}
