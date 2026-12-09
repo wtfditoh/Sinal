@@ -1,0 +1,27 @@
+/* Início — layout próprio */
+.ini-topo{margin:14px 0 22px}
+.ini-data{color:var(--text-faint);font-size:14px;font-weight:500;margin-bottom:6px}
+.ini-hero{display:grid!important;grid-template-columns:1fr auto;gap:20px;align-items:end;margin-bottom:8px}
+.ini-hero[style*="none"]{display:none!important}
+.ini-hero-info{min-width:0}
+.ini-hero .proximo-culto-label{display:inline-block;padding:5px 12px;border-radius:99px;background:rgba(10,15,28,.14);font-size:12px!important;font-weight:700;letter-spacing:0!important;text-transform:none}
+.ini-hero .proximo-culto-nome{font-size:clamp(22px,5vw,30px)!important;line-height:1.15;letter-spacing:-.03em;margin:14px 0 6px}
+.ini-hero .proximo-culto-sub{font-size:14px;opacity:.75}
+.ini-hero-tempo{text-align:right}
+.ini-hero-tempo>span{display:block;font-size:12px;font-weight:600;opacity:.7;margin-bottom:2px}
+.ini-hero .proximo-culto-countdown{font-size:clamp(28px,7vw,40px)!important}
+.ini-grid{display:grid;gap:0 24px;grid-template-columns:1fr}
+.ini-escalas{padding:6px 20px!important}
+.ini-check{display:block;color:inherit}
+.ini-check-topo{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:4px}
+.ini-check-topo b{font-weight:700}.ini-check-topo span{color:var(--text-dim);font-weight:600}
+.ini-check-ir{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--accent)}
+.ini-atalhos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ini-atalhos a{display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:24px;background:var(--card);border:1px solid var(--border);min-height:132px}
+.ini-atalhos svg{color:var(--accent);margin-bottom:auto}
+.ini-atalhos b{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.ini-atalhos small{font-size:12.5px;color:var(--text-dim);line-height:1.35}
+.ini-atalhos a:nth-child(2) svg{color:var(--accent-2)}.ini-atalhos a:nth-child(4) svg{color:var(--accent-2)}
+.ini-atalhos a:active{transform:scale(.97);transition:transform .15s}
+@media(min-width:900px){.ini-grid{grid-template-columns:1.2fr 1fr}}
+@media(max-width:420px){.ini-hero{grid-template-columns:1fr}.ini-hero-tempo{text-align:left}}

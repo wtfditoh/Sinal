@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Gerador de Ícones</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #08090D;
+    color: #F5F6F8;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    background-image:
+      radial-gradient(circle at 12% -5%, rgba(255, 176, 32, 0.10), transparent 42%),
+      radial-gradient(circle at 88% 105%, rgba(52, 211, 153, 0.08), transparent 42%);
+  }
+
+  .titulo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    text-align: center;
+  }
+
+  .subtitulo {
+    font-size: 13px;
+    color: #9CA3B5;
+    text-align: center;
+    max-width: 460px;
+    line-height: 1.6;
+    margin-top: -12px;
+  }
+
+  .canvas-wrap {
+    padding: 20px;
+    border-radius: 24px;
+    background:
+      linear-gradient(#14171F, #14171F) padding-box,
+      linear-gradient(135deg, #2EE896, #FFB020, #FF5C5C) border-box;
+    border: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  canvas {
+    width: 300px;
+    height: 300px;
+    display: block;
+    border-radius: 20%;
+  }
+
+  .controles {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 500px;
+  }
+
+  .grupo {
+    background: #14171F;
+    border: 1px solid #2E3444;
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+
+  .grupo-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #5C6478;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .grupo-label span.valor {
+    color: #FFB020;
+    font-weight: 700;
+  }
+
+  .slider {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 4px;
+    background: #2E3444;
+    outline: none;
+  }
+
+  .slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFC454, #FFB020);
+    cursor: pointer;
+    border: 2px solid #08090D;
+    box-shadow: 0 2px 8px rgba(255,176,32,0.5);
+  }
+
+  .slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFC454, #FFB020);
+    cursor: pointer;
+    border: 2px solid #08090D;
+  }
+
+  .botoes-grupo {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .opcao {
+    flex: 1;
+    min-width: 80px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #2E3444;
+    background: #08090D;
+    color: #9CA3B5;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .opcao:hover {
+    border-color: #3a4152;
+    color: #F5F6F8;
+  }
+
+  .opcao.ativo {
+    border-color: #FFB020;
+    background: rgba(255,176,32,0.08);
+    color: #FFB020;
+  }
+
+  .btn-baixar {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #FFC454, #FFB020);
+    color: #17130A;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 10px 24px -8px rgba(255, 176, 32, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .btn-baixar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -8px rgba(255, 176, 32, 0.6);
+  }
+
+  .btn-baixar:active { transform: translateY(0); }
+
+  .aviso {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: #5C6478;
+    text-align: center;
+    line-height: 1.7;
+    max-width: 460px;
+  }
+</style>
+<link href="design-refresh.css" rel="stylesheet"/>
+<link href="sinal-novo.css" rel="stylesheet"/>
+</head>
+<body class="page-logo">
+<div class="titulo">Gerador de Ícones SINAL</div>
+<p class="subtitulo">
+    Escolhe o ângulo, tamanho e fundo. Baixa e já usa como ícone do app.
+  </p>
+<div class="canvas-wrap">
+<canvas height="512" id="canvas" width="512"></canvas>
+</div>
+<div class="controles">
+<!-- Tamanho do anel -->
+<div class="grupo">
+<div class="grupo-label">
+<span>Tamanho do círculo</span>
+<span class="valor" id="escalaValor">70%</span>
+</div>
+<input class="slider" id="escalaSlider" max="95" min="30" type="range" value="70"/>
+</div>
+<!-- Rotação do gradiente -->
+<div class="grupo">
+<div class="grupo-label">
+<span>Rotação do gradiente</span>
+<span class="valor" id="anguloValor">0°</span>
+</div>
+<input class="slider" id="anguloSlider" max="360" min="0" type="range" value="0"/>
+</div>
+<!-- Tamanho -->
+<div class="grupo">
+<div class="grupo-label"><span>Resolução do arquivo</span></div>
+<div class="botoes-grupo">
+<button class="opcao" data-tam="192">192</button>
+<button class="opcao ativo" data-tam="512">512</button>
+<button class="opcao" data-tam="1024">1024</button>
+</div>
+</div>
+<!-- Estilo de fundo -->
+<div class="grupo">
+<div class="grupo-label"><span>Fundo</span></div>
+<div class="botoes-grupo">
+<button class="opcao ativo" data-fundo="solido">Escuro</button>
+<button class="opcao" data-fundo="gradiente">Degradê</button>
+<button class="opcao" data-fundo="transparente">Transparente</button>
+</div>
+</div>
+<button class="btn-baixar" id="btnBaixar">
+<svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" width="18">
+<path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path>
+</svg>
+      Baixar ícone
+    </button>
+</div>
+<div class="aviso">
+    💡 Cada ângulo parece um "frame" diferente da logo girando.<br/>
+    Pra ícone de app, usa 70% ou menos pra ficar com "respiro" nas bordas.
+  </div>
+<script src="logo-inline-1.js"></script>
+</body>
+</html>
