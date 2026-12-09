@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Escala</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#5B3DF5" name="theme-color"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="ui.css" rel="stylesheet"/>
+<link href="escala.css" rel="stylesheet"/>
+</head>
+<body class="page-escala"><a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo</a>
+<div class="app-shell">
+<div class="topbar">
+<div class="brand">
+<button aria-label="Abrir meu perfil" class="avatar-btn" id="topbarAvatar"></button>
+<div class="brand-name">SINAL</div></div>
+<button aria-label="Sair" class="icon-btn" id="logoutBtn" title="Sair">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+<polyline points="16 17 21 12 16 7"></polyline>
+<line x1="21" x2="9" y1="12" y2="12"></line>
+</svg>
+</button>
+</div>
+<main id="conteudoPrincipal">
+<header class="es-topo"><div><h1>Escala</h1><p>Quem serve em cada dia.</p></div><button aria-label="Nova escala" class="fab-inner page-add" id="addBtn" title="Nova escala"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-width="2.5" viewBox="0 0 24 24" width="24"><path d="M12 5v14M5 12h14"></path></svg><span>Nova escala</span></button></header>
+<div class="es-mes"><div class="month-nav">
+<button aria-label="Mês anterior" class="month-arrow" id="prevMonth">‹</button>
+<div class="month-label" id="monthLabel">—</div>
+<button aria-label="Próximo mês" class="month-arrow" id="nextMonth">›</button>
+</div></div>
+<div class="seg" id="filtroEscala" role="tablist" aria-label="Filtrar escala"><button class="seg-btn" data-filtro="minhas" role="tab" type="button">Minhas</button><button class="seg-btn" data-filtro="todas" role="tab" type="button">Todas</button></div>
+<div class="es-layout">
+<aside class="es-lado"><section aria-label="Calendário da escala" class="calendar-panel"><div class="calendar-weekdays">
+<span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+</div><div class="calendar-grid" id="calendarGrid"></div></section>
+<div class="es-ferramentas"><h2 class="x-titulo">Ferramentas</h2><button class="btn" id="baixarEscalaBtn">Baixar escala para compartilhar</button><div class="solicitacoes-section">
+<div class="solicitacoes-header" id="rotacoesToggle">
+<span>Rodízio e escalas automáticas</span>
+<span class="solicitacoes-seta" id="rotacoesSeta">▾</span>
+</div>
+<div class="solicitacoes-body" id="rotacoesBody" style="display:none;">
+<button class="btn btn-primary" id="novaRotacaoBtn" style="width:100%; margin-bottom:10px;">+ Nova rotação</button>
+<div id="listaRotacoes"></div>
+</div>
+</div></div></aside>
+<section class="es-lista"><h2 class="x-titulo" id="tituloLista">Neste mês</h2><div id="listaEscalaMes">
+<div class="skeleton skeleton-cartaz"></div>
+<div class="skeleton skeleton-cartaz"></div>
+</div><div class="empty-state" id="emptyStateMes" style="display:none;">
+<div style="font-size:28px;">🗓️</div>
+<p>Nenhuma escala cadastrada nesse mês ainda.</p>
+</div></section>
+</div>
+</main>
+
+</div>
+<!-- Modal: detalhe do dia -->
+<div class="modal-overlay" id="diaModalOverlay">
+<div class="modal-sheet">
+<div class="modal-title" id="diaModalTitle">Dia</div>
+<div id="diaModalLista"></div>
+<button class="btn btn-primary" id="diaAddBtn" style="width:100%; margin-top:14px;">+ Adicionar pessoa</button>
+</div>
+</div>
+<!-- Modal: nova escala -->
+<div class="modal-overlay" id="modalOverlay">
+<div class="modal-sheet">
+<div class="modal-title">Nova escala</div>
+<form id="escalaForm">
+<div class="field">
+<label for="eData">Data do culto</label>
+<input id="eData" required="" type="date"/>
+</div>
+<div class="field">
+<label for="eFuncao">Função</label>
+<select id="eFuncao" required="">
+<option value="Fotos">Fotos</option>
+<option value="Transmissão/Live">Transmissão / Live</option>
+<option value="Câmera">Câmera</option>
+<option value="Stories/Redes">Stories / Redes sociais</option>
+<option value="Datashow">Datashow / Projeção</option>
+<option value="Som">Som</option>
+<option value="Edição">Edição</option>
+</select>
+</div>
+<div class="field">
+<label for="ePessoa">Responsável</label>
+<input id="ePessoa" placeholder="Nome da pessoa" required="" type="text"/>
+</div>
+<div class="modal-actions">
+<button class="btn" id="cancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" type="submit">Salvar</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Modal: nova rotação automática -->
+<div class="modal-overlay" id="rotacaoModalOverlay">
+<div class="modal-sheet">
+<div class="modal-title">Nova rotação automática</div>
+<form id="rotacaoForm">
+<div class="field">
+<label for="rNome">Nome da rotina</label>
+<input id="rNome" placeholder="ex: Fotos - Domingos" required="" type="text"/>
+</div>
+<div class="field">
+<label for="rFuncao">Função</label>
+<select id="rFuncao" required="">
+<option value="Câmera">Câmera</option>
+<option value="Transmissão/Live">Transmissão / Live</option>
+<option value="Fotos">Fotos</option>
+<option value="Stories/Redes">Stories / Redes sociais</option>
+<option value="Datashow">Datashow / Projeção</option>
+<option value="Som">Som</option>
+<option value="Edição">Edição</option>
+</select>
+</div>
+<div class="field-hint" style="margin-bottom:12px;">
+  A escala será gerada automaticamente para todos os cultos cadastrados no mês, independente do dia da semana.
+</div>
+<div class="field">
+<label for="rPessoas">Pessoas, em ordem de rodízio</label>
+<input id="rPessoas" placeholder="ex: Ryan, Milcah, Rayane" required="" type="text"/>
+<div class="field-hint">Separa por vírgula. O app vai alternando entre elas, um dia pra cada, sem repetir a ordem toda hora — continua de onde parou mês a mês.</div>
+</div>
+<div class="modal-actions">
+<button class="btn" id="rotacaoCancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" type="submit">Salvar rotação</button>
+</div>
+</form>
+</div>
+</div>
+<script src="escala.js" type="module"></script>
+<script src="nav.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>

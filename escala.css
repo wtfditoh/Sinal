@@ -1,0 +1,61 @@
+/* Tela: Escala */
+.es-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 2px 16px}
+.es-topo h1{font-size:30px;font-weight:800;line-height:1.1}.es-topo p{margin:4px 0 0;font-size:14px;color:var(--dim)}
+.month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.es-mes{margin-bottom:2px}
+
+/* filtro Minhas | Todas */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:4px 0 18px;border-radius:99px;background:var(--violet-soft)}
+.seg-btn{min-height:42px;border:0;border-radius:99px;background:transparent;color:var(--dim);font-weight:700;font-size:14px;transition:background .2s,color .2s}
+.seg-btn.ativo{background:var(--card);color:var(--violet);box-shadow:0 4px 12px -6px rgba(60,40,160,.4)}
+@media (prefers-color-scheme:dark){.seg-btn.ativo{color:#C4B8FF}}
+
+/* layout em coluna única: calendário, lista, ferramentas */
+.es-layout,.es-lado{display:contents}
+.calendar-panel{order:1}.es-lista{order:2}.es-ferramentas{order:3}
+main{display:flex;flex-direction:column}
+.es-topo,.es-mes,.seg{order:0}
+.calendar-panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px 12px 10px}
+.calendar-weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calendar-weekdays span{text-align:center;font-size:11px;font-weight:700;color:var(--faint);padding-bottom:8px}
+.cal-day{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:14px;cursor:pointer;animation:entra .3s ease backwards}
+@keyframes entra{from{opacity:0}}
+.cal-day.vazio{pointer-events:none}
+.cal-day-num{font-size:15px;font-weight:600}
+.cal-day-nomes{display:none}
+.cal-day.tem-culto{background:var(--violet-soft);color:var(--violet)}
+.cal-day.tem-culto .cal-day-num{font-weight:800}
+.cal-day.tem-culto::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--violet-2)}
+.cal-day.hoje{box-shadow:inset 0 0 0 2px var(--violet)}
+@media (prefers-color-scheme:dark){.cal-day.tem-culto{color:#C4B8FF}}
+@media (min-width:600px){.cal-day{aspect-ratio:1.15}.cal-day-nomes{display:block;position:absolute;bottom:4px;left:4px;right:4px}.cal-day-nome{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}.cal-day-mais{font-size:9px;text-align:center;color:var(--dim)}.cal-day.tem-culto::after{display:none}}
+
+/* lista de escalas por dia (estilo Action) */
+.es-lista .x-titulo{margin-top:26px}
+.escala-dia{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.escala-dia.hoje{border-color:var(--violet-2)}
+.esc-data{flex:none;width:54px;align-self:flex-start;display:flex;flex-direction:column;align-items:center;padding:8px 0;border-radius:16px;background:var(--violet-soft);color:var(--violet);line-height:1.1}
+.esc-data b{font-size:22px;font-weight:800}.esc-data small{font-size:10px;font-weight:800;letter-spacing:.06em}
+.escala-dia.hoje .esc-data{background:var(--violet);color:#fff}
+.esc-corpo{flex:1;min-width:0}
+.escala-dia-header{font-size:13px;font-weight:700;color:var(--dim);margin:2px 0 8px}
+.escala-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px;margin:0 -10px;border-radius:14px}
+.escala-item+.escala-item{margin-top:2px}
+.escala-item.minha{background:var(--violet-soft)}
+.escala-quem{display:flex;flex-direction:column;gap:3px;min-width:0}
+.escala-funcao-tag{align-self:flex-start;padding:3px 9px;border-radius:99px;background:var(--violet-soft);color:var(--violet);font-size:12px;font-weight:700}
+.escala-item.minha .escala-funcao-tag{background:var(--violet);color:#fff}
+.escala-pessoa{font-size:15px;font-weight:700}
+.escala-acoes{display:flex;align-items:center;gap:8px}
+.escala-del{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--faint);font-size:13px}.escala-del:hover{color:var(--bad)}
+@media (prefers-color-scheme:dark){.escala-funcao-tag{color:#C4B8FF}}
+
+/* ferramentas e modais */
+.es-ferramentas{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.es-ferramentas .btn{width:100%;min-height:52px;justify-content:flex-start;padding:0 18px;border-radius:var(--r-lg)}
+.solicitacoes-section{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow);overflow:hidden}
+.solicitacoes-header{display:flex;align-items:center;gap:10px;padding:16px;font-weight:700;cursor:pointer}.solicitacoes-header>span:first-child{flex:1}.solicitacoes-seta{color:var(--dim)}.solicitacoes-body{padding:0 16px 16px}
+.solicitacao-item{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.solicitacao-info{flex:1;min-width:0}.solicitacao-titulo{font-weight:700;font-size:14px}.solicitacao-status{font-size:12px;color:var(--dim);margin-top:2px}
+.solicitacao-item .btn{min-height:36px;padding:0 12px;font-size:12px}
+.dia-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.field-hint{font-size:12px;color:var(--dim);line-height:1.5}
