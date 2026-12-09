@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="#5B3DF5" name="theme-color"/>
+<title>Inscrição · SINAL</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+<link href="inscricao.css" rel="stylesheet"/>
+</head>
+<body>
+<header class="top"><span class="logo" aria-hidden="true"></span><b>SINAL</b><a href="#ingressos" class="top-cta" id="topCta" hidden>Garantir vaga</a></header>
+<div id="carregando" class="estado"><div class="spin"></div><p>Buscando o evento…</p></div>
+<div id="erro" class="estado" hidden><h1>Evento não encontrado</h1><p id="erroTexto">Confira se o link está completo.</p></div>
+
+<main id="evento" hidden>
+  <section class="hero" id="hero">
+    <img id="capa" alt="" hidden/>
+    <div class="hero-in">
+      <span class="chip" id="chipStatus"></span>
+      <h1 id="evNome"></h1>
+      <div class="meta"><span id="evQuando"></span><span id="evLocal"></span></div>
+    </div>
+  </section>
+
+  <p class="desc" id="evDesc"></p>
+
+  <section class="contagem" id="contagem" hidden>
+    <h2>A contagem regressiva já começou</h2>
+    <div class="relogio"><div><b id="cD">00</b><small>dias</small></div><div><b id="cH">00</b><small>horas</small></div><div><b id="cM">00</b><small>min</small></div><div><b id="cS">00</b><small>seg</small></div></div>
+  </section>
+
+  <!-- PASSO 1: ingressos -->
+  <section class="passo" id="ingressos">
+    <h2>Selecione o que deseja adquirir</h2>
+    <p class="sub">Escolha a quantidade e toque em Continuar.</p>
+    <div id="listaIngressos"></div>
+    <div id="fechado" class="aviso" hidden></div>
+  </section>
+
+  <!-- PASSO 2: identificação -->
+  <section class="passo" id="identificacao" hidden>
+    <button class="voltar" data-voltar="ingressos" type="button" aria-label="Voltar">←</button>
+    <h2>Identificação</h2>
+    <p class="sub">Preencha os dados de cada participante.</p>
+    <form id="formPart" novalidate><div id="participantes"></div><div class="erro" id="formErro" role="alert"></div></form>
+  </section>
+
+  <!-- PASSO 3: pagamento -->
+  <section class="passo" id="pagamento" hidden>
+    <button class="voltar" data-voltar="identificacao" type="button" aria-label="Voltar">←</button>
+    <h2>Pagamento</h2>
+    <div class="resumo" id="resumo"></div>
+    <div class="pix" id="boxPix"></div>
+    <div class="erro" id="pagErro" role="alert"></div>
+  </section>
+
+  <section class="sucesso" id="sucesso" hidden>
+    <div class="check">✓</div>
+    <h2 id="sucTitulo">Inscrição registrada!</h2>
+    <p id="sucTexto"></p>
+    <a class="btn" id="btnAgenda" target="_blank" rel="noopener">Adicionar à minha agenda</a>
+    <a class="btn sec" id="btnZap" target="_blank" rel="noopener">Convidar alguém no WhatsApp</a>
+  </section>
+
+  <section class="bloco" id="blProg" hidden><h2>Programação oficial</h2><div id="prog"></div></section>
+  <section class="bloco" id="blLocal" hidden><h2>Data e local</h2><div class="card-local"><small>ENDEREÇO</small><b id="endTxt"></b><a class="btn sec" id="btnRota" target="_blank" rel="noopener">Como chegar ↗</a></div></section>
+  <section class="bloco" id="blFaq" hidden><h2>Perguntas frequentes</h2><div id="faq"></div></section>
+  <section class="bloco" id="blZap" hidden><h2>Suporte</h2><a class="btn zap" id="btnSuporte" target="_blank" rel="noopener">Falar no WhatsApp</a></section>
+  <div class="espaco"></div>
+</main>
+
+<div class="barra" id="barra" hidden><div><small id="barQtd">0 itens selecionados</small><b id="barTotal">R$ 0,00</b></div><button class="btn" id="barBtn" type="button" disabled>Continuar →</button></div>
+<script type="module" src="inscricao.js"></script>
+</body>
+</html>

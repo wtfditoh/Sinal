@@ -1,0 +1,16 @@
+[build]
+  # Firebase Web API key is public client configuration, not a server secret.
+  # Keep scanning enabled; exclude only these two public Firebase config files.
+  SECRETS_SCAN_OMIT_PATHS = "firebase-config.js,firebase-messaging-sw.js"
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"

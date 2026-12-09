@@ -1,0 +1,172 @@
+import { auth, db } from "./firebase-config.js";
+import { uploadImagemSinal } from "./imgbb-upload.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc,
+  getDocs, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => { const d = document.createElement("div"); d.textContent = v ?? ""; return d.innerHTML; };
+const lista = $("adminEventosLista");
+const modal = $("editarEventoModal");
+let eventos = [];
+let eventoEditando = null;
+let pararEventos = null;
+
+function toast(titulo, mensagem) {
+  const el = $("adminEventosMsg");
+  if (!el) return;
+  el.innerHTML = `<b>${esc(titulo)}</b><span>${esc(mensagem)}</span>`;
+  el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.hidden = true; }, 4500);
+}
+function dataInput(ts) {
+  if (!ts?.toDate) return "";
+  const d = ts.toDate();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function dataBR(ts) {
+  if (!ts?.toDate) return "Data não definida";
+  return ts.toDate().toLocaleDateString("pt-BR", {day:"2-digit", month:"short", year:"numeric"});
+}
+function render() {
+  if (!lista) return;
+  if (!eventos.length) {
+    lista.innerHTML = '<div class="ae-empty">Nenhum evento cadastrado ainda.</div>';
+    return;
+  }
+  lista.innerHTML = eventos.map(e => {
+    const inscritos = Number(e.inscritos || 0);
+    return `<article class="ae-card">
+      ${e.banner ? `<img class="ae-thumb" src="${esc(e.banner)}" alt="Banner de ${esc(e.nome)}" loading="lazy" onerror="this.hidden=true">` : '<div class="ae-thumb ae-thumb-vazio">🎉</div>'}
+      <div class="ae-info"><div class="ae-data">${esc(dataBR(e.data))}${e.horario ? ` · ${esc(e.horario)}` : ""}</div>
+      <h3>${esc(e.nome || "Evento sem nome")}</h3><p>${esc(e.local || "Local não informado")} · ${inscritos} inscrição(ões)</p>
+      <div class="ae-actions"><button type="button" data-editar="${e.id}">Editar</button><button type="button" data-pagamentos="${e.id}">Pagamentos</button><button type="button" class="ae-danger" data-excluir="${e.id}">Excluir</button></div></div>
+    </article>`;
+  }).join("");
+}
+async function carregarInscritos(evento) {
+  const area = $("pagamentosEventoLista");
+  $("pagamentosEventoTitulo").textContent = `Pagamentos · ${evento.nome}`;
+  area.innerHTML = '<p class="ae-loading">Carregando inscrições...</p>';
+  $("pagamentosEventoModal").hidden = false;
+  try {
+    const snap = await getDocs(collection(db, "eventos", evento.id, "inscricoes"));
+    if (!snap.size) { area.innerHTML = '<p class="ae-empty">Ainda não há inscrições.</p>'; return; }
+    area.innerHTML = snap.docs.map(d => {
+      const p = d.data(); const status = p.status || "aguardando pagamento";
+      const pago = status === "confirmado" || status === "pago";
+      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small><span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></article>`;
+    }).join("");
+  } catch (e) {
+    console.error("Erro ao carregar pagamentos:", e);
+    area.innerHTML = '<p class="ae-empty">Não foi possível carregar as inscrições. Verifique as permissões do Firestore.</p>';
+  }
+}
+function abrirEdicao(e) {
+  eventoEditando = e;
+  $("editEventoNome").value = e.nome || "";
+  $("editEventoData").value = dataInput(e.data);
+  $("editEventoHorario").value = e.horario || "";
+  $("editEventoLocal").value = e.local || "";
+  $("editEventoDescricao").value = e.descricao || "";
+  $("editEventoIngressos").value = (e.ingressos || []).map(t => `${t.nome || ""} | ${t.preco ?? 0}${t.vagas ? ` | ${t.vagas}` : ""}`).join("\n");
+  $("editEventoProgramacao").value = (e.programacao || []).map(p => `${p.dia || ""} | ${p.hora || ""} | ${p.titulo || ""}`).join("\n");
+  $("editEventoFaq").value = (e.faq || []).map(f => `${f.p || ""} ? ${f.r || ""}`).join("\n");
+  $("editEventoBanner").value = e.banner || "";
+  $("editEventoEndereco").value = e.endereco || "";
+  $("editEventoVagas").value = e.vagas || "";
+  $("editEventoPix").value = e.pix || "";
+  $("editEventoZap").value = e.whatsapp || "";
+  $("editEventoInscricoes").checked = e.inscricoesAbertas !== false;
+  modal.hidden = false;
+}
+
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  if (pararEventos) pararEventos();
+  pararEventos = onSnapshot(query(collection(db, "eventos"), orderBy("data", "asc")), async snap => {
+    eventos = await Promise.all(snap.docs.map(async d => {
+      let inscritos = 0;
+      try { const c = await getDocs(collection(db, "eventos", d.id, "inscricoes")); inscritos = c.size; } catch {}
+      return { id:d.id, ...d.data(), inscritos };
+    }));
+    render();
+  }, err => { console.error("Erro ao listar eventos:", err); toast("Erro", "Não foi possível carregar os eventos."); });
+});
+
+lista?.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const ev = eventos.find(x => x.id === (b.dataset.editar || b.dataset.pagamentos || b.dataset.excluir));
+  if (!ev) return;
+  if (b.dataset.editar) abrirEdicao(ev);
+  if (b.dataset.pagamentos) carregarInscritos(ev);
+  if (b.dataset.excluir) {
+    if (!confirm(`Excluir o evento “${ev.nome}”? As inscrições vinculadas também serão removidas. Essa ação não pode ser desfeita.`)) return;
+    try {
+      const refs = await getDocs(collection(db, "eventos", ev.id, "inscricoes"));
+      await Promise.all(refs.docs.map(d => deleteDoc(d.ref)));
+      const cont = await getDocs(collection(db, "eventos", ev.id, "contagem"));
+      await Promise.all(cont.docs.map(d => deleteDoc(d.ref)));
+      await deleteDoc(doc(db, "eventos", ev.id));
+      toast("Evento excluído", "O evento e suas inscrições foram removidos.");
+    } catch (err) { console.error(err); toast("Erro", "Não foi possível excluir. Confira as regras do Firestore."); }
+  }
+});
+
+$("salvarEdicaoEvento")?.addEventListener("click", async () => {
+  if (!eventoEditando) return;
+  const nome = $("editEventoNome").value.trim();
+  const data = $("editEventoData").value;
+  if (!nome || !data) return toast("Atenção", "Informe o nome e a data do evento.");
+  const btn = $("salvarEdicaoEvento"); btn.disabled = true; btn.textContent = "Salvando...";
+  try {
+    const [y,m,d] = data.split("-").map(Number);
+    await updateDoc(doc(db,"eventos",eventoEditando.id), {
+      nome, data: new Date(y,m-1,d,12,0), horario: $("editEventoHorario").value.trim() || null,
+      local: $("editEventoLocal").value.trim() || null, descricao: $("editEventoDescricao").value.trim() || null,
+      banner: $("editEventoBanner").value.trim() || null, endereco: $("editEventoEndereco").value.trim() || null,
+      ingressos: $("editEventoIngressos").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [n,p,v] = l.split("|").map(x => x.trim()); return { nome:n || "Ingresso", preco:Number(String(p || "0").replace(",", ".")) || 0, vagas:Number(v) || null }; }),
+      programacao: $("editEventoProgramacao").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [d,h,t] = l.split("|").map(x => x.trim()); return { dia:d || "", hora:h || "", titulo:t || "" }; }),
+      faq: $("editEventoFaq").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i=l.indexOf("?"); return { p:i >= 0 ? l.slice(0,i+1).trim() : l, r:i >= 0 ? l.slice(i+1).trim() : "" }; }).filter(f => f.r),
+      vagas: $("editEventoVagas").value ? Math.max(1, Number($("editEventoVagas").value)) : null,
+      pix: $("editEventoPix").value.trim() || null, whatsapp: $("editEventoZap").value.replace(/\D/g,"") || null,
+      inscricoesAbertas: $("editEventoInscricoes").checked, atualizadoEm: serverTimestamp()
+    });
+    modal.hidden = true; toast("Alterações salvas", "O evento foi atualizado.");
+  } catch (err) { console.error(err); toast("Erro", "Não foi possível salvar as alterações."); }
+  finally { btn.disabled = false; btn.textContent = "Salvar alterações"; }
+});
+
+$("fecharEditarEvento")?.addEventListener("click", () => { modal.hidden = true; });
+$("fecharEditarEventoTopo")?.addEventListener("click", () => { modal.hidden = true; });
+modal?.addEventListener("click", e => { if (e.target === modal) modal.hidden = true; });
+$("fecharPagamentosEvento")?.addEventListener("click", () => { $("pagamentosEventoModal").hidden = true; });
+$("pagamentosEventoModal")?.addEventListener("click", e => { if (e.target.id === "pagamentosEventoModal") e.currentTarget.hidden = true; });
+$("pagamentosEventoLista")?.addEventListener("click", async e => {
+  const b = e.target.closest("[data-status-inscricao]"); if (!b) return;
+  b.disabled = true;
+  try {
+    await updateDoc(doc(db,"eventos",b.dataset.evento,"inscricoes",b.dataset.statusInscricao), { status:b.dataset.novoStatus, pagamentoAtualizadoEm:serverTimestamp(), pagamentoAtualizadoPor:auth.currentUser?.uid || null });
+    const ev = eventos.find(x => x.id === b.dataset.evento);
+    if (ev) await carregarInscritos(ev);
+    toast("Pagamento atualizado", b.dataset.novoStatus === "confirmado" ? "Inscrição confirmada." : "Pagamento voltou para pendente.");
+  } catch (err) { console.error(err); toast("Erro", "Não foi possível atualizar o pagamento."); b.disabled = false; }
+});
+
+$("editEventoBannerArquivo")?.addEventListener("change", async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  const status = $("editEventoBannerStatus"); status.textContent = "Enviando imagem...";
+  try { const r = await uploadImagemSinal(file); $("editEventoBanner").value = r.data.url; status.textContent = "Banner enviado ✓"; }
+  catch (err) { console.error(err); status.textContent = err.message || "Falha no envio do banner."; }
+});
+
+// Upload opcional do banner ao publicar evento.
+$("eventoBannerArquivo")?.addEventListener("change", async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  const status = $("eventoBannerStatus"); status.textContent = "Enviando imagem...";
+  try { const r = await uploadImagemSinal(file); $("eventoBanner").value = r.data.url; status.textContent = "Banner enviado ✓"; }
+  catch (err) { console.error(err); status.textContent = err.message || "Falha no envio do banner."; }
+});

@@ -1,0 +1,32 @@
+/* Tela: Comunidade */
+.sub-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:2px 0 18px;border-radius:99px;background:var(--violet-soft)}
+.sub-tab{position:relative;min-height:42px;border:0;border-radius:99px;background:transparent;color:var(--dim);font-weight:700;font-size:14px;transition:background .2s,color .2s}
+.sub-tab.active{background:var(--card);color:var(--violet);box-shadow:0 4px 12px -6px rgba(60,40,160,.4)}
+@media (prefers-color-scheme:dark){.sub-tab.active{color:#C4B8FF}}
+.solicitacoes-badge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:4px;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;text-align:center}
+.btn-bloco{width:100%;min-height:50px;margin-bottom:14px}
+
+/* feed de atividade */
+#listaFeed{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+#listaFeed:empty{display:none}
+
+/* mural */
+.mural-form{display:flex;gap:8px;margin-bottom:16px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow)}
+.mural-form input{flex:1;min-width:0;border:0;background:transparent;padding:0 14px;font-size:15px}.mural-form input:focus{outline:0}
+.mural-form .btn{min-height:42px}
+.mural-item{margin-bottom:12px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.mural-texto{font-size:15px;line-height:1.55;white-space:pre-line;word-break:break-word}
+.mural-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--dim)}
+.mural-del{border:0;background:transparent;color:var(--faint);font-size:12px;font-weight:600}.mural-del:hover{color:var(--bad)}
+.mural-aviso{border:0;background:linear-gradient(135deg,#4B2FE0,#7C5CFF);color:#fff;box-shadow:0 22px 44px -24px rgba(75,47,224,.8)}
+.mural-aviso .mural-meta,.mural-aviso .mural-del{color:rgba(255,255,255,.8)}
+.mural-aviso-selo{display:inline-block;padding:4px 10px;margin-bottom:10px;border-radius:99px;background:rgba(255,255,255,.18);font-size:11px;font-weight:800;letter-spacing:.04em}
+.mural-aviso-titulo{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+
+/* pedidos de ajuda */
+#listaPedidos .solicitacao-item{display:flex;gap:12px;padding:16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+.solicitacao-info{flex:1;min-width:0}.solicitacao-titulo{font-size:15px;font-weight:800}
+.solicitacao-status{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--warn-soft);color:var(--warn)}
+.solicitacao-status.respondido{background:var(--violet-soft);color:var(--violet)}.solicitacao-status.aplicado{background:var(--ok-soft);color:var(--ok)}
+#listaPedidos .btn{min-height:36px;padding:0 12px;font-size:12px}
+#listaPedidos>p,#listaMural>p{padding:30px 16px;text-align:center;color:var(--dim);font-size:14px}
