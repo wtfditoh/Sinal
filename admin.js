@@ -623,7 +623,7 @@ if (btnPublicarEvento) {
     try {
 
       eventoBtnText.textContent = "Publicando...";
-      eventoBtnIcon.textContent = "⏳";
+      if (eventoBtnIcon) eventoBtnIcon.textContent = "⏳";
 
       const [ano, mes, dia] = dataInput.split("-").map(Number);
       const dataEvento = Timestamp.fromDate(new Date(ano, mes - 1, dia, 12, 0));
@@ -698,7 +698,7 @@ if (btnPublicarEvento) {
       mostrarToast("Erro ao publicar", "Não foi possível salvar o evento (" + (error?.code || error?.message || "erro desconhecido") + ").");
     } finally {
       eventoBtnText.textContent = "Publicar evento";
-      eventoBtnIcon.textContent = "🎉";
+      if (eventoBtnIcon) eventoBtnIcon.textContent = "🎉";
     }
 
   });
