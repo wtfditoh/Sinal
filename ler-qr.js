@@ -3,7 +3,25 @@ const result=document.getElementById("result"),start=document.getElementById("st
 const details=document.getElementById("ticketDetails"),confirmBtn=document.getElementById("confirmAction");
 let stream=null,detector=null,busy=false,frame=0,lastCode="",semLeitura=0,pendingTicket=null,currentMode="entrada";
 const nomeEvento=qs.get("n");if(nomeEvento)document.getElementById("eventTitle").textContent=`Entrada · ${nomeEvento}`;
-function aplicarCorDaCapa(im){try{const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});c.width=24;c.height=24;ctx.drawImage(im,0,0,24,24);const px=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;for(let i=0;i<px.length;i+=16){const a=px[i+3];if(a<100)continue;const rr=px[i],gg=px[i+1],bb=px[i+2];if(Math.max(rr,gg,bb)-Math.min(rr,gg,bb)<18&&rr+gg+bb>690)continue;r+=rr;g+=gg;b+=bb;n++;}if(!n)return;r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const accent=`rgb(${r}, ${g}, ${b})`,soft=`rgb(${Math.round(r*.27)}, ${Math.round(g*.27)}, ${Math.round(b*.27)})`;document.documentElement.style.setProperty("--event-accent",accent);document.documentElement.style.setProperty("--event-accent-soft",soft);document.querySelector('meta[name="theme-color"]').content=soft;}catch(e){/* Mantém o tema padrão se a imagem bloquear leitura por CORS. */}}
+function aplicarCorSalva(cor){
+ if(!cor||!Number.isFinite(Number(cor.h)))return;
+ const h=((Number(cor.h)%360)+360)%360,s=Math.min(85,Math.max(45,Number(cor.s)||62));
+ document.documentElement.style.setProperty("--event-accent",`hsl(${h} ${s}% 48%)`);
+ document.documentElement.style.setProperty("--event-accent-soft",`hsl(${h} ${s}% 48% / .14)`);
+}
+function aplicarCorDaCapa(im){try{const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});c.width=24;c.height=24;ctx.drawImage(im,0,0,24,24);const px=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;for(let i=0;i<px.length;i+=16){const a=px[i+3];if(a<100)continue;const rr=px[i],gg=px[i+1],bb=px[i+2];if(Math.max(rr,gg,bb)-Math.min(rr,gg,bb)<18&&rr+gg+bb>690)continue;r+=rr;g+=gg;b+=bb;n++;}if(!n)return;const rr=Math.round(r/n),gg=Math.round(g/n),bb=Math.round(b/n);const max=Math.max(rr,gg,bb),min=Math.min(rr,gg,bb),delta=max-min;let h=0;if(delta){if(max===rr)h=60*(((gg-bb)/delta)%6);else if(max===gg)h=60*((bb-rr)/delta+2);else h=60*((rr-gg)/delta+4);}const s=max?Math.round(delta/max*100):0;aplicarCorSalva({h:(h+360)%360,s:Math.max(45,Math.min(85,s))});}catch(e){/* Imagem pode não liberar leitura dos pixels; ela continua visível normalmente. */}}
+function configurarTemaVisual(){
+ const root=document.documentElement,preferencia=window.matchMedia("(prefers-color-scheme: light)");
+ const aplicar=()=>{
+  const claro=preferencia.matches;
+  root.dataset.theme=claro?"light":"dark";
+  document.querySelector('meta[name="theme-color"]').content=claro?"#F5F6FA":"#090E1A";
+ };
+ aplicar();
+ if(typeof preferencia.addEventListener==="function")preferencia.addEventListener("change",aplicar);
+ else if(typeof preferencia.addListener==="function")preferencia.addListener(aplicar);
+}
+configurarTemaVisual();
 async function carregarTemaEvento(){
  const status=document.getElementById("accessStatus"),poster=document.getElementById("eventPoster"),placeholder=document.getElementById("posterPlaceholder");
  start.disabled=true;
@@ -12,7 +30,9 @@ async function carregarTemaEvento(){
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.ok){const erro=new Error(d.erro||"Não foi possível verificar o acesso do leitor.");erro.status=r.status;throw erro;}
   if(d.nome){document.getElementById("eventTitle").textContent=d.nome;document.title=`Leitor · ${d.nome} · SINAL`;}
-  if(d.banner){poster.crossOrigin="anonymous";poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;aplicarCorDaCapa(poster);};poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;};poster.src=d.banner;}
+  if(d.corCapa)aplicarCorSalva(d.corCapa);
+  if(d.banner){poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;if(!d.corCapa)aplicarCorDaCapa(poster);};poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;};poster.src=d.banner;}
+  else {poster.hidden=true;placeholder.hidden=false;}
   status.className="access-status active";status.innerHTML="<i></i> Leitor ativo";start.disabled=false;
  }catch(e){
   console.warn("Validação do leitor:",e.message);
@@ -43,6 +63,10 @@ document.getElementById("cancelDetails").addEventListener("click",resetDetails);
 async function lerQuadros(){if(!detector||pendingTicket||busy)return;if(video.readyState>=2){try{const encontrados=await detector.detect(video);if(encontrados.length){semLeitura=0;const codigo=encontrados[0].rawValue;if(codigo!==lastCode&&!busy&&!pendingTicket){lastCode=codigo;await validar(codigo);}}else if(++semLeitura>12)lastCode="";}catch(e){console.debug("Leitura QR:",e);}}if(!pendingTicket&&!busy)frame=requestAnimationFrame(lerQuadros);}
 async function iniciar(){if(!eventoId||!chaveLeitor){mostrar("bad","Link incompleto. Solicite um novo link à equipe de mídia.");start.disabled=true;return;}if(!("BarcodeDetector" in window)){mostrar("neutral","Este navegador não oferece leitura QR integrada. Use Chrome atualizado ou digite o código alternativo abaixo.");return;}if(!navigator.mediaDevices?.getUserMedia){mostrar("bad","A câmera não está disponível. Abra este link em um navegador com HTTPS.");return;}try{detector=new BarcodeDetector({formats:["qr_code"]});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});video.srcObject=stream;video.hidden=false;await video.play();start.textContent="Câmera ativa";start.disabled=true;mostrar("neutral","Câmera ativa. Escolha a operação e aponte para o QR Code.");cancelAnimationFrame(frame);frame=requestAnimationFrame(lerQuadros);}catch(e){mostrar("bad",e.message||"Não foi possível acessar a câmera. Confira as permissões do navegador.");}}
 start.addEventListener("click",iniciar);
-document.getElementById("manualValidate").addEventListener("click",()=>{const v=document.getElementById("manualCode").value.trim();if(!v){mostrar("bad","Digite o código do ingresso primeiro.");return;}validar(v);});
+const manualDialog=document.getElementById("manualDialog");
+document.getElementById("openManual").addEventListener("click",()=>{if(!manualDialog.open)manualDialog.showModal();setTimeout(()=>document.getElementById("manualCode").focus(),80);});
+document.getElementById("closeManual").addEventListener("click",()=>manualDialog.close());
+manualDialog.addEventListener("click",e=>{if(e.target===manualDialog)manualDialog.close();});
+document.getElementById("manualValidate").addEventListener("click",()=>{const input=document.getElementById("manualCode"),v=input.value.trim();if(!v){input.focus();mostrar("bad","Digite o código do ingresso primeiro.");return;}manualDialog.close();validar(v);});
 if(!eventoId||!chaveLeitor){mostrar("bad","Link incompleto. Solicite um novo link à equipe de mídia.");start.disabled=true;const st=document.getElementById("accessStatus");st.className="access-status revoked";st.innerHTML="<i></i> Link inválido";document.getElementById("manualValidate").disabled=true;}
 window.addEventListener("pagehide",()=>{cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());});

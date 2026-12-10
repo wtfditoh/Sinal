@@ -13,7 +13,7 @@ exports.handler=async event=>{
    if(!es.exists)throw new HttpErro(404,"Evento não encontrado");
    const ev=es.data();
    if(!ev.controleEntrada||!ev.chaveLeitorHash||ev.chaveLeitorHash!==sha256(chaveLeitor))throw new HttpErro(403,"Link do leitor inválido ou revogado");
-   return{statusCode:200,headers,body:JSON.stringify({ok:true,nome:ev.nome||"Evento",banner:ev.banner||null})};
+   return{statusCode:200,headers,body:JSON.stringify({ok:true,nome:ev.nome||"Evento",banner:ev.banner||null,corCapa:ev.corCapa||null})};
   }
   if(!codigo)throw new HttpErro(400,"Leitura incompleta");
   if(!["consultar","confirmar"].includes(action))throw new HttpErro(400,"Operação inválida");

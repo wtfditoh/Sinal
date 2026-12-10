@@ -1,0 +1,8 @@
+SINAL — LEITOR COM TEMA AUTOMÁTICO
+
+Substitua os quatro arquivos incluídos mantendo os caminhos/pastas do projeto.
+Depois publique o projeto no Netlify.
+
+O leitor agora acompanha automaticamente a preferência de aparência do celular/computador (claro ou escuro). Não existe botão nem opção manual. Se o dispositivo mudar de tema enquanto a página estiver aberta, o leitor acompanha a mudança.
+
+Ajuste visual isolado: câmera, QR Code, validação, cartaz e operações do leitor permanecem como estavam.
