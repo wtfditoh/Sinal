@@ -1,0 +1,41 @@
+/* Tela: Eventos */
+.ev-card{margin-bottom:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow);animation:entra .4s ease backwards}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+.ev-banner{aspect-ratio:16/9;background:linear-gradient(135deg,#4B2FE0,#8A6CFF)}
+.ev-banner img{display:block;width:100%;height:100%;object-fit:cover}
+.ev-corpo{padding:18px}
+.ev-topo{display:flex;gap:14px;align-items:flex-start}.ev-topo .grow{flex:1;min-width:0}
+.ev-chip{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--violet-soft);color:var(--violet);font-size:12px;font-weight:800}
+.ev-chip.hoje{background:var(--bad-soft);color:var(--bad)}
+@media (prefers-color-scheme:dark){.ev-chip{color:#C4B8FF}.ev-chip.hoje{color:var(--bad)}}
+.ev-nome{margin:8px 0 4px;font-size:20px;font-weight:800;letter-spacing:-.025em;line-height:1.2}
+.ev-meta{margin:0;font-size:13px;color:var(--dim);line-height:1.5}
+.ev-desc{margin:14px 0 0;font-size:14px;color:var(--dim);line-height:1.6;white-space:pre-line}
+.ev-insc{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.ev-insc-cont{font-size:13px;font-weight:700;color:var(--dim)}
+.ev-participar{width:100%;min-height:52px;font-size:15px}
+.ev-insc-acoes{display:flex;flex-wrap:wrap;gap:8px}.ev-insc-acoes .btn{flex:1 1 auto;min-height:40px;font-size:13px}
+.ev-lista{border-radius:var(--r-md);background:var(--bg);overflow:hidden}
+.ev-pessoa{display:flex;flex-direction:column;gap:2px;padding:12px 14px;font-size:14px}.ev-pessoa+.ev-pessoa{border-top:1px solid var(--line)}.ev-pessoa small{color:var(--dim)}
+
+/* Fundo com mais profundidade sem fugir da identidade visual do SINAL */
+.page-eventos{background:radial-gradient(ellipse at 8% 4%,rgba(124,92,255,.13),transparent 34%),radial-gradient(ellipse at 96% 28%,rgba(76,110,245,.10),transparent 30%),var(--bg)}
+.page-eventos main{position:relative}.page-eventos .page-heading{padding-bottom:20px}.page-eventos .page-heading:after{content:"";display:block;width:58px;height:4px;margin-top:14px;border-radius:99px;background:linear-gradient(90deg,#6b4df6,#a78bfa)}
+.ev-card{transition:transform .2s ease,box-shadow .2s ease}.ev-card:active{transform:scale(.992)}.ev-banner{position:relative;overflow:hidden}.ev-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 65%,rgba(20,15,55,.12))}.ev-banner img{transition:transform .35s ease}.ev-card:hover .ev-banner img{transform:scale(1.025)}
+.ev-banner img:not([src]),.ev-banner img[src=""]{display:none}
+
+/* ===== Cards coloridos: cada evento usa a cor da sua capa ===== */
+.ev-card.colorido{--ev-c1:hsl(var(--ev-h) var(--ev-s,62%) 32%);--ev-c2:hsl(calc(var(--ev-h) + 26) var(--ev-s,62%) 20%);
+  background:radial-gradient(120% 80% at 100% 0%,hsl(var(--ev-h) var(--ev-s,62%) 46% / .55),transparent 60%),linear-gradient(165deg,var(--ev-c1),var(--ev-c2));
+  border:0;color:#fff;box-shadow:0 28px 54px -26px hsl(var(--ev-h) 70% 28% / .85);transition:background .6s ease,box-shadow .6s ease,transform .2s ease}
+.ev-card.colorido .ev-banner{position:relative;margin:10px 10px 0;border-radius:22px;overflow:hidden;box-shadow:0 14px 30px -16px rgba(0,0,0,.6)}
+.ev-card.colorido .ev-nome{color:#fff}
+.ev-card.colorido .ev-meta,.ev-card.colorido .ev-desc,.ev-card.colorido .ev-insc-cont{color:rgba(255,255,255,.82)}
+.ev-card.colorido .ev-chip{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(6px)}
+.ev-card.colorido .ev-chip.hoje{background:#fff;color:hsl(var(--ev-h) 70% 30%)}
+.ev-card.colorido .esc-data{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ev-card.colorido .ev-insc{border-top-color:rgba(255,255,255,.2)}
+.ev-card.colorido .x-barra{background:rgba(255,255,255,.2)}.ev-card.colorido .x-barra>span{background:#fff}
+.ev-card.colorido .ev-participar{background:#fff;color:hsl(var(--ev-h) 75% 28%);border:0;box-shadow:0 14px 28px -14px rgba(0,0,0,.55)}
+.ev-card.colorido .ev-insc-acoes .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+.ev-card.colorido .ev-lista{background:rgba(0,0,0,.22)}.ev-card.colorido .ev-pessoa small{color:rgba(255,255,255,.7)}.ev-card.colorido .ev-pessoa+.ev-pessoa{border-top-color:rgba(255,255,255,.12)}

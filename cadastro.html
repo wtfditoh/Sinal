@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Criar conta</title>
+<link href="icon-192.png" rel="icon"/>
+<meta content="#5B3DF5" name="theme-color"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="ui.css" rel="stylesheet"/>
+<link href="login.css" rel="stylesheet"/>
+</head>
+<body class="page-cadastro">
+<div class="lg">
+<header class="lg-hero"><div class="lg-hero-in"><div class="lg-topo"><span class="lg-logo" aria-hidden="true"></span><span class="lg-nome">SINAL</span></div>
+<h1>Seu lugar nos bastidores.</h1>
+<p class="login-sub">Crie seu acesso à equipe de mídia em menos de um minuto.</p></div></header>
+<main class="lg-meio">
+<form id="cadastroForm" class="lg-form">
+<div class="field"><label for="nome">Seu nome</label>
+<input id="nome" placeholder="ex: joão" required="" type="text"/></div>
+<div class="field"><label for="senha">Crie uma senha</label>
+<div class="campo-senha"><input id="senha" minlength="6" placeholder="mínimo 6 caracteres" required="" type="password"/>
+<button aria-label="Mostrar senha" class="toggle-senha" data-alvo="senha" type="button"></button></div></div>
+<div class="field"><label for="senhaConfirma">Confirme a senha</label>
+<div class="campo-senha"><input id="senhaConfirma" placeholder="repete a senha" required="" type="password"/>
+<button aria-label="Mostrar senha" class="toggle-senha" data-alvo="senhaConfirma" type="button"></button></div></div>
+<div class="login-error" id="cadastroError">Não foi possível criar a conta.</div>
+<button class="login-btn" id="cadastroBtn" type="submit">Criar conta</button>
+</form>
+<p class="lg-troca">Já tem acesso? <a href="index.html">Entrar</a></p>
+<div id="sucesso" class="lg-sucesso" style="display:none;">
+<div class="lg-check">✓</div>
+<h2>Conta criada.</h2>
+<p>Já pode entrar no app normalmente.</p>
+<a class="login-btn" href="dashboard.html">Ir para o app</a>
+</div>
+</main>
+<footer class="lg-rodape">Painel da equipe de mídia</footer>
+</div>
+<script src="cadastro.js" type="module"></script>
+<script src="cadastro-inline-2.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>

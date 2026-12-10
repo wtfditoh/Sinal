@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>SINAL — Biblioteca</title>
+<link href="manifest.json" rel="manifest"/>
+<link href="icon-192.png" rel="icon"/>
+<link href="icon-192.png" rel="apple-touch-icon"/>
+<meta content="#5B3DF5" name="theme-color"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="ui.css" rel="stylesheet"/>
+<link href="biblioteca.css" rel="stylesheet"/>
+</head>
+<body class="page-logos"><a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo</a>
+<div class="app-shell">
+<div class="topbar">
+<div class="brand">
+<button aria-label="Abrir meu perfil" class="avatar-btn" id="topbarAvatar"></button>
+<div class="brand-name">SINAL</div></div>
+<button aria-label="Sair" class="icon-btn" id="logoutBtn" title="Sair">
+<svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+<polyline points="16 17 21 12 16 7"></polyline>
+<line x1="21" x2="9" y1="12" y2="12"></line>
+</svg>
+</button>
+</div>
+<main id="conteudoPrincipal"><section class="page-heading"><div><h1>Biblioteca</h1><p>Logos, senhas e arquivos que a equipe precisa no dia a dia.</p></div><button aria-label="Nova logo" class="fab-inner page-add" id="addBtn" title="Nova logo"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-width="2.5" viewBox="0 0 24 24" width="24"><path d="M12 5v14M5 12h14"></path></svg><span>Adicionar logo</span></button></section>
+<div class="seg" role="tablist">
+<button class="seg-btn active" id="tabLogos" role="tab" type="button">🎨 Logos</button>
+<button class="seg-btn" id="tabSenhas" role="tab" type="button">🔑 Senhas</button>
+<button class="seg-btn" id="tabMidias" role="tab" type="button">📁 Mídias</button>
+</div>
+<div id="painelLogos">
+<div class="busca-box">
+<input id="buscaInput" placeholder="Pesquisar departamento (ex: umadep)" type="search"/>
+</div>
+<div id="listaLogos">
+<div class="skeleton skeleton-culto"></div>
+<div class="skeleton skeleton-culto"></div>
+<div class="skeleton skeleton-culto"></div>
+</div>
+<div class="empty-state" id="emptyState" style="display:none;">
+<div><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="34"><path d="M20.59 13.41 11 3.83A2 2 0 0 0 9.59 3H4a1 1 0 0 0-1 1v5.59a2 2 0 0 0 .59 1.41l9.58 9.58a2 2 0 0 0 2.82 0l4.6-4.6a2 2 0 0 0 0-2.82Z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg></div>
+<p>Nenhuma logo cadastrada ainda.<br/>Toca no + pra adicionar a primeira.</p>
+</div>
+</div>
+<div id="painelSenhas" style="display:none;">
+<div class="senha-aviso">⚠️ Guardado sem criptografia — só a equipe logada consegue ver. Não use pra dados muito sensíveis.</div>
+<div id="listaSenhas"></div>
+<div class="empty-state" id="emptyStateSenhas" style="display:none;">
+<div><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="34"><rect height="11" rx="2" width="18" x="3" y="11"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+<p>Nenhuma senha cadastrada ainda.<br/>Toca no + pra adicionar a primeira.</p>
+</div>
+</div>
+<div id="painelMidias" style="display:none;">
+<button class="btn btn-primary btn-bloco" id="midiaNovaBtn" type="button">+ Nova mídia</button>
+<div class="busca-box"><input id="midiaBusca" placeholder="Pesquisar por título, pasta ou tag" type="search"/></div>
+<div class="chips" id="midiaFiltros"></div>
+<div id="listaMidias"></div>
+<div class="empty-state" id="emptyStateMidias" style="display:none;">
+<p>Nenhuma mídia ainda.<br/>Guarde aqui os links do Drive com fotos, vídeos, artes e PDFs de cada culto.</p>
+</div>
+</div>
+</main>
+
+</div>
+<!-- Modal: nova logo -->
+<div class="modal-overlay" id="modalOverlay">
+<div class="modal-sheet">
+<div class="modal-title" id="logoModalTitle">Nova logo</div>
+<form id="logoForm">
+<div class="field">
+<label for="lDepartamento">Departamento</label>
+<input id="lDepartamento" placeholder="ex: UMADEP" required="" type="text"/>
+</div>
+<div class="field">
+<label for="lLink">Link da imagem</label>
+<input data-aceita-imagem="" id="lLink" placeholder="Cole o link ou envie a imagem abaixo" required="" type="url"/>
+<div class="field-hint">Dica pro Drive: <code>drive.google.com/uc?export=view&amp;id=SEU_ID</code></div>
+<div class="upload-box" id="logoPreviewBox" style="display:none;">
+<img id="logoPreviewImg"/>
+</div>
+</div>
+<div class="modal-actions">
+<button class="btn" id="cancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" id="logoSubmitBtn" type="submit">Salvar</button>
+</div>
+</form>
+</div>
+</div>
+<!-- Modal: nova senha -->
+<div class="modal-overlay" id="senhaModalOverlay">
+<div class="modal-sheet">
+<div class="modal-title" id="senhaModalTitle">Nova senha</div>
+<form id="senhaForm">
+<div class="field">
+<label for="szServico">Serviço / conta</label>
+<input id="szServico" placeholder="ex: Instagram da igreja, Canva" required="" type="text"/>
+</div>
+<div class="field">
+<label for="szUsuario">Usuário / e-mail</label>
+<input id="szUsuario" placeholder="ex: igreja@email.com" type="text"/>
+</div>
+<div class="field">
+<label for="szSenha">Senha</label>
+<input id="szSenha" placeholder="Senha de acesso" required="" type="text"/>
+</div>
+<div class="field">
+<label for="szObs">Observações (opcional)</label>
+<textarea id="szObs" placeholder="ex: trocar a cada 6 meses" rows="2"></textarea>
+</div>
+<div class="modal-actions">
+<button class="btn" id="senhaCancelBtn" type="button">Cancelar</button>
+<button class="btn btn-primary" id="senhaSubmitBtn" type="submit">Salvar</button>
+</div>
+</form>
+</div>
+</div>
+<script src="campo-imagem.js" type="module"></script>
+<script src="logos.js" type="module"></script>
+<script src="nav.js" type="module"></script>
+<script src="midias.js" type="module"></script>
+<script defer="" src="ui-enhancements.js"></script></body>
+</html>
