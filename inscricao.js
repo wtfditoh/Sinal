@@ -188,14 +188,40 @@ function validar() {
   return true;
 }
 
+function pixCampo(id, valor) {
+  const v = String(valor ?? "");
+  return String(id).padStart(2, "0") + String(v.length).padStart(2, "0") + v;
+}
+function crc16Pix(texto) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < texto.length; i++) {
+    crc ^= texto.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+function textoPix(valor, limite) {
+  return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").trim().toUpperCase().replace(/\s+/g, " ").slice(0, limite);
+}
+function gerarPixCopiaECola(chave, nome, cidade, valor) {
+  const nomeOk = textoPix(nome, 25), cidadeOk = textoPix(cidade, 15);
+  if (!chave || !nomeOk || !cidadeOk || !(Number(valor) > 0)) return null;
+  const merchant = pixCampo(26, pixCampo(0, "BR.GOV.BCB.PIX") + pixCampo(1, String(chave).trim()));
+  let payload = pixCampo(0, "01") + pixCampo(1, "11") + merchant + pixCampo(52, "0000") + pixCampo(53, "986") + pixCampo(54, Number(valor).toFixed(2)) + pixCampo(58, "BR") + pixCampo(59, nomeOk) + pixCampo(60, cidadeOk) + pixCampo(62, pixCampo(5, "***")) + "6304";
+  return payload + crc16Pix(payload);
+}
+
 function montarPagamento() {
   const linhas = ingressos.map((t, i) => qtd[i] ? `<div><span>${qtd[i]}x ${esc(t.nome)}</span><span>${brl(t.preco * qtd[i])}</span></div>` : "").join("");
   $("resumo").innerHTML = `<h3 style="margin:0 0 8px">Resumo do pedido</h3>${linhas}<div class="tot"><span>Total a pagar</span><span>${brl(total())}</span></div>`;
+  const pixPayload = ev.pix ? gerarPixCopiaECola(ev.pix, ev.pixNome, ev.pixCidade, total()) : null;
+  const qrPixUrl = pixPayload ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data=${encodeURIComponent(pixPayload)}` : "";
   $("boxPix").innerHTML = ev.pix
-    ? `<h3 style="margin:0">Pagamento via Pix</h3><p>Faça o Pix para a chave abaixo e depois conclua. Sua vaga fica <b>aguardando confirmação</b> até a equipe conferir o comprovante.</p><code id="pixChave">${esc(ev.pix)}</code><button class="btn sec" id="pixCopiar" type="button" style="width:100%">Copiar chave</button><button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">Já paguei — concluir inscrição</button>`
+    ? `<h3 style="margin:0">Pagamento via Pix</h3><p>Escaneie o QR Code ou copie o código Pix. O valor já está preenchido: <b>${brl(total())}</b>. Sua inscrição ficará aguardando a confirmação da equipe.</p>${pixPayload ? `<div class="pix-qr-wrap"><img class="pix-qr" src="${qrPixUrl}" alt="QR Code Pix no valor de ${brl(total())}"/><span>PIX · ${brl(total())}</span></div><label class="pix-copy-label" for="pixCopiaCola">Pix copia e cola</label><textarea id="pixCopiaCola" readonly rows="4">${esc(pixPayload)}</textarea><button class="btn sec" id="pixCopiar" type="button" style="width:100%">Copiar código Pix</button>` : `<p class="pix-config-alert">Para gerar o QR Code com valor, o organizador precisa preencher o nome do titular e a cidade no cadastro do evento. Por enquanto, você pode copiar a chave Pix.</p><code id="pixChave">${esc(ev.pix)}</code><button class="btn sec" id="pixCopiarChave" type="button" style="width:100%">Copiar chave Pix</button>`}<button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">Já paguei — concluir inscrição</button>`
     : `<p>O pagamento deste evento é combinado com a equipe. Conclua para reservar sua vaga e fale com a organização pelo WhatsApp.</p><button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">Concluir inscrição</button>`;
   $("pixOk").addEventListener("click", concluir);
-  $("pixCopiar")?.addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(ev.pix); e.target.textContent = "Chave copiada ✓"; } catch { prompt("Copie a chave:", ev.pix); } });
+  $("pixCopiar")?.addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(pixPayload); e.target.textContent = "Código Pix copiado ✓"; } catch { $("pixCopiaCola").focus(); $("pixCopiaCola").select(); alert("Copie o código Pix selecionado."); } });
+  $("pixCopiarChave")?.addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(ev.pix); e.target.textContent = "Chave copiada ✓"; } catch { prompt("Copie a chave Pix:", ev.pix); } });
 }
 
 async function concluir() {
@@ -213,11 +239,19 @@ async function concluir() {
       const idInscricao = i === 0 ? dig : `${dig}-${pedido}-${i}`;
       const credencial = ev.controleEntrada ? await criarCredencialIngresso() : null;
       const codigoRecuperacao = credencial ? gerarCodigoRecuperacao() : null;
-      if (credencial) linksIngressos.push({ nome: p.nome, telefone: p.tel, codigo: codigoRecuperacao, url: `${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
+      if (credencial) linksIngressos.push({ nome: p.nome, telefone: p.tel, codigo: codigoRecuperacao, token: credencial.token, url: `${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
       b.set(doc(db, "eventos", eventoId, "inscricoes", idInscricao), { nome: p.nome, telefone: p.tel, telefoneNormalizado: normalizarTelefone(p.tel), acompanhantes: 0, obs: p.obs || null, email: p.email || null, tamanhoCamisa: p.tamanhoCamisa || null, ingresso: p.ing.nome, valor: p.ing.preco, status: valorTotal > 0 ? "aguardando pagamento" : "confirmado", ...(credencial ? { ticketTokenHash: credencial.hash, ticketId: credencial.ticketId, recoveryCodeHash: await hashTexto(codigoRecuperacao.replace("-", "")) } : {}), pedido, criadoEm: serverTimestamp() });
     }
     if (existe) b.update(refC, { n: increment(n) }); else b.set(refC, { n });
     await b.commit();
+    for (const item of linksIngressos) {
+      try {
+        const resposta = await fetch("/.netlify/functions/criar-link-ingresso", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ eventoId, token:item.token }) });
+        const dados = await resposta.json().catch(()=>({}));
+        if (resposta.ok && dados.ok && dados.url) item.url = dados.url;
+      } catch (erro) { console.warn("Não foi possível encurtar o link do ingresso; mantendo link completo.", erro); }
+      delete item.token;
+    }
     sucesso(ps[0].nome, n, valorTotal, linksIngressos);
   } catch (e) {
     btn.disabled = false;
@@ -234,7 +268,7 @@ function sucesso(nome, n, valor, linksIngressos = []) {
   const areaIngresso = $("areaComprovante");
   if (ev.controleEntrada && areaIngresso) {
     areaIngresso.hidden = false;
-    areaIngresso.innerHTML = `<h3>Comprovante da inscrição</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Gerar comprovante</h4><p>${valor > 0 ? "Após a confirmação do pagamento, gere e baixe seu ingresso." : "Baixe seu comprovante de inscrição com QR Code."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação<strong>${esc(item.codigo)}</strong><button class=\"cod-copiar\" type=\"button\" data-copy-code=\"${esc(item.codigo)}\">Copiar código</button></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div></div><div class="comprovante-acoes"><a class="btn zap" id="btnEnviarComprovante" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a><a class="btn sec" id="btnAgendaComprovante" target="_blank" rel="noopener">Adicionar à minha agenda</a><a class="btn sec" id="btnConvidarComprovante" target="_blank" rel="noopener">Convidar alguém no WhatsApp</a></div>`;
+    areaIngresso.innerHTML = `<h3>Suporte e comprovante</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Gerar comprovante</h4><p>${valor > 0 ? "Após a confirmação do pagamento, gere e baixe seu ingresso." : "Baixe seu comprovante de inscrição com QR Code."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação<strong>${esc(item.codigo)}</strong><button class=\"cod-copiar\" type=\"button\" data-copy-code=\"${esc(item.codigo)}\">Copiar código</button></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div>${ev.whatsapp ? `<div class="comprovante-card suporte-card"><h4>◉ Falar no WhatsApp</h4><p>Tire dúvidas sobre sua inscrição com a equipe do evento.</p><a class="btn" href="https://wa.me/55${encodeURIComponent(ev.whatsapp)}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre minha inscrição em " + ev.nome)}" target="_blank" rel="noopener">Iniciar conversa</a></div>` : ""}</div>`;
     areaIngresso.querySelectorAll("[data-copy-code]").forEach(b => b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.dataset.copyCode); b.textContent = "Código copiado ✓"; } catch { prompt("Copie o código:", b.dataset.copyCode); } }));
     areaIngresso.querySelectorAll("[data-copy-ticket]").forEach(btn => btn.addEventListener("click", async () => { const item = linksIngressos[Number(btn.dataset.copyTicket)]; try { await navigator.clipboard.writeText(item.url); btn.textContent = "Link copiado ✓"; } catch { prompt("Copie seu link individual:", item.url); } }));
   }
@@ -242,16 +276,11 @@ function sucesso(nome, n, valor, linksIngressos = []) {
   $("btnAgenda").href = "https://calendar.google.com/calendar/render?action=TEMPLATE" + `&text=${encodeURIComponent(ev.nome)}&dates=${fmtCal(inicio)}/${fmtCal(fim)}` + `&location=${encodeURIComponent(ev.endereco || ev.local || "")}&details=${encodeURIComponent(ev.descricao || "")}`;
   const linkCompartilhavel = `${location.origin}/evento/${encodeURIComponent(eventoId)}`;
   $("btnZap").href = "https://wa.me/?text=" + encodeURIComponent(`Bora? ${ev.nome} — faça sua inscrição: ${linkCompartilhavel}`);
-  const btnEnviarComprovante = $("btnEnviarComprovante");
-  const btnAgendaComprovante = $("btnAgendaComprovante");
-  const btnConvidarComprovante = $("btnConvidarComprovante");
-  if (btnEnviarComprovante) {
-    const links = linksIngressos.map(item => `${item.nome}: ${item.url}`).join("\n");
-    btnEnviarComprovante.href = "https://wa.me/?text=" + encodeURIComponent(`Olá! Segue${linksIngressos.length > 1 ? "m os comprovantes" : " o comprovante"} da inscrição em ${ev.nome}:\n${links}`);
+  if (valor > 0 && ev.whatsapp) {
+    const a = document.createElement("a"); a.className = "btn zap"; a.target = "_blank"; a.rel = "noopener"; a.style.marginTop = "10px"; a.textContent = "Enviar comprovante no WhatsApp";
+    a.href = `https://wa.me/55${ev.whatsapp}?text=${encodeURIComponent(`Olá! Segue o comprovante da inscrição de ${nome} em ${ev.nome} (${brl(valor)}).`)}`;
+    $("sucesso").insertBefore(a, $("btnAgenda"));
   }
-  if (btnAgendaComprovante) btnAgendaComprovante.href = $("btnAgenda").href;
-  if (btnConvidarComprovante) btnConvidarComprovante.href = $("btnZap").href;
-
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 async function recuperarIngressos() {

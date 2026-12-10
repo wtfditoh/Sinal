@@ -1,4 +1,4 @@
-const qs=new URLSearchParams(location.search),eventoId=qs.get("e"),chaveLeitor=qs.get("k");
+const qs=new URLSearchParams(location.search);let eventoId=qs.get("e"),chaveLeitor=qs.get("k"),codigoCurto=qs.get("c");
 const result=document.getElementById("result"),start=document.getElementById("start"),video=document.getElementById("camera");
 const details=document.getElementById("ticketDetails"),confirmBtn=document.getElementById("confirmAction");
 let stream=null,detector=null,busy=false,frame=0,lastCode="",semLeitura=0,pendingTicket=null,currentMode="entrada";
@@ -45,6 +45,7 @@ async function carregarTemaEvento(){
   if(!r.ok||!d.ok){const erro=new Error(d.erro||"Não foi possível verificar o acesso do leitor.");erro.status=r.status;throw erro;}
   if(d.nome){document.getElementById("eventTitle").textContent=d.nome;document.title=`Leitor · ${d.nome} · SINAL`;}
   if(d.corCapa){aplicarCorSalva(d.corCapa);poster.dataset.corSalva="1";}
+  if(window.__sinalCorCapa){aplicarCorSalva(window.__sinalCorCapa);poster.dataset.corSalva="1";}
   // Usa a capa salva no evento como alternativa caso o link antigo não tenha b=.
   if(!bannerUrl&&d.banner){bannerUrl=d.banner;exibirCartaz(bannerUrl);}
   status.className="access-status active";status.innerHTML="<i></i> Leitor ativo";start.disabled=false;
@@ -58,7 +59,22 @@ async function carregarTemaEvento(){
   mostrar("bad",revoked?"Este link de leitor foi revogado ou não é mais válido. Solicite o link atualizado à liderança.":"Não foi possível verificar o acesso agora. Confira sua conexão e atualize a página.");
  }
 }
-if(eventoId&&chaveLeitor)carregarTemaEvento();
+async function inicializarLinkLeitor(){
+ if(codigoCurto){
+  try{
+   const r=await fetch("/.netlify/functions/resolver-leitor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({codigo:codigoCurto})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.ok)throw new Error(d.erro||"Link curto inválido.");
+   eventoId=d.eventoId;chaveLeitor=d.chave;
+   if(d.nome)document.getElementById("eventTitle").textContent=`Entrada · ${d.nome}`;
+   if(d.banner)qs.set("b",d.banner);
+   if(d.corCapa)window.__sinalCorCapa=d.corCapa;
+  }catch(e){mostrar("bad",e.message||"Não foi possível abrir este link.");start.disabled=true;return;}
+ }
+ if(eventoId&&chaveLeitor)carregarTemaEvento();
+ else {mostrar("bad","Link incompleto. Solicite um novo link à equipe.");start.disabled=true;}
+}
+inicializarLinkLeitor();
 const modes={
  entrada:{label:"Liberar entrada",note:"A entrada será registrada somente após conferir os dados e confirmar.",button:"Confirmar entrada",title:"Confirmar entrada"},
  camisa:{label:"Retirar camisa",note:"A retirada será registrada separadamente e não libera a entrada do evento.",button:"Confirmar retirada da camisa",title:"Confirmar retirada"}

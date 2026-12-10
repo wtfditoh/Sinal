@@ -13,6 +13,16 @@
   to = "/.netlify/functions/evento-preview?id=:id"
   status = 200
 
+[[redirects]]
+  from = "/r/:code"
+  to = "/ler-qr.html?c=:code"
+  status = 200
+
+[[redirects]]
+  from = "/i/:code"
+  to = "/ingresso.html?c=:code"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

@@ -7,6 +7,7 @@ const normalizarTelefone = value => {
   return digits;
 };
 const tokenAleatorio = () => crypto.randomBytes(32).toString("hex");
+const codigoCurtoAleatorio = () => crypto.randomBytes(9).toString("base64url");
 const codigoValido = value => /^[A-Z0-9]{8}$/.test(String(value || ""));
 
 exports.handler = async event => {
@@ -58,7 +59,19 @@ exports.handler = async event => {
       }
       const novoToken = tokenAleatorio();
       await registro.ref.update({ ticketTokenHash: sha256(novoToken), ticketTokenAtualizadoEm: new Date() });
-      ingressos.push({ nome: dado.nome || "Participante", url: `${process.env.URL || ""}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${novoToken}` });
+      let url = `${process.env.URL || ""}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${novoToken}`;
+      for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const codigo = codigoCurtoAleatorio();
+        const linkRef = db.collection("_linksIngressos").doc(codigo);
+        const criado = await db.runTransaction(async tx => {
+          const atual = await tx.get(linkRef);
+          if (atual.exists) return false;
+          tx.create(linkRef, { eventoId, token: novoToken, criadoEm: new Date() });
+          return true;
+        });
+        if (criado) { url = `${process.env.URL || ""}/i/${codigo}`; break; }
+      }
+      ingressos.push({ nome: dado.nome || "Participante", url });
     }
     if (!ingressos.length) throw new HttpErro(404, "Não foi possível localizar um ingresso disponível com esses dados.");
     return { statusCode: 200, headers, body: JSON.stringify({ ok: true, ingressos }) };

@@ -596,7 +596,7 @@ if (btnPublicarAviso) {
 const _v = (id) => (document.getElementById(id)?.value || "").trim();
 const _linhas = (id) => _v(id).split("\n").map((l) => l.trim()).filter(Boolean);
 function limparFormEvento() {
-  ["eventoNome","eventoData","eventoHorario","eventoLocal","eventoDescricao","eventoBanner","eventoGaleria","eventoCamisa","eventoAvisos","eventoVagas","eventoEndereco","eventoIngressos","eventoProgramacao","eventoFaq","eventoZap","eventoPix"].forEach((i) => { const e = document.getElementById(i); if (e) e.value = ""; });
+  ["eventoNome","eventoData","eventoHorario","eventoLocal","eventoDescricao","eventoBanner","eventoGaleria","eventoCamisa","eventoAvisos","eventoVagas","eventoEndereco","eventoIngressos","eventoProgramacao","eventoFaq","eventoZap","eventoPix","eventoPixNome","eventoPixCidade"].forEach((i) => { const e = document.getElementById(i); if (e) e.value = ""; });
   const controle = document.getElementById("eventoControleEntrada"); if (controle) controle.checked = false;
   document.querySelectorAll("#eventoTamanhos input").forEach(x=>x.checked=false);
   ["eventoBannerArquivo","eventoGaleriaArquivos","eventoCamisaArquivo"].forEach(i => { const e=document.getElementById(i); if(e)e.value=""; });
@@ -618,6 +618,10 @@ if (btnPublicarEvento) {
 
     if (!nome || !dataInput) {
       mostrarToast("Atenção", "Preenche pelo menos o nome e a data do evento.");
+      return;
+    }
+    if (_v("eventoPix") && (!_v("eventoPixNome") || !_v("eventoPixCidade"))) {
+      mostrarToast("Dados do Pix", "Informe o nome do titular e a cidade da chave Pix para gerar o QR Code com valor.");
       return;
     }
 
@@ -651,6 +655,8 @@ if (btnPublicarEvento) {
         endereco: _v("eventoEndereco") || null,
         whatsapp: _v("eventoZap").replace(/\D/g, "") || null,
         pix: _v("eventoPix") || null,
+        pixNome: _v("eventoPixNome") || null,
+        pixCidade: _v("eventoPixCidade") || null,
         ingressos: _linhas("eventoIngressos").map((l) => { const [n, p, v] = l.split("|").map((s) => s.trim()); return { nome: n, preco: Number(String(p || "0").replace(",", ".")) || 0, vagas: Number(v) || null }; }),
         programacao: _linhas("eventoProgramacao").map((l) => { const [d, h, t] = l.split("|").map((s) => s.trim()); return { dia: d || "", hora: h || "", titulo: t || "" }; }),
         faq: _linhas("eventoFaq").map((l) => { const i = l.indexOf("?"); return { p: l.slice(0, i + 1), r: l.slice(i + 1).replace(/^\s*\?*\s*/, "") }; }).filter((f) => f.r),

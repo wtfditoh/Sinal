@@ -1,11 +1,15 @@
 const $=id=>document.getElementById(id);
-const qs=new URLSearchParams(location.search),eventoId=qs.get("e"),token=qs.get("t");
+const qs=new URLSearchParams(location.search);let eventoId=qs.get("e"),token=qs.get("t");const codigoCurto=qs.get("c");
 let dados=null,qrImage=null,posterImage=null,coverAccent="#7957ed";
 async function post(fn,body){const r=await fetch(`/.netlify/functions/${fn}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||"Não foi possível carregar o ingresso.");return j;}
 function dataBR(v){if(!v)return "";return new Date(v).toLocaleDateString("pt-BR",{dateStyle:"long"});}
 function aplicarCorDaCapa(im){try{const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});c.width=24;c.height=24;ctx.drawImage(im,0,0,24,24);const px=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;for(let i=0;i<px.length;i+=16){const a=px[i+3];if(a<100)continue;const rr=px[i],gg=px[i+1],bb=px[i+2];if(Math.max(rr,gg,bb)-Math.min(rr,gg,bb)<18&&rr+gg+bb>690)continue;r+=rr;g+=gg;b+=bb;n++;}if(!n)return; r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);coverAccent=`rgb(${r}, ${g}, ${b})`;const soft=`rgb(${Math.round(r*.27)}, ${Math.round(g*.27)}, ${Math.round(b*.27)})`;document.documentElement.style.setProperty("--cover-accent",coverAccent);document.documentElement.style.setProperty("--cover-accent-soft",soft);document.querySelector('meta[name="theme-color"]').content=soft;}catch(e){/* A capa pode bloquear leitura por CORS; mantém a cor padrão. */}}
 async function carregar(){
  try{
+  if(codigoCurto){
+   const link=await post("resolver-ingresso",{codigo:codigoCurto});
+   eventoId=link.eventoId;token=link.token;
+  }
   if(!eventoId||!token)throw new Error("Link incompleto. Abra o link individual disponibilizado após a inscrição.");
   dados=await post("dados-ingresso",{eventoId,token});
   if(dados.aguardandoConfirmacao){$("loading").hidden=true;$("error").hidden=false;$("error").innerHTML=`<strong>Pagamento aguardando confirmação</strong><p>Sua inscrição foi registrada. Assim que a equipe confirmar o pagamento, volte a esta página para gerar e baixar seu ingresso.</p><button type="button" id="recarregarIngresso">Já confirmaram meu pagamento · Atualizar</button>`;$("recarregarIngresso").addEventListener("click",()=>location.reload());return;}

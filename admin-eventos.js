@@ -85,6 +85,8 @@ function abrirEdicao(e) {
   $("editEventoEndereco").value = e.endereco || "";
   $("editEventoVagas").value = e.vagas || "";
   $("editEventoPix").value = e.pix || "";
+  $("editEventoPixNome").value = e.pixNome || "";
+  $("editEventoPixCidade").value = e.pixCidade || "";
   $("editEventoZap").value = e.whatsapp || "";
   $("editEventoInscricoes").checked = e.inscricoesAbertas !== false;
   modal.hidden = false;
@@ -101,9 +103,8 @@ async function solicitarLinkLeitor(evento, acao = "obter") {
       body: JSON.stringify({ eventoId: evento.id, acao })
     });
     const dados = await resposta.json().catch(() => ({}));
-    if (!resposta.ok || !dados.ok || !dados.chave) throw new Error(dados.erro || "Não foi possível obter o link do leitor.");
-    const capa = evento.banner ? `&b=${encodeURIComponent(evento.banner)}` : "";
-    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${encodeURIComponent(dados.chave)}&n=${encodeURIComponent(evento.nome || "Evento")}${capa}`;
+    if (!resposta.ok || !dados.ok || !dados.codigo) throw new Error(dados.erro || "Não foi possível obter o link curto do leitor.");
+    const url = `${location.origin}/r/${dados.codigo}`;
     try { await navigator.clipboard.writeText(url); toast(acao === "novo" ? "Novo link gerado e copiado" : "Link do leitor copiado", "Este é o link padrão da equipe. Ele continuará funcionando até você revogá-lo."); }
     catch { prompt("Copie e envie somente aos responsáveis pela leitura:", url); }
   } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível gerenciar o link do leitor."); }
@@ -150,6 +151,8 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
   const nome = $("editEventoNome").value.trim();
   const data = $("editEventoData").value;
   if (!nome || !data) return toast("Atenção", "Informe o nome e a data do evento.");
+  if ($("editEventoPix").value.trim() && (!$("editEventoPixNome").value.trim() || !$("editEventoPixCidade").value.trim()))
+    return toast("Dados do Pix", "Informe o nome do titular e a cidade da chave Pix para gerar o QR Code com valor.");
   const btn = $("salvarEdicaoEvento"); btn.disabled = true; btn.textContent = "Salvando...";
   try {
     const [y,m,d] = data.split("-").map(Number);
@@ -168,7 +171,9 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
       programacao: $("editEventoProgramacao").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [d,h,t] = l.split("|").map(x => x.trim()); return { dia:d || "", hora:h || "", titulo:t || "" }; }),
       faq: $("editEventoFaq").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i=l.indexOf("?"); return { p:i >= 0 ? l.slice(0,i+1).trim() : l, r:i >= 0 ? l.slice(i+1).trim() : "" }; }).filter(f => f.r),
       vagas: $("editEventoVagas").value ? Math.max(1, Number($("editEventoVagas").value)) : null,
-      pix: $("editEventoPix").value.trim() || null, whatsapp: $("editEventoZap").value.replace(/\D/g,"") || null,
+      pix: $("editEventoPix").value.trim() || null,
+      pixNome: $("editEventoPixNome").value.trim() || null,
+      pixCidade: $("editEventoPixCidade").value.trim() || null, whatsapp: $("editEventoZap").value.replace(/\D/g,"") || null,
       inscricoesAbertas: $("editEventoInscricoes").checked, atualizadoEm: serverTimestamp()
     });
     modal.hidden = true; toast("Alterações salvas", "O evento foi atualizado.");

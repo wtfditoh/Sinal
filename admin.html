@@ -280,6 +280,8 @@
 <div class="field"><label>Ingressos — um por linha: Nome | Preço | Vagas (opcional)</label><textarea id="eventoIngressos" rows="3" placeholder="SEM CAMISA | 50&#10;COM CAMISA | 70 | 200"></textarea></div>
 <div class="field"><label>WhatsApp de suporte (com DDD)</label><input id="eventoZap" inputmode="tel" placeholder="84999999999" type="tel"/></div>
 <div class="field"><label>Chave Pix (deixe vazio se o evento for gratuito)</label><input id="eventoPix" placeholder="CPF, e-mail, telefone ou chave aleatória" type="text"/></div>
+    <div class="row-2"><div class="field"><label>Nome do recebedor no Pix</label><input id="eventoPixNome" maxlength="25" placeholder="Nome do titular da chave"/></div><div class="field"><label>Cidade do recebedor</label><input id="eventoPixCidade" maxlength="15" placeholder="Ex.: PARNAMIRIM"/></div></div>
+    <small class="field-help">Informe o nome e a cidade cadastrados na conta que recebe o Pix. O SINAL usará esses dados para gerar o QR Code com o valor da inscrição.</small>
 <div class="field">
 <label>Vagas (deixe vazio para ilimitado)</label>
 <input id="eventoVagas" min="1" placeholder="Ex.: 40" type="number"/>
@@ -502,7 +504,10 @@
     <div class="field"><label>Avisos — um por linha</label><textarea id="editEventoAvisos" rows="3"></textarea></div>
     <label class="ae-check"><input id="editEventoControleEntrada" type="checkbox"/> Comprovante individual com QR Code para controle de entrada</label>
     <div class="field"><label>Endereço completo</label><input id="editEventoEndereco"/></div>
-    <div class="row-2"><div class="field"><label>Vagas</label><input id="editEventoVagas" type="number" min="1"/></div><div class="field"><label>Chave Pix</label><input id="editEventoPix"/></div></div>
+    <div class="field"><label>Chave Pix</label><input id="editEventoPix" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"/></div>
+    <div class="row-2"><div class="field"><label>Nome do recebedor no Pix</label><input id="editEventoPixNome" maxlength="25" placeholder="Nome do titular da chave"/></div><div class="field"><label>Cidade do recebedor</label><input id="editEventoPixCidade" maxlength="15" placeholder="Ex.: PARNAMIRIM"/></div></div>
+    <small class="field-help">Esses dados são usados para montar o QR Code Pix com o valor da inscrição. Use o nome e a cidade cadastrados na conta que recebe o Pix.</small>
+    <div class="field"><label>Vagas</label><input id="editEventoVagas" type="number" min="1"/></div>
     <div class="field"><label>WhatsApp de suporte</label><input id="editEventoZap" inputmode="tel"/></div>
     <label class="ae-check"><input id="editEventoInscricoes" type="checkbox"/> Inscrições abertas</label>
     <div class="ae-modal-actions"><button type="button" class="btn-secundario" id="fecharEditarEvento">Cancelar</button><button type="button" class="btn-enviar" id="salvarEdicaoEvento">Salvar alterações</button></div>
