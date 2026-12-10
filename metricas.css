@@ -1,0 +1,48 @@
+/* Tela: Métricas */
+.metrica-hero{display:flex;align-items:center;gap:22px;margin-bottom:8px;padding:22px;border-radius:var(--r-xl);color:#fff;background:linear-gradient(135deg,#4B2FE0 0%,#6D4AFF 55%,#8A6CFF 100%);box-shadow:0 26px 50px -24px rgba(75,47,224,.8);position:relative;overflow:hidden}
+.metrica-hero::before{content:"";position:absolute;width:200px;height:200px;right:-60px;top:-80px;border-radius:50%;background:rgba(255,255,255,.09)}
+.metrica-hero>*{position:relative}
+.anel-progresso{position:relative;flex:none;width:112px;height:112px}
+.anel-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anel-trilho,.anel-preenchido{fill:none;stroke-width:11;stroke-linecap:round}
+.anel-trilho{stroke:rgba(255,255,255,.22)}.anel-preenchido{stroke:#fff;stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset .9s ease}
+.anel-texto{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.anel-pct{font-size:26px;font-weight:800;line-height:1}.anel-label{margin-top:3px;font-size:11px;font-weight:700;opacity:.85}
+.metrica-hero-info{display:flex;flex-direction:column;gap:7px;min-width:0}
+.metrica-hero-linha{font-size:14px;font-weight:600;opacity:.92}.metrica-hero-linha span{font-size:18px;font-weight:800}
+.metrica-hero-linha.green{color:#8FF0CB;opacity:1}
+
+.metrica-secao-titulo{margin:30px 2px 12px;font-size:18px;font-weight:800;letter-spacing:-.02em}
+#listaMeses,#listaRanking{padding:6px 18px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+#listaMeses:empty,#listaRanking:empty{display:none}
+.metrica-barra-linha{display:grid;grid-template-columns:minmax(110px,42%) 1fr auto;align-items:center;gap:12px;padding:13px 0}
+.metrica-barra-linha+.metrica-barra-linha{border-top:1px solid var(--line)}
+.metrica-barra-label{font-size:14px;font-weight:700;text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.metrica-barra-trilho{height:10px;border-radius:99px;background:var(--violet-soft);overflow:hidden}
+.metrica-barra-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--violet-2));transition:width .6s ease}
+.metrica-barra-fill.amber{background:linear-gradient(90deg,#F2A12E,#FFC857)}
+.metrica-barra-valor{min-width:34px;text-align:right;font-size:13px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums}
+.metrica-vazio{margin:0;padding:18px 0;font-size:14px;color:var(--dim);text-align:center}
+
+/* equipe: avatares */
+.equipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:16px 10px}
+.equipe-membro{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;cursor:pointer;animation:entra .35s ease backwards}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+.equipe-avatar{width:68px;height:68px;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--violet-soft);color:var(--violet);font-size:22px;font-weight:800;box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--violet-soft)}
+.equipe-avatar img{width:100%;height:100%;object-fit:cover}
+.equipe-avatar.carregando{background:linear-gradient(90deg,var(--violet-soft) 25%,var(--card) 50%,var(--violet-soft) 75%);background-size:300% 100%;animation:shimmer 1.4s infinite}.equipe-avatar.carregando img{opacity:0}
+@keyframes shimmer{to{background-position:-300% 0}}
+.equipe-nome{max-width:100%;font-size:12px;font-weight:700;text-align:center;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.skeleton-circulo{width:68px;height:68px;margin:0 auto;border-radius:50%}
+@media (prefers-color-scheme:dark){.equipe-avatar{color:#C4B8FF}}
+
+/* perfil do membro */
+.perfil-membro{text-align:center}.perfil-membro .avatar-grande{margin:0 auto 14px}
+.perfil-papel{margin-bottom:18px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.perfil-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#perfilMembroPresenca{margin-top:10px}
+.perfil-stat{padding:16px 10px;border-radius:var(--r-lg);background:var(--bg);border:1px solid var(--line)}
+.perfil-stat-num{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--violet)}
+.perfil-stat-tag{margin-top:6px;font-size:12px;font-weight:600;color:var(--dim)}
+.perfil-aniversario{margin-top:14px;font-size:13px;color:var(--dim)}
+.perfil-membro .modal-actions .btn{width:100%}
+@media (prefers-color-scheme:dark){.perfil-stat-num{color:#C4B8FF}}

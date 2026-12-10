@@ -155,7 +155,7 @@ function renderRanking(cultos) {
   container.innerHTML = "";
 
   if (ranking.length === 0) {
-    container.innerHTML = `<p style="color:var(--text-faint); font-size:13px;">Ninguém postou nenhum culto ainda.</p>`;
+    container.innerHTML = `<p class="metrica-vazio">Ninguém postou nenhum culto ainda.</p>`;
     return;
   }
 

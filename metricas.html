@@ -8,18 +8,17 @@
 <link href="manifest.json" rel="manifest"/>
 <link href="icon-192.png" rel="icon"/>
 <link href="icon-192.png" rel="apple-touch-icon"/>
-<meta content="#090E1A" name="theme-color"/>
-<link href="style.css" rel="stylesheet"/>
-<link href="design-refresh.css" rel="stylesheet"/>
-<link href="sinal-novo.css" rel="stylesheet"/>
+<meta content="#5B3DF5" name="theme-color"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="ui.css" rel="stylesheet"/>
+<link href="metricas.css" rel="stylesheet"/>
 </head>
 <body class="page-metricas"><a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo</a>
 <div class="app-shell">
 <div class="topbar">
 <div class="brand">
 <button aria-label="Abrir meu perfil" class="avatar-btn" id="topbarAvatar"></button>
-<div class="brand-name">SINAL</div>
-<span class="brand-caption">Mídia da igreja</span></div>
+<div class="brand-name">SINAL</div></div>
 <button aria-label="Sair" class="icon-btn" id="logoutBtn" title="Sair">
 <svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16">
 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -28,7 +27,7 @@
 </svg>
 </button>
 </div>
-<main id="conteudoPrincipal"><section class="page-heading"><div><div class="eyebrow">VISÃO DA EQUIPE</div><h1>Métricas</h1><p>Acompanhe a participação da equipe e as entregas de cada mês.</p></div></section>
+<main id="conteudoPrincipal"><section class="page-heading"><div><h1>Métricas</h1><p>Acompanhe a participação da equipe e as entregas de cada mês.</p></div></section>
 <div class="metrica-hero">
 <div class="anel-progresso anel-grande">
 <svg class="anel-svg" viewBox="0 0 120 120">
@@ -63,17 +62,17 @@
 <div class="skeleton skeleton-circulo"></div>
 </div>
 <div class="empty-state" id="emptyState" style="display:none;">
-<div><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" style="margin:0 auto;" viewBox="0 0 24 24" width="34"><path d="M3 3v18h18"></path><rect height="6" width="3" x="7" y="12"></rect><rect height="10" width="3" x="12" y="8"></rect><rect height="13" width="3" x="17" y="5"></rect></svg></div>
+<div><svg fill="none" height="34" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24" width="34"><path d="M3 3v18h18"></path><rect height="6" width="3" x="7" y="12"></rect><rect height="10" width="3" x="12" y="8"></rect><rect height="13" width="3" x="17" y="5"></rect></svg></div>
 <p>Ainda não tem dados suficientes.<br/>As métricas aparecem conforme os cultos forem sendo postados.</p>
 </div>
 </main>
 </div>
 <!-- Modal: perfil do membro -->
 <div class="modal-overlay" id="perfilMembroOverlay">
-<div class="modal-sheet" style="text-align:center;">
-<div class="avatar-grande" id="perfilMembroAvatar" style="margin:0 auto 14px;"></div>
-<div class="modal-title" id="perfilMembroNome" style="text-align:center;">Nome</div>
-<div id="perfilMembroPapel" style="font-family:var(--font-mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:1px; margin-bottom:18px;"></div>
+<div class="modal-sheet perfil-membro">
+<div class="avatar-grande" id="perfilMembroAvatar"></div>
+<div class="modal-title" id="perfilMembroNome">Nome</div>
+<div class="perfil-papel" id="perfilMembroPapel"></div>
 <div class="perfil-stats-grid">
 <div class="perfil-stat">
 <div class="perfil-stat-num" id="perfilMembroPostados">0</div>
@@ -84,7 +83,7 @@
 <div class="perfil-stat-tag">posição no ranking</div>
 </div>
 </div>
-<div class="perfil-stats-grid" id="perfilMembroPresenca" style="display:none; margin-top:10px;">
+<div class="perfil-stats-grid" id="perfilMembroPresenca" style="display:none;">
 <div class="perfil-stat">
 <div class="perfil-stat-num" id="perfilMembroPresencaPct">0%</div>
 <div class="perfil-stat-tag">presença na escala</div>
@@ -94,9 +93,9 @@
 <div class="perfil-stat-tag">🔥 seguidas confirmadas</div>
 </div>
 </div>
-<div id="perfilMembroAniversario" style="display:none; margin-top:14px; font-size:13px; color:var(--text-dim);"></div>
+<div class="perfil-aniversario" id="perfilMembroAniversario" style="display:none;"></div>
 <div class="modal-actions">
-<button class="btn" id="perfilMembroFecharBtn" style="width:100%;" type="button">Fechar</button>
+<button class="btn" id="perfilMembroFecharBtn" type="button">Fechar</button>
 </div>
 </div>
 </div>

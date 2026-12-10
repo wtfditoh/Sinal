@@ -1,6 +1,6 @@
 // Service worker do app: abre offline com o que já foi visto.
 // Estratégia: rede primeiro (sempre atualizado) e, sem internet, usa o que está guardado.
-const VERSAO = "sinal-ui-v18-login";
+const VERSAO = "sinal-ui-v20-metricas";
 const SO_CACHE_ESTATICO = /^https:\/\/www\.gstatic\.com\/firebasejs\//; // versões fixas → cache primeiro
 
 self.addEventListener("install", () => self.skipWaiting());
