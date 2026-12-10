@@ -6,6 +6,7 @@ import { auth, db } from "./firebase-config.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { chamarFuncao } from "./api.js";
 import { lerCorCapa } from "./cor-capa.js";
+import { EventoCampos } from "./evento-campos.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   collection, addDoc, updateDoc, setDoc, doc, getDocs, deleteDoc,
@@ -595,8 +596,10 @@ if (btnPublicarAviso) {
 
 const _v = (id) => (document.getElementById(id)?.value || "").trim();
 const _linhas = (id) => _v(id).split("\n").map((l) => l.trim()).filter(Boolean);
+EventoCampos.init("create");
 function limparFormEvento() {
   ["eventoNome","eventoData","eventoHorario","eventoLocal","eventoDescricao","eventoBanner","eventoGaleria","eventoCamisa","eventoAvisos","eventoVagas","eventoEndereco","eventoIngressos","eventoProgramacao","eventoFaq","eventoZap","eventoPix","eventoPixNome","eventoPixCidade"].forEach((i) => { const e = document.getElementById(i); if (e) e.value = ""; });
+  EventoCampos.clear("create");
   const controle = document.getElementById("eventoControleEntrada"); if (controle) controle.checked = false;
   document.querySelectorAll("#eventoTamanhos input").forEach(x=>x.checked=false);
   ["eventoBannerArquivo","eventoGaleriaArquivos","eventoCamisaArquivo"].forEach(i => { const e=document.getElementById(i); if(e)e.value=""; });
@@ -637,6 +640,9 @@ if (btnPublicarEvento) {
       const dataEvento = Timestamp.fromDate(new Date(ano, mes - 1, dia, 12, 0));
 
       let eventoSalvo = false;
+      const camposEvento = EventoCampos.get("create");
+      const controleQR = document.getElementById("eventoControleEntrada");
+      if (camposEvento.produtos.length || camposEvento.ingressos.some(t => ["combo","produto"].includes(t.tipo))) if (controleQR) controleQR.checked = true;
       await addDoc(collection(db, "eventos"), {
         nome,
         data: dataEvento,
@@ -657,9 +663,8 @@ if (btnPublicarEvento) {
         pix: _v("eventoPix") || null,
         pixNome: _v("eventoPixNome") || null,
         pixCidade: _v("eventoPixCidade") || null,
-        ingressos: _linhas("eventoIngressos").map((l) => { const [n, p, v] = l.split("|").map((s) => s.trim()); return { nome: n, preco: Number(String(p || "0").replace(",", ".")) || 0, vagas: Number(v) || null }; }),
-        programacao: _linhas("eventoProgramacao").map((l) => { const [d, h, t] = l.split("|").map((s) => s.trim()); return { dia: d || "", hora: h || "", titulo: t || "" }; }),
-        faq: _linhas("eventoFaq").map((l) => { const i = l.indexOf("?"); return { p: l.slice(0, i + 1), r: l.slice(i + 1).replace(/^\s*\?*\s*/, "") }; }).filter((f) => f.r),
+        ...camposEvento,
+        controleEntrada: controleQR?.checked === true,
         criadoPor: usuarioAtual?.uid || "admin",
         criadoEm: serverTimestamp()
       });

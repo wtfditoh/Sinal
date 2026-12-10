@@ -29,6 +29,7 @@
       <div class="mode-options" role="group" aria-label="Tipo de operação">
         <button type="button" class="mode-option active" data-mode="entrada" aria-pressed="true"><span class="mode-icon">✓</span><span class="mode-copy"><b>Liberar entrada</b><small>Registrar acesso ao evento</small></span><span class="mode-check">✓</span></button>
         <button type="button" class="mode-option" data-mode="camisa" aria-pressed="false"><span class="mode-icon shirt-icon">▣</span><span class="mode-copy"><b>Retirar camisa</b><small>Registrar entrega da camisa</small></span><span class="mode-check">✓</span></button>
+        <button type="button" class="mode-option" data-mode="produtos" aria-pressed="false"><span class="mode-icon shirt-icon">▣</span><span class="mode-copy"><b>Retirar produtos</b><small>Registrar entrega de kits e itens</small></span><span class="mode-check">✓</span></button>
       </div>
       <p class="mode-note" id="modeNote">A entrada será registrada somente após conferir os dados e confirmar.</p>
     </section>
@@ -41,7 +42,8 @@
     <button id="start" class="primary" type="button"><span class="button-icon">▦</span> Iniciar câmera</button>
     <section id="ticketDetails" class="ticket-details" hidden aria-live="polite">
       <div class="details-head"><span class="details-icon">✓</span><div><b id="detailsTitle">Inscrição localizada</b><small id="detailsSubtitle">Confira os dados antes de continuar.</small></div></div>
-      <div class="details-grid"><div class="detail-item detail-main"><small>PARTICIPANTE</small><b id="detailName">—</b></div><div class="detail-item"><small>INSCRIÇÃO</small><b id="detailType">—</b></div><div class="detail-item"><small>PAGAMENTO</small><b id="detailPayment">—</b></div><div class="detail-item" id="shirtDetail" hidden><small>TAMANHO DA CAMISA</small><b id="detailShirt">—</b></div><div class="detail-item" id="valueDetail"><small>VALOR</small><b id="detailValue">—</b></div><div class="detail-item" id="previousDetail" hidden><small>REGISTRO ANTERIOR</small><b id="detailPrevious">—</b></div></div>
+      <div class="details-grid"><div class="detail-item detail-main"><small>PARTICIPANTE</small><b id="detailName">—</b></div><div class="detail-item"><small>INSCRIÇÃO</small><b id="detailType">—</b></div><div class="detail-item"><small>PAGAMENTO</small><b id="detailPayment">—</b></div><div class="detail-item" id="shirtDetail" hidden><small>TAMANHO DA CAMISA</small><b id="detailShirt">—</b></div>
+      <div class="detail-item product-detail" id="productDetail" hidden><small>PRODUTOS DO PEDIDO</small><div id="detailProducts"></div></div><div class="detail-item" id="valueDetail"><small>VALOR</small><b id="detailValue">—</b></div><div class="detail-item" id="previousDetail" hidden><small>REGISTRO ANTERIOR</small><b id="detailPrevious">—</b></div></div>
       <p id="detailsWarning" class="details-warning" hidden></p><div class="details-actions"><button id="cancelDetails" class="secondary" type="button">Voltar</button><button id="confirmAction" class="confirm" type="button">Confirmar entrada</button></div>
     </section>
     <button id="openManual" class="manual-trigger" type="button"><span class="manual-trigger-icon">⌨</span><span><b>Prefere digitar o código?</b><small>Use o código alternativo impresso no ingresso.</small></span><span class="manual-trigger-arrow">→</span></button>

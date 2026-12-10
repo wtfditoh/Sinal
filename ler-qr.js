@@ -77,17 +77,46 @@ async function inicializarLinkLeitor(){
 inicializarLinkLeitor();
 const modes={
  entrada:{label:"Liberar entrada",note:"A entrada será registrada somente após conferir os dados e confirmar.",button:"Confirmar entrada",title:"Confirmar entrada"},
- camisa:{label:"Retirar camisa",note:"A retirada será registrada separadamente e não libera a entrada do evento.",button:"Confirmar retirada da camisa",title:"Confirmar retirada"}
+ camisa:{label:"Retirar camisa",note:"A retirada será registrada separadamente e não libera a entrada do evento.",button:"Confirmar retirada da camisa",title:"Confirmar retirada"},
+ produtos:{label:"Retirar produtos",note:"Confira os itens e quantidades. A confirmação registra a retirada de todos os produtos deste QR Code.",button:"Confirmar retirada dos produtos",title:"Confirmar retirada de produtos"}
 };
 function mostrar(tipo,texto){result.className=`result ${tipo}`;result.textContent=texto;}
 function setMode(mode){if(busy||pendingTicket)return;currentMode=mode;document.querySelectorAll("[data-mode]").forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});document.getElementById("modeNote").textContent=modes[mode].note;}
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
 function parseTicket(codigo){try{const t=typeof codigo==="string"?JSON.parse(codigo):codigo;if(t&&typeof t==="object")return t;}catch{}return String(codigo).trim();}
 async function api(action,codigo){const r=await fetch("/.netlify/functions/validar-ingresso",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventoId,chaveLeitor,codigo,action,modo:currentMode})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.erro||"Não foi possível processar este ingresso.");return d;}
-function showDetails(d,codigo){pendingTicket=codigo;details.hidden=false;document.getElementById("detailsTitle").textContent=modes[currentMode].title;document.getElementById("detailsSubtitle").textContent=modes[currentMode].label+" · confira antes de confirmar";document.getElementById("detailName").textContent=d.nome||"Participante";document.getElementById("detailType").textContent=d.ingresso||"Inscrição";document.getElementById("detailPayment").textContent=d.statusPagamento||"Não informado";document.getElementById("detailShirt").textContent=d.tamanhoCamisa||"Não informado";document.getElementById("shirtDetail").hidden=currentMode!=="camisa";document.getElementById("valueDetail").hidden=currentMode==="camisa";document.getElementById("detailValue").textContent=Number(d.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
- const previous=document.getElementById("previousDetail"),prev=document.getElementById("detailPrevious"),warning=document.getElementById("detailsWarning");let already="";if(currentMode==="entrada"&&d.entradaUtilizada)already="Entrada já liberada";if(currentMode==="camisa"&&d.camisaRetirada)already="Camisa já retirada";previous.hidden=!already;prev.textContent=already;warning.hidden=true;let blocked="";if(currentMode==="camisa"&&!d.tamanhoCamisa)blocked="Não há tamanho de camisa registrado nesta inscrição. Confira antes de entregar uma camisa.";if(already)blocked=already+". Não é necessário confirmar novamente.";if(blocked){warning.textContent=blocked;warning.hidden=false;confirmBtn.disabled=true;}else confirmBtn.disabled=false;confirmBtn.textContent=modes[currentMode].button;details.scrollIntoView({behavior:"smooth",block:"nearest"});}
+function showDetails(d,codigo){
+ pendingTicket=codigo;details.hidden=false;
+ document.getElementById("detailsTitle").textContent=modes[currentMode].title;
+ document.getElementById("detailsSubtitle").textContent=modes[currentMode].label+" · confira antes de confirmar";
+ document.getElementById("detailName").textContent=d.nome||"Participante";
+ document.getElementById("detailType").textContent=d.ingresso||"Inscrição";
+ document.getElementById("detailPayment").textContent=d.statusPagamento||"Não informado";
+ document.getElementById("detailShirt").textContent=d.tamanhoCamisa||"Não informado";
+ document.getElementById("shirtDetail").hidden=currentMode!=="camisa";
+ document.getElementById("productDetail").hidden=currentMode!=="produtos";
+ document.getElementById("valueDetail").hidden=currentMode!=="entrada";
+ document.getElementById("detailValue").textContent=Number(d.valor||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+ const products=Array.isArray(d.produtos)?d.produtos:[];
+ if(currentMode==="produtos"){
+  document.getElementById("detailProducts").innerHTML=products.map(x=>`<div class="reader-product-line"><b>${escHtml(x.nome||"Produto")}</b><span>${Number(x.retirado||0)} / ${Number(x.quantidade||0)} retirado(s)</span></div>`).join("");
+ }
+ const previous=document.getElementById("previousDetail"),prev=document.getElementById("detailPrevious"),warning=document.getElementById("detailsWarning");
+ let already="";
+ if(currentMode==="entrada"&&d.entradaUtilizada)already="Entrada já liberada";
+ if(currentMode==="camisa"&&d.camisaRetirada)already="Camisa já retirada";
+ if(currentMode==="produtos"&&products.length&&products.every(x=>Number(x.retirado||0)>=Number(x.quantidade||0)))already="Todos os produtos já foram retirados";
+ previous.hidden=!already;prev.textContent=already;warning.hidden=true;
+ let blocked="";
+ if(currentMode==="camisa"&&!d.tamanhoCamisa)blocked="Não há tamanho de camisa registrado nesta inscrição. Confira antes de entregar uma camisa.";
+ if(currentMode==="produtos"&&!products.length)blocked="Este ingresso não possui produtos vinculados para retirada.";
+ if(already)blocked=already+". Não é necessário confirmar novamente.";
+ if(blocked){warning.textContent=blocked;warning.hidden=false;confirmBtn.disabled=true;}else confirmBtn.disabled=false;
+ confirmBtn.textContent=modes[currentMode].button;details.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function escHtml(value){const d=document.createElement("div");d.textContent=String(value??"");return d.innerHTML;}
 async function validar(codigo){if(busy||pendingTicket)return;busy=true;mostrar("neutral","Consultando inscrição…");try{const d=await api("consultar",codigo);if(!d.ok)throw new Error("Ingresso não encontrado.");showDetails(d,codigo);mostrar("neutral","Dados encontrados. Confira as informações e confirme a operação abaixo.");}catch(e){mostrar("bad",`✕ ${e.message}`);busy=false;if(navigator.vibrate)navigator.vibrate(220);return;}busy=false;}
-confirmBtn.addEventListener("click",async()=>{if(!pendingTicket||busy)return;busy=true;confirmBtn.disabled=true;confirmBtn.textContent="Registrando…";try{const d=await api("confirmar",pendingTicket);let msg=currentMode==="entrada"?"ENTRADA LIBERADA":"CAMISA RETIRADA";mostrar("ok",`✓ ${msg}\n${d.nome}\n${d.detalhe||"Registro salvo com sucesso."}`);document.getElementById("detailsTitle").textContent="Operação concluída";document.getElementById("detailsSubtitle").textContent="Registro salvo com sucesso.";confirmBtn.textContent="Concluído";if(navigator.vibrate)navigator.vibrate([100,60,100]);document.getElementById("cancelDetails").textContent="Próximo participante";confirmBtn.hidden=true;}catch(e){mostrar("bad",`✕ ${e.message}`);confirmBtn.disabled=false;confirmBtn.textContent=modes[currentMode].button;if(navigator.vibrate)navigator.vibrate(220);}finally{busy=false;}});
+confirmBtn.addEventListener("click",async()=>{if(!pendingTicket||busy)return;busy=true;confirmBtn.disabled=true;confirmBtn.textContent="Registrando…";try{const d=await api("confirmar",pendingTicket);let msg=currentMode==="entrada"?"ENTRADA LIBERADA":currentMode==="camisa"?"CAMISA RETIRADA":"PRODUTOS RETIRADOS";mostrar("ok",`✓ ${msg}\n${d.nome}\n${d.detalhe||"Registro salvo com sucesso."}`);document.getElementById("detailsTitle").textContent="Operação concluída";document.getElementById("detailsSubtitle").textContent="Registro salvo com sucesso.";confirmBtn.textContent="Concluído";if(navigator.vibrate)navigator.vibrate([100,60,100]);document.getElementById("cancelDetails").textContent="Próximo participante";confirmBtn.hidden=true;}catch(e){mostrar("bad",`✕ ${e.message}`);confirmBtn.disabled=false;confirmBtn.textContent=modes[currentMode].button;if(navigator.vibrate)navigator.vibrate(220);}finally{busy=false;}});
 function resetDetails(){pendingTicket=null;details.hidden=true;confirmBtn.hidden=false;confirmBtn.disabled=false;confirmBtn.textContent=modes[currentMode].button;document.getElementById("cancelDetails").textContent="Voltar";lastCode="";mostrar("neutral","Pronto para ler o próximo ingresso.");if(stream&&detector)frame=requestAnimationFrame(lerQuadros);}
 document.getElementById("cancelDetails").addEventListener("click",resetDetails);
 async function lerQuadros(){if(!detector||pendingTicket||busy)return;if(video.readyState>=2){try{const encontrados=await detector.detect(video);if(encontrados.length){semLeitura=0;const codigo=encontrados[0].rawValue;if(codigo!==lastCode&&!busy&&!pendingTicket){lastCode=codigo;await validar(codigo);}}else if(++semLeitura>12)lastCode="";}catch(e){console.debug("Leitura QR:",e);}}if(!pendingTicket&&!busy)frame=requestAnimationFrame(lerQuadros);}

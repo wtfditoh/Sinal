@@ -1,0 +1,108 @@
+const crypto=require("crypto");
+const {init,corsHeaders,HttpErro,tratarErro}=require("./_shared");
+const sha256=v=>crypto.createHash("sha256").update(String(v)).digest("hex");
+const clean=v=>String(v||"").trim();
+exports.handler=async event=>{
+ const headers=corsHeaders();
+ if(event.httpMethod==="OPTIONS")return{statusCode:200,headers,body:""};
+ if(event.httpMethod!=="POST")return{statusCode:405,headers,body:JSON.stringify({erro:"Método não permitido"})};
+ try{
+  const body=JSON.parse(event.body||"{}"),eventoId=clean(body.eventoId),attendees=Array.isArray(body.participantes)?body.participantes:[];
+  const extras=Array.isArray(body.produtos)?body.produtos:[];
+  if(!eventoId||eventoId.includes("/")||!attendees.length||attendees.length>10)throw new HttpErro(400,"Dados da inscrição inválidos.");
+  const {db}=init(),evRef=db.collection("eventos").doc(eventoId),countRef=evRef.collection("contagem").doc("total");
+  const ids=attendees.map((p,i)=>{
+   const tel=clean(p.telefone).replace(/\D/g,"");
+   if(tel.length<10||tel.length>13||clean(p.nome).length<2||clean(p.nome).length>80||clean(p.email).length>120||clean(p.obs).length>120)throw new HttpErro(400,`Confira os dados do participante ${i+1}.`);
+   return tel;
+  });
+  const pedido=crypto.randomBytes(9).toString("hex");
+  const uniqueIds=ids.map((id,i)=>ids.indexOf(id)===i?id:`${id}-${pedido}-${i}`);
+  const refs=uniqueIds.map(id=>evRef.collection("inscricoes").doc(id));
+  const resultado=await db.runTransaction(async tx=>{
+   const [evSnap,countSnap,...insSnaps]=await Promise.all([tx.get(evRef),tx.get(countRef),...refs.map(r=>tx.get(r))]);
+   if(!evSnap.exists)throw new HttpErro(404,"Evento não encontrado.");
+   const ev=evSnap.data();
+   if(ev.inscricoesAbertas===false)throw new HttpErro(409,"As inscrições deste evento estão encerradas.");
+   if(insSnaps.some(s=>s.exists))throw new HttpErro(409,"Um dos WhatsApps informados já possui inscrição neste evento.");
+   const tickets=Array.isArray(ev.ingressos)&&ev.ingressos.length?ev.ingressos:[{id:"legacy-ticket-0",nome:"Inscrição",preco:0}];
+   const products=Array.isArray(ev.produtos)?ev.produtos.map(p=>({...p})):[],pById=new Map(products.map(p=>[String(p.id),p]));
+   const exigeLeitor=extras.length>0||attendees.some(a=>{const t=String(a.ingressoId)==="pedido-produtos"?{tipo:"produto"}:tickets.find((x,j)=>String(x.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];return t?.tipo==="produto"||(t?.tipo==="combo"&&Array.isArray(t.itensInclusos)&&t.itensInclusos.length>0);});
+   if(exigeLeitor&&!ev.controleEntrada)throw new HttpErro(409,"Ative o controle por QR Code no evento para vender produtos com retirada controlada.");
+   const stockUse=new Map(),attendeeLines=[],ticketCounts=new Map();
+   let total=0;
+   for(let i=0;i<attendees.length;i++){
+    const a=attendees[i],ticket=(String(a.ingressoId)==="pedido-produtos"?{id:"pedido-produtos",nome:"Somente produtos",preco:0,tipo:"produto"}:null)||tickets.find((t,j)=>String(t.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];
+    if(!ticket)throw new HttpErro(400,"Uma opção de inscrição não existe mais. Atualize a página.");
+    const price=Math.max(0,Number(ticket.preco)||0);total+=price;
+    const ticketKey=String(ticket.id||`legacy-ticket-${Number(a.ingressoIndex)||0}`);
+    if(ticket.tipo!=="produto")ticketCounts.set(ticketKey,(ticketCounts.get(ticketKey)||0)+1);
+    const lines=[];
+    if(ticket.tipo==="produto"&&(attendees.length!==1||extras.length===0))throw new HttpErro(400,"Para comprar somente produtos, selecione apenas a opção “Somente produtos” e adicione os itens desejados.");
+    for(const inc of (Array.isArray(ticket.itensInclusos)?ticket.itensInclusos:[])){
+     const prod=pById.get(String(inc.produtoId));const q=Math.max(1,Math.min(99,Number(inc.quantidade)||1));
+     if(!prod)throw new HttpErro(409,`O produto incluído em ${ticket.nome||"um combo"} não está mais disponível.`);
+     lines.push({produtoId:String(prod.id),nome:clean(prod.nome),quantidade:q,retirado:0});
+     stockUse.set(String(prod.id),(stockUse.get(String(prod.id))||0)+q);
+    }
+    attendeeLines.push(lines);
+   }
+   const extraLines=[];
+   let extraTotal=0;
+   for(const x of extras){
+    const prod=pById.get(String(x.id)),q=Math.max(0,Math.min(50,Number(x.quantidade)||0));
+    if(!q)continue;
+    if(!prod)throw new HttpErro(409,"Um produto do pedido não está mais disponível. Atualize a página.");
+    const lineTotal=Math.max(0,Number(prod.preco)||0)*q;
+    total+=lineTotal;extraTotal+=lineTotal;
+    extraLines.push({produtoId:String(prod.id),nome:clean(prod.nome),quantidade:q,retirado:0});
+    stockUse.set(String(prod.id),(stockUse.get(String(prod.id))||0)+q);
+   }
+   for(const [id,q] of stockUse){
+    const prod=pById.get(id),stock=prod.estoque==null?null:Number(prod.estoque);
+    if(stock!==null&&(!Number.isFinite(stock)||stock<q))throw new HttpErro(409,`Estoque insuficiente para ${prod.nome||"um produto"}. Atualize a página e tente novamente.`);
+    if(stock!==null)prod.estoque=stock-q;
+   }
+   const participantesAcesso=[...ticketCounts.values()].reduce((sum,n)=>sum+n,0);
+   const ingressosVendidos={...(ev.ingressosVendidos||{})};
+   for(const [id,q] of ticketCounts){
+    const ticket=tickets.find((t,j)=>String(t.id||`legacy-ticket-${j}`)===id)||{};
+    let atual=Number(ingressosVendidos[id])||0;
+    if(!Object.prototype.hasOwnProperty.call(ingressosVendidos,id)){
+     const antigos=await tx.get(evRef.collection("inscricoes").where("ingresso","==",clean(ticket.nome)));
+     atual=antigos.docs.filter(d=>d.data().permiteEntrada!==false).length;
+    }
+    const novo=atual+q;
+    if(ticket.vagas!=null&&novo>Number(ticket.vagas))throw new HttpErro(409,`As vagas da opção ${ticket.nome||"selecionada"} acabaram.`);
+    ingressosVendidos[id]=novo;
+   }
+   if(body.valorTotal!=null&&Math.abs(Number(body.valorTotal)-total)>0.01)throw new HttpErro(409,"O preço ou os itens do evento foram atualizados. Recarregue a página.");
+   const nAtual=countSnap.exists?Number(countSnap.data().n||0):0;
+   if(ev.vagas!=null&&nAtual+participantesAcesso>Number(ev.vagas))throw new HttpErro(409,"As vagas acabaram. Atualize a página.");
+   for(let i=0;i<attendees.length;i++){
+    const a=attendees[i],ticket=(String(a.ingressoId)==="pedido-produtos"?{id:"pedido-produtos",nome:"Somente produtos",preco:0,tipo:"produto"}:null)||tickets.find((t,j)=>String(t.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];
+    const lines=attendeeLines[i].map(x=>({...x}));
+    if(i===0)for(const extra of extraLines){const existente=lines.find(x=>x.produtoId===extra.produtoId);if(existente)existente.quantidade+=extra.quantidade;else lines.push({...extra});}
+    const data={
+     nome:clean(a.nome),telefone:clean(a.telefone),telefoneNormalizado:clean(a.telefone).replace(/\D/g,"").replace(/^55(?=\d{10,11})/,""),
+     acompanhantes:0,obs:clean(a.obs)||null,email:clean(a.email)||null,tamanhoCamisa:clean(a.tamanhoCamisa)||null,
+     ingresso:clean(ticket.nome)||"Inscrição",ingressoId:String(ticket.id||`legacy-ticket-${Number(a.ingressoIndex)||0}`),permiteEntrada:ticket.tipo!=="produto",
+     valor:Math.max(0,Number(ticket.preco)||0)+(i===0?extraTotal:0),status:total>0?"aguardando pagamento":"confirmado",
+     pedido,itensEntregas:lines,criadoEm:new Date()
+    };
+    if(ev.controleEntrada){
+     if(!/^[a-f0-9]{24,80}$/i.test(String(a.ticketId||""))||!/^[a-f0-9]{64}$/i.test(String(a.ticketTokenHash||""))||!/^[a-f0-9]{64}$/i.test(String(a.recoveryCodeHash||"")))throw new HttpErro(400,"Não foi possível gerar o ingresso individual. Atualize a página.");
+     data.ticketId=String(a.ticketId);data.ticketTokenHash=String(a.ticketTokenHash);data.recoveryCodeHash=String(a.recoveryCodeHash);
+    }
+    tx.create(refs[i],data);
+   }
+   if(stockUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size?{produtos}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
+   if(participantesAcesso>0)tx.set(countRef,{n:nAtual+participantesAcesso});
+   return{total,participantes:attendees.length};
+  });
+  return{statusCode:200,headers,body:JSON.stringify({ok:true,pedido,total:resultado.total,participantes:resultado.participantes})};
+ }catch(e){
+  if(e instanceof HttpErro)return{statusCode:e.status,headers,body:JSON.stringify({erro:e.message})};
+  return tratarErro(e);
+ }
+};

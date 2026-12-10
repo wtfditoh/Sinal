@@ -17,7 +17,7 @@ exports.handler=async event=>{
   }
   if(!codigo)throw new HttpErro(400,"Leitura incompleta");
   if(!["consultar","confirmar"].includes(action))throw new HttpErro(400,"Operação inválida");
-  if(!["entrada","camisa"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
+  if(!["entrada","camisa","produtos"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
   let ticket=null,ticketId="";
   try{ticket=typeof codigo==="string"?JSON.parse(codigo):codigo;}catch{ticket=null;}
   if(ticket){if(String(ticket.e)!==String(eventoId)||!ticket.q)throw new HttpErro(400,"Ingresso de outro evento ou código inválido");ticketId=String(ticket.q);}
@@ -34,18 +34,26 @@ exports.handler=async event=>{
    if(!p.ticketId||p.ticketId!==ticketId)throw new HttpErro(403,"Código de ingresso inválido");
    const status=String(p.status||"").toLowerCase();
    if(!["confirmado","pago"].includes(status))throw new HttpErro(409,"Pagamento ainda não confirmado");
-   const base={nome:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",statusPagamento:status==="pago"?"Pago":"Confirmado",valor:Number(p.valor||0),tamanhoCamisa:p.tamanhoCamisa||p.camisaTamanho||null,inscricaoConferida:!!p.inscricaoConferidaEm,entradaUtilizada:!!p.entradaUtilizadaEm,camisaRetirada:!!p.camisaRetiradaEm};
+   const base={nome:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",statusPagamento:status==="pago"?"Pago":"Confirmado",valor:Number(p.valor||0),tamanhoCamisa:p.tamanhoCamisa||p.camisaTamanho||null,inscricaoConferida:!!p.inscricaoConferidaEm,entradaUtilizada:!!p.entradaUtilizadaEm,camisaRetirada:!!p.camisaRetiradaEm,produtos:Array.isArray(p.itensEntregas)?p.itensEntregas:[]};
    if(action==="consultar")return base;
    const agora=new Date();
    if(modo==="entrada"){
+    if(p.permiteEntrada===false)throw new HttpErro(409,"Este QR Code é somente para retirada de produtos. Ele não libera a entrada do evento.");
     if(p.entradaUtilizadaEm)throw new HttpErro(409,`Entrada já liberada para ${p.nome||"participante"}`);
     tx.update(inRef,{entradaUtilizadaEm:agora,entradaValidadaPor:"leitor-evento"});
     return{nome:base.nome,detalhe:"Entrada registrada. A retirada de camisa permanece independente."};
    }
-   if(!base.tamanhoCamisa)throw new HttpErro(409,"Esta inscrição não possui tamanho de camisa registrado.");
-   if(p.camisaRetiradaEm)throw new HttpErro(409,`Camisa já retirada por ${p.nome||"participante"}`);
-   tx.update(inRef,{camisaRetiradaEm:agora,camisaRetiradaPor:"leitor-evento"});
-   return{nome:base.nome,detalhe:`Retirada da camisa tamanho ${base.tamanhoCamisa} registrada.`};
+   if(modo==="camisa"){
+    if(!base.tamanhoCamisa)throw new HttpErro(409,"Esta inscrição não possui tamanho de camisa registrado.");
+    if(p.camisaRetiradaEm)throw new HttpErro(409,`Camisa já retirada por ${p.nome||"participante"}`);
+    tx.update(inRef,{camisaRetiradaEm:agora,camisaRetiradaPor:"leitor-evento"});
+    return{nome:base.nome,detalhe:`Retirada da camisa tamanho ${base.tamanhoCamisa} registrada.`};
+   }
+   if(!base.produtos.length)throw new HttpErro(409,"Este ingresso não possui produtos vinculados para retirada.");
+   if(base.produtos.every(x=>Number(x.retirado||0)>=Number(x.quantidade||0)))throw new HttpErro(409,"Todos os produtos deste pedido já foram retirados.");
+   const produtosAtualizados=base.produtos.map(x=>({...x,retirado:Number(x.quantidade||0),retiradoEm:agora}));
+   tx.update(inRef,{itensEntregas:produtosAtualizados,produtosRetiradosEm:agora,produtosRetiradosPor:"leitor-evento"});
+   return{nome:base.nome,detalhe:"Retirada dos produtos registrada."};
   });
   return{statusCode:200,headers,body:JSON.stringify({ok:true,...dados})};
  }catch(e){if(e instanceof HttpErro)return{statusCode:e.status,headers,body:JSON.stringify({erro:e.message,codigo:e.status})};return tratarErro(e);}

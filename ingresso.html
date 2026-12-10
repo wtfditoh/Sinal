@@ -15,12 +15,13 @@
         <img id="eventPoster" alt="Cartaz do evento" hidden>
         <div class="hero-shade"></div>
         <div class="hero-copy">
-          <span class="eyebrow">INGRESSO OFICIAL</span>
+          <span class="eyebrow" id="ticketEyebrow">INGRESSO OFICIAL</span>
           <h1 id="eventName">Evento</h1>
         </div>
       </header>
       <div class="ticket-content">
-        <p class="hint">Apresente este QR Code na entrada</p>
+        <p class="hint" id="ticketHint">Apresente este QR Code na entrada</p>
+        <div id="ticketProducts" class="ticket-products" hidden></div>
         <div class="qr-wrap"><img id="qr" alt="QR Code do ingresso"></div>
         <div class="fallback-code">
           <div class="code-copy">

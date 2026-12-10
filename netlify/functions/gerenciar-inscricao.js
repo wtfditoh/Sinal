@@ -57,9 +57,40 @@ exports.handler = async event => {
       if (!eventoSnap.exists) throw new HttpErro(404, "Evento não encontrado.");
       if (!inscricaoSnap.exists) throw new HttpErro(404, "Participante não encontrado ou já excluído.");
       const participante = inscricaoSnap.data();
+      const evento = eventoSnap.data();
       const totalAtual = contagemSnap.exists ? Number(contagemSnap.data().n || 0) : 0;
+      const produtos = Array.isArray(evento.produtos) ? evento.produtos.map(p => ({...p})) : [];
+      const ingressosVendidos = {...(evento.ingressosVendidos || {})};
+      let estoqueAlterado = false;
+      for (const linha of (Array.isArray(participante.itensEntregas) ? participante.itensEntregas : [])) {
+        const restante = Math.max(0, Number(linha.quantidade || 0) - Number(linha.retirado || 0));
+        const produto = produtos.find(p => String(p.id) === String(linha.produtoId));
+        if (produto && produto.estoque != null && restante > 0) {
+          produto.estoque = Number(produto.estoque || 0) + restante;
+          estoqueAlterado = true;
+        }
+      }
+      let ingressoId = participante.ingressoId || null;
+      if (!ingressoId && participante.permiteEntrada !== false) {
+        const opcoes = Array.isArray(evento.ingressos) && evento.ingressos.length ? evento.ingressos : [{nome:"Inscrição"}];
+        const idx = opcoes.findIndex(t => String(t.nome || "Ingresso") === String(participante.ingresso || "Inscrição"));
+        if (idx >= 0) ingressoId = String(opcoes[idx].id || `legacy-ticket-${idx}`);
+      }
+      let ingressoAlterado = false;
+      if (ingressoId && participante.permiteEntrada !== false) {
+        let vendidos = Number(ingressosVendidos[ingressoId]);
+        if (!Object.prototype.hasOwnProperty.call(ingressosVendidos, ingressoId)) {
+          const antigos = await tx.get(eventoRef.collection("inscricoes").where("ingresso","==",String(participante.ingresso || "Inscrição")));
+          vendidos = antigos.docs.filter(d => d.id !== inscricaoId.id && d.data().permiteEntrada !== false).length + 1;
+        }
+        ingressosVendidos[ingressoId] = Math.max(0, (Number(vendidos) || 0) - 1);
+        ingressoAlterado = true;
+      }
+      if (estoqueAlterado || ingressoAlterado) {
+        tx.update(eventoRef, { ...(estoqueAlterado ? { produtos } : {}), ...(ingressoAlterado ? { ingressosVendidos } : {}) });
+      }
       tx.delete(inscricaoRef);
-      if (contagemSnap.exists) {
+      if (contagemSnap.exists && participante.permiteEntrada !== false) {
         tx.update(eventoRef.collection("contagem").doc("total"), {
           n: Math.max(0, totalAtual - 1),
           atualizadoEm: new Date()

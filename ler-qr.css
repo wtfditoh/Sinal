@@ -16,3 +16,8 @@ footer{display:flex;justify-content:space-between;gap:10px;padding:19px 3px 0;co
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Esconde o placeholder quando o cartaz carregar. */
 .poster-placeholder[hidden]{display:none!important}
+
+.reader-product-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line,rgba(140,145,165,.18));font-size:13px}
+.reader-product-line:first-child{border-top:0}
+.reader-product-line span{color:var(--muted,#9298aa);font-size:12px;text-align:right}
+.product-detail{grid-column:1/-1}

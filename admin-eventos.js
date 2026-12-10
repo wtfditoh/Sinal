@@ -1,10 +1,11 @@
 import { auth, db } from "./firebase-config.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { corDeArquivo, guardarCor, lerCorCapa } from "./cor-capa.js";
+import { EventoCampos } from "./evento-campos.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   collection, query, orderBy, onSnapshot, doc, updateDoc, deleteDoc,
-  getDocs, serverTimestamp
+  getDocs, serverTimestamp, where, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -62,7 +63,10 @@ async function carregarInscritos(evento) {
       const temIngresso = !!(p.ticketId && p.ticketTokenHash);
       const entradaUsada = !!p.entradaUtilizadaEm;
       const camisaRetirada = !!p.camisaRetiradaEm;
-      return `<article class="ae-pagamento"><div class="ae-participante-info"><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.telefone ? `<small>WhatsApp: ${esc(p.telefone)}</small>` : ""}${p.email ? `<small>${esc(p.email)}</small>` : ""}${p.tamanhoCamisa ? `<small>Camisa: tamanho ${esc(p.tamanhoCamisa)}${camisaRetirada ? " · retirada" : " · pendente"}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span>${entradaUsada ? '<small class="ae-participante-alerta">Entrada já utilizada</small>' : ""}</div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer pagamento" : "Confirmar pagamento"}</button>${temIngresso ? `<button type="button" data-novo-codigo="${d.id}" data-evento="${evento.id}">Gerar novo código</button>` : ""}<button type="button" class="ae-participante-excluir" data-excluir-inscricao="${d.id}" data-evento="${evento.id}" data-nome="${esc(p.nome || "Sem nome")}" data-status="${esc(status)}" data-entrada="${entradaUsada ? "sim" : "nao"}" data-camisa="${camisaRetirada ? "sim" : "nao"}">Excluir participante</button></div></article>`;
+      const primeiroDoPedido = !p.pedido || snap.docs.find(x => x.data().pedido === p.pedido)?.id === d.id;
+      const resumoProdutos = Array.isArray(p.itensEntregas) && p.itensEntregas.length ? `<small>Produtos: ${p.itensEntregas.map(x => `${esc(x.nome)} (${Number(x.retirado||0)}/${Number(x.quantidade||0)})`).join(" · ")}</small>` : "";
+      const statusProdutos = !p.itensEntregas?.length ? "nenhum" : p.itensEntregas.every(x=>Number(x.retirado||0)>=Number(x.quantidade||0)) ? "retirado" : "pendente";
+      return `<article class="ae-pagamento"><div class="ae-participante-info"><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.telefone ? `<small>WhatsApp: ${esc(p.telefone)}</small>` : ""}${p.email ? `<small>${esc(p.email)}</small>` : ""}${p.tamanhoCamisa ? `<small>Camisa: tamanho ${esc(p.tamanhoCamisa)}${camisaRetirada ? " · retirada" : " · pendente"}</small>` : ""}${resumoProdutos}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span>${entradaUsada ? '<small class="ae-participante-alerta">Entrada já utilizada</small>' : ""}</div><div class="ae-payment-actions">${p.pedido ? (primeiroDoPedido ? `<button type="button" data-status-pedido="${esc(p.pedido)}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer pagamento do pedido" : "Confirmar pedido"}</button>` : "") : `<button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer pagamento" : "Confirmar pagamento"}</button>`}${temIngresso ? `<button type="button" data-novo-codigo="${d.id}" data-evento="${evento.id}">Gerar novo código</button>` : ""}<button type="button" class="ae-participante-excluir" data-excluir-inscricao="${d.id}" data-evento="${evento.id}" data-nome="${esc(p.nome || "Sem nome")}" data-status="${esc(status)}" data-entrada="${entradaUsada ? "sim" : "nao"}" data-camisa="${camisaRetirada ? "sim" : "nao"}" data-produtos="${statusProdutos}" data-acesso="${p.permiteEntrada===false?"nao":"sim"}">Excluir participante</button></div></article>`;
     }).join("");
   } catch (e) {
     console.error("Erro ao carregar pagamentos:", e);
@@ -76,9 +80,7 @@ function abrirEdicao(e) {
   $("editEventoHorario").value = e.horario || "";
   $("editEventoLocal").value = e.local || "";
   $("editEventoDescricao").value = e.descricao || "";
-  $("editEventoIngressos").value = (e.ingressos || []).map(t => `${t.nome || ""} | ${t.preco ?? 0}${t.vagas ? ` | ${t.vagas}` : ""}`).join("\n");
-  $("editEventoProgramacao").value = (e.programacao || []).map(p => `${p.dia || ""} | ${p.hora || ""} | ${p.titulo || ""}`).join("\n");
-  $("editEventoFaq").value = (e.faq || []).map(f => `${f.p || ""} ? ${f.r || ""}`).join("\n");
+  EventoCampos.set("edit", e);
   $("editEventoBanner").value = e.banner || "";
   $("editEventoGaleria").value = (e.galeria || []).join("\n");
   $("editEventoCamisa").value = e.camisa || "";
@@ -119,7 +121,7 @@ onAuthStateChanged(auth, user => {
   pararEventos = onSnapshot(query(collection(db, "eventos"), orderBy("data", "asc")), async snap => {
     eventos = await Promise.all(snap.docs.map(async d => {
       let inscritos = 0;
-      try { const c = await getDocs(collection(db, "eventos", d.id, "inscricoes")); inscritos = c.size; } catch {}
+      try { const c = await getDocs(collection(db, "eventos", d.id, "inscricoes")); inscritos = c.docs.filter(x => x.data().permiteEntrada !== false).length; } catch {}
       return { id:d.id, ...d.data(), inscritos };
     }));
     render();
@@ -156,10 +158,13 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
   if (!nome || !data) return toast("Atenção", "Informe o nome e a data do evento.");
   if ($("editEventoPix").value.trim() && (!$("editEventoPixNome").value.trim() || !$("editEventoPixCidade").value.trim()))
     return toast("Dados do Pix", "Informe o nome do titular e a cidade da chave Pix para gerar o QR Code com valor.");
+  const camposEvento = EventoCampos.get("edit");
+  const controleQR = $("editEventoControleEntrada");
+  if (camposEvento.produtos.length || camposEvento.ingressos.some(t => ["combo","produto"].includes(t.tipo))) controleQR.checked = true;
   const btn = $("salvarEdicaoEvento"); btn.disabled = true; btn.textContent = "Salvando...";
   try {
     const [y,m,d] = data.split("-").map(Number);
-    await updateDoc(doc(db,"eventos",eventoEditando.id), {
+    const atualizacao = {
       nome, data: new Date(y,m-1,d,12,0), horario: $("editEventoHorario").value.trim() || null,
       local: $("editEventoLocal").value.trim() || null, descricao: $("editEventoDescricao").value.trim() || null,
       banner: $("editEventoBanner").value.trim() || null,
@@ -167,17 +172,31 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
       camisa: $("editEventoCamisa").value.trim() || null,
       tamanhosCamisa: [...document.querySelectorAll("#editEventoTamanhos input:checked")].map(x=>x.value),
       avisos: $("editEventoAvisos").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,20),
-      controleEntrada: $("editEventoControleEntrada").checked,
-      chaveLeitorHash: $("editEventoControleEntrada").checked ? (eventoEditando.chaveLeitorHash || null) : null,
-      corCapa: lerCorCapa($("editEventoBanner"), eventoEditando?.corCapa || null, eventoEditando?.banner || null), endereco: $("editEventoEndereco").value.trim() || null,
-      ingressos: $("editEventoIngressos").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [n,p,v] = l.split("|").map(x => x.trim()); return { nome:n || "Ingresso", preco:Number(String(p || "0").replace(",", ".")) || 0, vagas:Number(v) || null }; }),
-      programacao: $("editEventoProgramacao").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [d,h,t] = l.split("|").map(x => x.trim()); return { dia:d || "", hora:h || "", titulo:t || "" }; }),
-      faq: $("editEventoFaq").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i=l.indexOf("?"); return { p:i >= 0 ? l.slice(0,i+1).trim() : l, r:i >= 0 ? l.slice(i+1).trim() : "" }; }).filter(f => f.r),
+      ...camposEvento,
+      controleEntrada: controleQR.checked,
+      chaveLeitorHash: controleQR.checked ? (eventoEditando.chaveLeitorHash || null) : null,
+      corCapa: lerCorCapa($("editEventoBanner"), eventoEditando?.corCapa || null, eventoEditando?.banner || null),
+      endereco: $("editEventoEndereco").value.trim() || null,
       vagas: $("editEventoVagas").value ? Math.max(1, Number($("editEventoVagas").value)) : null,
       pix: $("editEventoPix").value.trim() || null,
       pixNome: $("editEventoPixNome").value.trim() || null,
-      pixCidade: $("editEventoPixCidade").value.trim() || null, whatsapp: $("editEventoZap").value.replace(/\D/g,"") || null,
+      pixCidade: $("editEventoPixCidade").value.trim() || null,
+      whatsapp: $("editEventoZap").value.replace(/\D/g,"") || null,
       inscricoesAbertas: $("editEventoInscricoes").checked, atualizadoEm: serverTimestamp()
+    };
+    const eventoRef = doc(db,"eventos",eventoEditando.id);
+    await runTransaction(db, async tx => {
+      const atual = await tx.get(eventoRef);
+      if (!atual.exists()) throw new Error("Este evento não existe mais.");
+      const produtosAtuais = Array.isArray(atual.data().produtos) ? atual.data().produtos : [];
+      const produtosOriginais = Array.isArray(eventoEditando.produtos) ? eventoEditando.produtos : [];
+      atualizacao.produtos = camposEvento.produtos.map(prod => {
+        const original = produtosOriginais.find(x => String(x.id) === String(prod.id));
+        const atualProduto = produtosAtuais.find(x => String(x.id) === String(prod.id));
+        const estoqueFoiEditado = !original || String(prod.estoque ?? "") !== String(original.estoque ?? "");
+        return original && atualProduto && !estoqueFoiEditado ? {...prod, estoque:atualProduto.estoque} : prod;
+      });
+      tx.update(eventoRef, atualizacao);
     });
     modal.hidden = true; toast("Alterações salvas", "O evento foi atualizado.");
   } catch (err) { console.error(err); toast("Erro", "Não foi possível salvar as alterações."); }
@@ -204,14 +223,22 @@ async function chamarGerenciamentoInscricao(eventoId, inscricaoId, acao) {
 }
 
 $("pagamentosEventoLista")?.addEventListener("click", async e => {
+  const pedidoBtn = e.target.closest("[data-status-pedido]");
   const statusBtn = e.target.closest("[data-status-inscricao]");
   const codigoBtn = e.target.closest("[data-novo-codigo]");
   const excluirBtn = e.target.closest("[data-excluir-inscricao]");
-  const b = statusBtn || codigoBtn || excluirBtn;
+  const b = pedidoBtn || statusBtn || codigoBtn || excluirBtn;
   if (!b) return;
   const ev = eventos.find(x => x.id === b.dataset.evento);
   b.disabled = true;
   try {
+    if (pedidoBtn) {
+      const itens = await getDocs(query(collection(db,"eventos",b.dataset.evento,"inscricoes"),where("pedido","==",b.dataset.statusPedido)));
+      await Promise.all(itens.docs.map(item=>updateDoc(item.ref,{status:b.dataset.novoStatus,pagamentoAtualizadoEm:serverTimestamp(),pagamentoAtualizadoPor:auth.currentUser?.uid||null})));
+      toast("Pedido atualizado", b.dataset.novoStatus === "confirmado" ? "Pagamento confirmado para todas as pessoas e itens deste pedido." : "Pedido voltou para pendente.");
+      if (ev) await carregarInscritos(ev);
+      return;
+    }
     if (statusBtn) {
       await updateDoc(doc(db,"eventos",b.dataset.evento,"inscricoes",b.dataset.statusInscricao), { status:b.dataset.novoStatus, pagamentoAtualizadoEm:serverTimestamp(), pagamentoAtualizadoPor:auth.currentUser?.uid || null });
       toast("Pagamento atualizado", b.dataset.novoStatus === "confirmado" ? (ev?.controleEntrada ? "Inscrição confirmada. O participante já pode gerar o ingresso pelo link individual da inscrição." : "Inscrição confirmada.") : "Pagamento voltou para pendente.");
@@ -230,14 +257,14 @@ $("pagamentosEventoLista")?.addEventListener("click", async e => {
     }
 
     if (excluirBtn) {
-      const alertas = [b.dataset.status === "confirmado" || b.dataset.status === "pago" ? "Pagamento está confirmado" : "Pagamento ainda não confirmado", b.dataset.entrada === "sim" ? "entrada já utilizada" : "entrada não utilizada", b.dataset.camisa === "sim" ? "camisa já retirada" : "camisa não retirada"].join("; ");
+      const alertas = [b.dataset.status === "confirmado" || b.dataset.status === "pago" ? "Pagamento está confirmado" : "Pagamento ainda não confirmado", b.dataset.entrada === "sim" ? "entrada já utilizada" : "entrada não utilizada", b.dataset.camisa === "sim" ? "camisa já retirada" : "camisa não retirada", b.dataset.produtos === "retirado" ? "produtos já retirados" : b.dataset.produtos === "pendente" ? "produtos pendentes (estoque será devolvido)" : "sem produtos vinculados"].join("; ");
       if (!confirm(`Excluir a inscrição de ${b.dataset.nome}?
 
 Situação: ${alertas}.
 
 O ingresso e o QR Code individual deixarão de funcionar. Essa exclusão é permanente.`)) return;
       await chamarGerenciamentoInscricao(b.dataset.evento, b.dataset.excluirInscricao, "excluir");
-      if (ev) { ev.inscritos = Math.max(0, Number(ev.inscritos || 0) - 1); render(); await carregarInscritos(ev); }
+      if (ev) { if (b.dataset.acesso !== "nao") ev.inscritos = Math.max(0, Number(ev.inscritos || 0) - 1); render(); await carregarInscritos(ev); }
       toast("Participante excluído", "A inscrição foi removida e o ingresso individual foi invalidado.");
     }
   } catch (err) {
