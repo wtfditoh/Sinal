@@ -14,3 +14,5 @@
 footer{display:flex;justify-content:space-between;gap:10px;padding:19px 3px 0;color:var(--dim);font-size:10px}footer b{color:var(--muted);letter-spacing:1px;font-size:9px}footer i{color:var(--event-accent);font-style:normal}
 @media(max-width:560px){body{padding:0 11px 25px}.app-topbar{height:67px;margin-bottom:15px}.brand-lockup img{width:38px;height:38px}.brand-lockup strong{font-size:15px}.access-status{padding:7px 9px;font-size:10px}.event-card,.mode-card,.scanner-card,.ticket-details{border-radius:18px}.event-poster-wrap{aspect-ratio:16/9;min-height:140px}.event-info{padding:16px}.event-info-top{align-items:flex-start}.event-pill{font-size:9px}.mode-card,.scanner-card{padding:16px}.mode-options{grid-template-columns:1fr;gap:8px}.mode-option{min-height:68px}.details-actions{grid-template-columns:1fr 1.35fr}.manual-dialog-card{padding:23px}.manual-trigger{padding:13px}footer{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Esconde o placeholder quando o cartaz carregar. */
+.poster-placeholder[hidden]{display:none!important}
