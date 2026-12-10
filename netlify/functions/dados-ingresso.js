@@ -15,6 +15,6 @@ exports.handler=async event=>{
   if(!p.ticketTokenHash||p.ticketTokenHash!==sha256(token)||!p.ticketId)throw new HttpErro(403,"Link do ingresso inválido ou expirado");
   const confirmado=["confirmado","pago"].includes(String(p.status||"").toLowerCase());
   if(!confirmado)return{statusCode:200,headers,body:JSON.stringify({ok:true,aguardandoConfirmacao:true,evento:ev.nome||"Evento",participante:p.nome||"Participante"})};
-  return{statusCode:200,headers,body:JSON.stringify({ok:true,evento:ev.nome||"Evento",participante:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",valor:Number(p.valor||0),data:ev.data?.toDate?ev.data.toDate().toISOString():null,horario:ev.horario||"",usado:!!p.entradaUtilizadaEm,qr:JSON.stringify({e:String(eventoId),q:String(p.ticketId || "")})})};
+  return{statusCode:200,headers,body:JSON.stringify({ok:true,evento:ev.nome||"Evento",banner:ev.banner||null,participante:p.nome||"Participante",codigo:p.ticketId,ingresso:p.ingresso||"Inscrição",valor:Number(p.valor||0),data:ev.data?.toDate?ev.data.toDate().toISOString():null,horario:ev.horario||"",usado:!!p.entradaUtilizadaEm,qr:JSON.stringify({e:String(eventoId),q:String(p.ticketId || "")})})};
  }catch(e){if(e instanceof HttpErro)return{statusCode:e.status,headers,body:JSON.stringify({erro:e.message})};return tratarErro(e);}
 };
