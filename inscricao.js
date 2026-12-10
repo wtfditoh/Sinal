@@ -234,7 +234,7 @@ function sucesso(nome, n, valor, linksIngressos = []) {
   const areaIngresso = $("areaComprovante");
   if (ev.controleEntrada && areaIngresso) {
     areaIngresso.hidden = false;
-    areaIngresso.innerHTML = `<h3>Suporte e comprovante</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Gerar comprovante</h4><p>${valor > 0 ? "Após a confirmação do pagamento, gere e baixe seu ingresso." : "Baixe seu comprovante de inscrição com QR Code."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação<strong>${esc(item.codigo)}</strong><button class=\"cod-copiar\" type=\"button\" data-copy-code=\"${esc(item.codigo)}\">Copiar código</button></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div>${ev.whatsapp ? `<div class="comprovante-card suporte-card"><h4>◉ Falar no WhatsApp</h4><p>Tire dúvidas sobre sua inscrição com a equipe do evento.</p><a class="btn" href="https://wa.me/55${encodeURIComponent(ev.whatsapp)}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre minha inscrição em " + ev.nome)}" target="_blank" rel="noopener">Iniciar conversa</a></div>` : ""}</div>`;
+    areaIngresso.innerHTML = `<h3>Comprovante da inscrição</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Gerar comprovante</h4><p>${valor > 0 ? "Após a confirmação do pagamento, gere e baixe seu ingresso." : "Baixe seu comprovante de inscrição com QR Code."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação<strong>${esc(item.codigo)}</strong><button class=\"cod-copiar\" type=\"button\" data-copy-code=\"${esc(item.codigo)}\">Copiar código</button></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div></div><div class="comprovante-acoes"><a class="btn zap" id="btnEnviarComprovante" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a><a class="btn sec" id="btnAgendaComprovante" target="_blank" rel="noopener">Adicionar à minha agenda</a><a class="btn sec" id="btnConvidarComprovante" target="_blank" rel="noopener">Convidar alguém no WhatsApp</a></div>`;
     areaIngresso.querySelectorAll("[data-copy-code]").forEach(b => b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.dataset.copyCode); b.textContent = "Código copiado ✓"; } catch { prompt("Copie o código:", b.dataset.copyCode); } }));
     areaIngresso.querySelectorAll("[data-copy-ticket]").forEach(btn => btn.addEventListener("click", async () => { const item = linksIngressos[Number(btn.dataset.copyTicket)]; try { await navigator.clipboard.writeText(item.url); btn.textContent = "Link copiado ✓"; } catch { prompt("Copie seu link individual:", item.url); } }));
   }
@@ -242,11 +242,16 @@ function sucesso(nome, n, valor, linksIngressos = []) {
   $("btnAgenda").href = "https://calendar.google.com/calendar/render?action=TEMPLATE" + `&text=${encodeURIComponent(ev.nome)}&dates=${fmtCal(inicio)}/${fmtCal(fim)}` + `&location=${encodeURIComponent(ev.endereco || ev.local || "")}&details=${encodeURIComponent(ev.descricao || "")}`;
   const linkCompartilhavel = `${location.origin}/evento/${encodeURIComponent(eventoId)}`;
   $("btnZap").href = "https://wa.me/?text=" + encodeURIComponent(`Bora? ${ev.nome} — faça sua inscrição: ${linkCompartilhavel}`);
-  if (valor > 0 && ev.whatsapp) {
-    const a = document.createElement("a"); a.className = "btn zap"; a.target = "_blank"; a.rel = "noopener"; a.style.marginTop = "10px"; a.textContent = "Enviar comprovante no WhatsApp";
-    a.href = `https://wa.me/55${ev.whatsapp}?text=${encodeURIComponent(`Olá! Segue o comprovante da inscrição de ${nome} em ${ev.nome} (${brl(valor)}).`)}`;
-    $("sucesso").insertBefore(a, $("btnAgenda"));
+  const btnEnviarComprovante = $("btnEnviarComprovante");
+  const btnAgendaComprovante = $("btnAgendaComprovante");
+  const btnConvidarComprovante = $("btnConvidarComprovante");
+  if (btnEnviarComprovante) {
+    const links = linksIngressos.map(item => `${item.nome}: ${item.url}`).join("\n");
+    btnEnviarComprovante.href = "https://wa.me/?text=" + encodeURIComponent(`Olá! Segue${linksIngressos.length > 1 ? "m os comprovantes" : " o comprovante"} da inscrição em ${ev.nome}:\n${links}`);
   }
+  if (btnAgendaComprovante) btnAgendaComprovante.href = $("btnAgenda").href;
+  if (btnConvidarComprovante) btnConvidarComprovante.href = $("btnZap").href;
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 async function recuperarIngressos() {

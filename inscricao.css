@@ -57,3 +57,5 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
 .codigo-recuperacao strong{display:block;width:fit-content;padding:8px 14px;border-radius:12px;background:var(--bg);color:var(--ink);font:800 20px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em}
 .cod-copiar{justify-self:start;min-height:34px;padding:0 14px;border:0;border-radius:99px;background:color-mix(in srgb,var(--p) 14%,transparent);color:var(--p);font:700 12px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
 @media (prefers-color-scheme:dark){.comprovante-area h3,.comprovante-card h4,.cod-copiar{color:#C4B8FF}}
+
+.comprovante-acoes{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}.comprovante-acoes .btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:46px}
