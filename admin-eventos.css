@@ -5,3 +5,20 @@
 @media(max-width:560px){.ae-payment-actions{width:100%;justify-content:stretch}.ae-payment-actions button{flex:1}}
 
 .size-picker{margin-top:12px;padding:14px;border:1px solid var(--border,#e7e3f0);border-radius:14px;background:rgba(128,100,220,.04)}.size-picker>label{display:block;font-weight:700;margin-bottom:10px}.size-options{display:flex;flex-wrap:wrap;gap:8px}.size-options label{display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fff);font-weight:700;cursor:pointer}.size-options input{accent-color:#7855e8}.size-picker small{display:block;margin-top:9px;opacity:.7}
+
+/* Formulário de criação em etapas, sem alterar os campos ou o formato salvo no Firestore */
+.ae-form-intro{margin:6px 0 16px;color:var(--dim);font-size:13px;line-height:1.55}
+.ae-form-section{margin:12px 0;border:1px solid var(--border);border-radius:15px;background:var(--card2);overflow:hidden}
+.ae-form-section>summary{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none;user-select:none}
+.ae-form-section>summary::-webkit-details-marker{display:none}
+.ae-form-section>summary:after{content:'＋';margin-left:auto;color:var(--dim);font-size:18px;font-weight:700}
+.ae-form-section[open]>summary:after{content:'−'}
+.ae-form-section>summary>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.ae-form-section>summary b{font-size:14px;color:var(--text)}
+.ae-form-section>summary small{font-size:11px;color:var(--dim);font-weight:500}
+.ae-step{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:rgba(138,91,255,.16);color:#a98cff;font-size:13px;font-weight:800}
+.ae-form-section>.field,.ae-form-section>.row-2{margin-left:14px;margin-right:14px}
+.ae-form-section>.field:last-child{margin-bottom:14px}
+.ae-form-section .field small{display:block;margin-top:6px;color:var(--dim);font-size:11px;line-height:1.45}
+.ae-form-section[open]>summary{border-bottom:1px solid var(--border);margin-bottom:14px}
+@media(max-width:560px){.ae-form-section>summary{padding:13px}.ae-form-section>.field,.ae-form-section>.row-2{margin-left:12px;margin-right:12px}}

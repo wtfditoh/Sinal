@@ -1086,7 +1086,10 @@ textarea { resize: vertical; }
 </div>
 <div class="main-corpo">
 <div class="modulo">
-<div class="modulo-titulo">Publicar evento</div>
+<div class="modulo-titulo">Criar novo evento</div>
+<p class="ae-form-intro">Preencha o básico primeiro. As outras informações são opcionais e podem ser abertas conforme precisar.</p>
+<details class="ae-form-section" open>
+<summary><span class="ae-step">1</span><span><b>Informações principais</b><small>Nome, data, horário, local e descrição</small></span></summary>
 <div class="field">
 <label>Nome do evento</label>
 <input id="eventoNome" maxlength="60" placeholder="Ex.: Congresso de Jovens" type="text"/>
@@ -1107,8 +1110,11 @@ textarea { resize: vertical; }
 </div>
 <div class="field">
 <label>Descrição</label>
-<textarea id="eventoDescricao" placeholder="Detalhes do evento..." rows="3"></textarea>
+<textarea id="eventoDescricao" placeholder="Conte um pouco sobre o evento..." rows="3"></textarea>
 </div>
+</details>
+<details class="ae-form-section">
+<summary><span class="ae-step">2</span><span><b>Imagens e apresentação</b><small>Capa, galeria e camisa oficial</small></span></summary>
 <div class="field">
 <label>Imagem principal / capa</label>
 <input id="eventoBanner" placeholder="Link da imagem (ou envie um arquivo abaixo)" type="url"/><div class="ae-upload"><input id="eventoBannerArquivo" accept="image/*" type="file"/><small id="eventoBannerStatus">Imagem principal do evento (máx. 4 MB).</small></div>
@@ -1118,12 +1124,13 @@ textarea { resize: vertical; }
 <div class="ae-upload"><input id="eventoGaleriaArquivos" accept="image/*" type="file" multiple/><small id="eventoGaleriaStatus">Você pode enviar várias imagens para a galeria.</small></div></div>
 <div class="field"><label>Camisa oficial (opcional)</label><input id="eventoCamisa" type="url" placeholder="Link da imagem da camisa"/>
 <div class="ae-upload"><input id="eventoCamisaArquivo" accept="image/*" type="file"/><small id="eventoCamisaStatus">Imagem para apresentar a camisa do evento.</small></div><div class="size-picker"><label>Tamanhos disponíveis para o participante</label><div id="eventoTamanhos" class="size-options"><label><input type="checkbox" value="PP"/> PP</label><label><input type="checkbox" value="P"/> P</label><label><input type="checkbox" value="M"/> M</label><label><input type="checkbox" value="G"/> G</label><label><input type="checkbox" value="GG"/> GG</label><label><input type="checkbox" value="XGG"/> XGG</label></div><small>Marque os tamanhos que estarão disponíveis. A seleção aparece na inscrição quando houver camisa.</small></div></div>
+</details>
+<details class="ae-form-section">
+<summary><span class="ae-step">3</span><span><b>Inscrições e ingressos</b><small>Tipos de ingresso, valores, vagas e pagamento</small></span></summary>
 <div class="field"><label>Avisos do evento — um por linha (opcional)</label><textarea id="eventoAvisos" rows="3" placeholder="Leve sua Bíblia&#10;Retirada das camisas a partir das 18h"></textarea></div>
 <div class="field"><label class="ae-check"><input id="eventoControleEntrada" type="checkbox"/> Ativar comprovante individual com QR Code para controle de entrada</label><small>O participante poderá acessar e baixar o ingresso pelo link individual. Para inscrições pagas, libera após a confirmação.</small></div>
 <div class="field"><label>Endereço completo</label><input id="eventoEndereco" placeholder="Rua, número, bairro, cidade" type="text"/></div>
 <div class="field"><label>Ingressos — um por linha: Nome | Preço | Vagas (opcional)</label><textarea id="eventoIngressos" rows="3" placeholder="SEM CAMISA | 50&#10;COM CAMISA | 70 | 200"></textarea></div>
-<div class="field"><label>Programação — um por linha: Dia | Hora | Atividade</label><textarea id="eventoProgramacao" rows="4" placeholder="05/02 | 19:00 | Culto de abertura"></textarea></div>
-<div class="field"><label>Perguntas frequentes — uma por linha: Pergunta ? Resposta</label><textarea id="eventoFaq" rows="3" placeholder="Precisa de pulseira? ? Sim, retire na entrada."></textarea></div>
 <div class="field"><label>WhatsApp de suporte (com DDD)</label><input id="eventoZap" inputmode="tel" placeholder="84999999999" type="tel"/></div>
 <div class="field"><label>Chave Pix (deixe vazio se o evento for gratuito)</label><input id="eventoPix" placeholder="CPF, e-mail, telefone ou chave aleatória" type="text"/></div>
 <div class="field">
@@ -1133,6 +1140,12 @@ textarea { resize: vertical; }
 <div class="field">
 <label style="display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;"><input checked="" id="eventoInscricoes" style="width:20px;height:20px;min-height:0;" type="checkbox"/> Abrir inscrições pelo link</label>
 </div>
+</details>
+<details class="ae-form-section">
+<summary><span class="ae-step">4</span><span><b>Informações complementares</b><small>Programação e perguntas frequentes</small></span></summary>
+<div class="field"><label>Programação — um item por linha: Dia | Hora | Atividade</label><textarea id="eventoProgramacao" rows="4" placeholder="05/02 | 19:00 | Culto de abertura"></textarea><small>Exemplo: 05/02 | 19:00 | Culto de abertura</small></div>
+<div class="field"><label>Perguntas frequentes — uma por linha: Pergunta ? Resposta</label><textarea id="eventoFaq" rows="3" placeholder="Precisa de pulseira? ? Sim, retire na entrada."></textarea><small>Exemplo: Precisa de pulseira? ? Sim, retire na entrada.</small></div>
+</details>
 <button class="btn-enviar" id="btnPublicarEvento">
 <svg fill="none" height="17" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" width="17"><rect height="18" rx="2" width="18" x="3" y="4"></rect><path d="M16 2v4M8 2v4M3 10h18"></path><circle cx="12" cy="15" fill="currentColor" r="1.5"></circle></svg>
 <span id="eventoBtnText">Publicar evento</span>

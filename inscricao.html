@@ -34,20 +34,6 @@
     <div class="relogio"><div><b id="cD">00</b><small>dias</small></div><div><b id="cH">00</b><small>horas</small></div><div><b id="cM">00</b><small>min</small></div><div><b id="cS">00</b><small>seg</small></div></div>
   </section>
 
-  <section class="bloco recuperar-bloco" id="blRecuperar">
-    <h2>Já fez sua inscrição?</h2>
-    <p class="sub">Recupere seu ingresso usando o WhatsApp e o código de recuperação recebido na inscrição.</p>
-    <div class="recuperar-card">
-      <label for="recTelefone">Número do WhatsApp</label>
-      <input id="recTelefone" inputmode="tel" autocomplete="tel" placeholder="(84) 90000-0000" maxlength="20"/>
-      <label for="recCodigo">Código de recuperação</label>
-      <input id="recCodigo" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="12"/>
-      <button class="btn" id="btnRecuperar" type="button">Recuperar ingresso</button>
-      <p class="erro" id="recErro" role="alert"></p>
-      <div id="recResultado" class="rec-resultado" hidden></div>
-    </div>
-  </section>
-
   <!-- PASSO 1: ingressos -->
   <section class="passo" id="ingressos">
     <h2>Selecione o que deseja adquirir</h2>
@@ -85,6 +71,20 @@
   <section class="bloco" id="blProg" hidden><h2>Programação oficial</h2><div id="prog"></div></section>
   <section class="bloco" id="blLocal" hidden><h2>Data e local</h2><div class="card-local"><small>ENDEREÇO</small><b id="endTxt"></b><a class="btn sec" id="btnRota" target="_blank" rel="noopener">Como chegar ↗</a></div></section>
   <section class="bloco" id="blFaq" hidden><h2>Perguntas frequentes</h2><div id="faq"></div></section>
+  <section class="bloco recuperar-bloco" id="blRecuperar">
+    <h2>Já fez sua inscrição?</h2>
+    <p class="sub">Recupere seu ingresso usando o WhatsApp e o código de recuperação recebido na inscrição.</p>
+    <div class="recuperar-card">
+      <label for="recTelefone">Número do WhatsApp</label>
+      <input id="recTelefone" inputmode="tel" autocomplete="tel" placeholder="(84) 90000-0000" maxlength="20"/>
+      <label for="recCodigo">Código de recuperação</label>
+      <input id="recCodigo" autocomplete="off" autocapitalize="characters" placeholder="ABCD-EFGH" maxlength="12"/>
+      <button class="btn" id="btnRecuperar" type="button">Recuperar ingresso</button>
+      <p class="erro" id="recErro" role="alert"></p>
+      <div id="recResultado" class="rec-resultado" hidden></div>
+    </div>
+  </section>
+
   <section class="bloco" id="blZap" hidden><h2>Suporte</h2><a class="btn zap" id="btnSuporte" target="_blank" rel="noopener">Falar no WhatsApp</a></section>
   <div class="espaco"></div>
 </main>
