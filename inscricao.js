@@ -167,19 +167,23 @@ $("barBtn").addEventListener("click", () => {
 let lista = [];
 function montarForm() {
   lista = []; ingressos.forEach((t, i) => { for (let k = 0; k < qtd[i]; k++) lista.push(t); });
+  const tamanhos = Array.isArray(ev.tamanhosCamisa) ? ev.tamanhosCamisa.filter(Boolean) : [];
+  const ofereceCamisa = tamanhos.length > 0;
   $("participantes").innerHTML = lista.map((t, n) => `<div class="part"><h3>${n + 1}. ${esc(t.nome)}</h3>
-<label>Nome completo</label><input data-f="nome" autocomplete="${n ? "off" : "name"}" maxlength="80"/>
-<label>WhatsApp</label><input data-f="tel" inputmode="tel" autocomplete="${n ? "off" : "tel"}" maxlength="20" placeholder="(84) 90000-0000"/>
+<label>Nome completo</label><input data-f="nome" autocomplete="${n ? "off" : "name"}" maxlength="80" required/>
+<label>WhatsApp</label><input data-f="tel" inputmode="tel" autocomplete="${n ? "off" : "tel"}" maxlength="20" placeholder="(84) 90000-0000" required/>
 <label>E-mail <small>(opcional)</small></label><input data-f="email" type="email" maxlength="120" />
-<label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Ex.: tamanho da camisa, restrição alimentar"/></div>`).join("");
+${ofereceCamisa ? `<label>Tamanho da camisa <small>(obrigatório)</small></label><select data-f="tamanhoCamisa" required><option value="">Selecione seu tamanho</option>${tamanhos.map(tam => `<option value="${esc(tam)}">${esc(tam)}</option>`).join("")}</select><small class="campo-ajuda">Escolha o tamanho disponível para este evento.</small>` : ""}
+<label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Alguma informação adicional"/></div>`).join("");
 }
-function lerForm() { return [...document.querySelectorAll(".part")].map((p, n) => { const g = (f) => p.querySelector(`[data-f=${f}]`).value.trim(); return { nome: g("nome"), tel: g("tel"), email: g("email"), obs: g("obs"), ing: lista[n] }; }); }
+function lerForm() { return [...document.querySelectorAll(".part")].map((p, n) => { const g = (f) => p.querySelector(`[data-f=${f}]`)?.value.trim() || ""; return { nome: g("nome"), tel: g("tel"), email: g("email"), obs: g("obs"), tamanhoCamisa: g("tamanhoCamisa") || null, ing: lista[n] }; }); }
 function validar() {
   const e = $("formErro"); e.textContent = "";
   const ps = lerForm();
   for (let i = 0; i < ps.length; i++) {
     if (ps[i].nome.length < 2) return (e.textContent = `Participante ${i + 1}: digite o nome completo.`, false);
     const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `Participante ${i + 1}: WhatsApp inválido (com DDD).`, false);
+    if (Array.isArray(ev.tamanhosCamisa) && ev.tamanhosCamisa.length && !ps[i].tamanhoCamisa) return (e.textContent = `Participante ${i + 1}: selecione o tamanho da camisa.`, false);
   }
   return true;
 }
@@ -210,7 +214,7 @@ async function concluir() {
       const credencial = ev.controleEntrada ? await criarCredencialIngresso() : null;
       const codigoRecuperacao = credencial ? gerarCodigoRecuperacao() : null;
       if (credencial) linksIngressos.push({ nome: p.nome, telefone: p.tel, codigo: codigoRecuperacao, url: `${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
-      b.set(doc(db, "eventos", eventoId, "inscricoes", idInscricao), { nome: p.nome, telefone: p.tel, telefoneNormalizado: normalizarTelefone(p.tel), acompanhantes: 0, obs: p.obs || null, email: p.email || null, ingresso: p.ing.nome, valor: p.ing.preco, status: valorTotal > 0 ? "aguardando pagamento" : "confirmado", ...(credencial ? { ticketTokenHash: credencial.hash, ticketId: credencial.ticketId, recoveryCodeHash: await hashTexto(codigoRecuperacao.replace("-", "")) } : {}), pedido, criadoEm: serverTimestamp() });
+      b.set(doc(db, "eventos", eventoId, "inscricoes", idInscricao), { nome: p.nome, telefone: p.tel, telefoneNormalizado: normalizarTelefone(p.tel), acompanhantes: 0, obs: p.obs || null, email: p.email || null, tamanhoCamisa: p.tamanhoCamisa || null, ingresso: p.ing.nome, valor: p.ing.preco, status: valorTotal > 0 ? "aguardando pagamento" : "confirmado", ...(credencial ? { ticketTokenHash: credencial.hash, ticketId: credencial.ticketId, recoveryCodeHash: await hashTexto(codigoRecuperacao.replace("-", "")) } : {}), pedido, criadoEm: serverTimestamp() });
     }
     if (existe) b.update(refC, { n: increment(n) }); else b.set(refC, { n });
     await b.commit();
@@ -230,7 +234,7 @@ function sucesso(nome, n, valor, linksIngressos = []) {
   const areaIngresso = $("areaComprovante");
   if (ev.controleEntrada && areaIngresso) {
     areaIngresso.hidden = false;
-    areaIngresso.innerHTML = `<h3>Seu ingresso e código de recuperação</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Comprovante de inscrição</h4><p>${valor > 0 ? "Após a confirmação do pagamento, seu ingresso ficará disponível." : "Guarde o código de recuperação para acessar seu ingresso em outro dispositivo."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação: <strong>${esc(item.codigo)}</strong></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div></div>`;
+    areaIngresso.innerHTML = `<h3>Suporte e comprovante</h3><div class="comprovante-grid"><div class="comprovante-card"><h4>▤ Gerar comprovante</h4><p>${valor > 0 ? "Após a confirmação do pagamento, gere e baixe seu ingresso." : "Baixe seu comprovante de inscrição com QR Code."}</p>` + linksIngressos.map((item, i) => `<div class="ticket-link-item"><b>${esc(item.nome)}</b><p class="codigo-recuperacao">WhatsApp: ${esc(item.telefone)}<br/>Código de recuperação: <strong>${esc(item.codigo)}</strong></p>${valor > 0 ? `<span class="status-pendente">Disponível após a confirmação do pagamento</span>` : `<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">Gerar comprovante</a>`}<button class="btn sec" type="button" data-copy-ticket="${i}">Copiar link do ingresso</button></div>`).join("") + `</div>${ev.whatsapp ? `<div class="comprovante-card suporte-card"><h4>◉ Falar no WhatsApp</h4><p>Tire dúvidas sobre sua inscrição com a equipe do evento.</p><a class="btn" href="https://wa.me/55${encodeURIComponent(ev.whatsapp)}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre minha inscrição em " + ev.nome)}" target="_blank" rel="noopener">Iniciar conversa</a></div>` : ""}</div>`;
     areaIngresso.querySelectorAll("[data-copy-ticket]").forEach(btn => btn.addEventListener("click", async () => { const item = linksIngressos[Number(btn.dataset.copyTicket)]; try { await navigator.clipboard.writeText(item.url); btn.textContent = "Link copiado ✓"; } catch { prompt("Copie seu link individual:", item.url); } }));
   }
   const fim = new Date(inicio.getTime() + 2 * 3600 * 1000);
