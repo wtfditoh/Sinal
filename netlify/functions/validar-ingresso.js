@@ -9,7 +9,7 @@ exports.handler=async event=>{
   const{eventoId,chaveLeitor,codigo,action="confirmar",modo="entrada"}=JSON.parse(event.body||"{}");
   if(!eventoId||!chaveLeitor||!codigo)throw new HttpErro(400,"Leitura incompleta");
   if(!["consultar","confirmar"].includes(action))throw new HttpErro(400,"Operação inválida");
-  if(!["conferencia","entrada","camisa"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
+  if(!["entrada","camisa"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
   let ticket=null,ticketId="";
   try{ticket=typeof codigo==="string"?JSON.parse(codigo):codigo;}catch{ticket=null;}
   if(ticket){if(String(ticket.e)!==String(eventoId)||!ticket.q)throw new HttpErro(400,"Ingresso de outro evento ou código inválido");ticketId=String(ticket.q);}
@@ -29,14 +29,10 @@ exports.handler=async event=>{
    const base={nome:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",statusPagamento:status==="pago"?"Pago":"Confirmado",valor:Number(p.valor||0),tamanhoCamisa:p.tamanhoCamisa||p.camisaTamanho||null,inscricaoConferida:!!p.inscricaoConferidaEm,entradaUtilizada:!!p.entradaUtilizadaEm,camisaRetirada:!!p.camisaRetiradaEm};
    if(action==="consultar")return base;
    const agora=new Date();
-   if(modo==="conferencia"){
-    tx.update(inRef,{inscricaoConferidaEm:agora,inscricaoConferidaPor:"leitor-evento"});
-    return{nome:base.nome,detalhe:"Conferência da inscrição registrada."};
-   }
    if(modo==="entrada"){
     if(p.entradaUtilizadaEm)throw new HttpErro(409,`Entrada já liberada para ${p.nome||"participante"}`);
     tx.update(inRef,{entradaUtilizadaEm:agora,entradaValidadaPor:"leitor-evento"});
-    return{nome:base.nome,detalhe:"Entrada registrada. A inscrição e a retirada de camisa permanecem independentes."};
+    return{nome:base.nome,detalhe:"Entrada registrada. A retirada de camisa permanece independente."};
    }
    if(!base.tamanhoCamisa)throw new HttpErro(409,"Esta inscrição não possui tamanho de camisa registrado.");
    if(p.camisaRetiradaEm)throw new HttpErro(409,`Camisa já retirada por ${p.nome||"participante"}`);

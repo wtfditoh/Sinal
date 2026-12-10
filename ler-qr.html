@@ -27,13 +27,12 @@
     </section>
 
     <section class="mode-card" aria-label="Etapa que será registrada">
-      <div class="mode-title"><b>O que você vai fazer?</b><small>Escolha a operação antes de ler o ingresso.</small></div>
+      <div class="mode-title"><b>Qual operação deseja realizar?</b><small>Escolha antes de ler o ingresso.</small></div>
       <div class="mode-options" role="group" aria-label="Tipo de operação">
-        <button type="button" class="mode-option active" data-mode="conferencia" aria-pressed="true"><span>01</span><b>Conferir inscrição</b><small>Confirmação da inscrição</small></button>
-        <button type="button" class="mode-option" data-mode="entrada" aria-pressed="false"><span>02</span><b>Liberar entrada</b><small>Acesso ao evento</small></button>
-        <button type="button" class="mode-option" data-mode="camisa" aria-pressed="false"><span>03</span><b>Retirar camisa</b><small>Entrega em separado</small></button>
+        <button type="button" class="mode-option active" data-mode="entrada" aria-pressed="true"><span>01</span><b>Liberar entrada</b><small>Registrar acesso ao evento</small></button>
+        <button type="button" class="mode-option" data-mode="camisa" aria-pressed="false"><span>02</span><b>Retirar camisa</b><small>Registrar entrega da camisa</small></button>
       </div>
-      <p class="mode-note" id="modeNote">Esta conferência não libera a entrada nem registra retirada de camisa.</p>
+      <p class="mode-note" id="modeNote">A entrada será registrada somente após conferir os dados e confirmar.</p>
     </section>
 
     <section class="scanner-card" aria-label="Área de leitura do QR Code">
@@ -62,7 +61,7 @@
         <div class="detail-item" id="previousDetail" hidden><small>REGISTRO ANTERIOR</small><b id="detailPrevious">—</b></div>
       </div>
       <p id="detailsWarning" class="details-warning" hidden></p>
-      <div class="details-actions"><button id="cancelDetails" class="secondary" type="button">Voltar</button><button id="confirmAction" class="confirm" type="button">Confirmar conferência</button></div>
+      <div class="details-actions"><button id="cancelDetails" class="secondary" type="button">Voltar</button><button id="confirmAction" class="confirm" type="button">Confirmar entrada</button></div>
     </section>
 
     <section class="manual">
