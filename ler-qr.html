@@ -1,1 +1,78 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#5B3DF5"><title>Leitor de ingressos · SINAL</title><link rel="stylesheet" href="ler-qr.css"></head><body><main class="reader"><header><img src="icon-192.png" alt="SINAL"><div><b>SINAL</b><span>CONTROLE DE ENTRADA</span></div></header><h1 id="eventTitle">Leitor de QR Code</h1><p class="intro">Aponte a câmera para o QR Code do ingresso. Cada código só pode liberar uma entrada.</p><div id="reader"><video id="camera" playsinline muted></video></div><div id="result" class="result neutral">Aguardando leitura…</div><button id="start" type="button">Iniciar câmera</button><div class="manual"><label for="manualCode">Ou cole o conteúdo do QR Code</label><textarea id="manualCode" rows="3" placeholder="Cole aqui o texto lido pelo aplicativo da câmera"></textarea><button id="manualValidate" type="button">Validar código</button></div><p class="small">Permita o acesso à câmera. Use este link apenas se você for responsável pela entrada.</p></main><script type="module" src="ler-qr.js"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100d1c">
+  <title>Leitor de ingressos · SINAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ler-qr.css">
+</head>
+<body>
+  <main class="reader">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon-192.png" alt="">
+        <div><b>SINAL</b><span>CONTROLE DE ENTRADA</span></div>
+      </div>
+      <span class="live"><i></i> LEITOR</span>
+    </header>
+
+    <section class="heading">
+      <p class="eyebrow">ACESSO AO EVENTO</p>
+      <h1 id="eventTitle">Leitor de QR Code</h1>
+      <p class="intro">Centralize o QR Code do ingresso dentro da área abaixo para validar a entrada.</p>
+    </section>
+
+    <section class="mode-card" aria-label="Etapa que será registrada">
+      <div class="mode-title"><b>O que você vai fazer?</b><small>Escolha a operação antes de ler o ingresso.</small></div>
+      <div class="mode-options" role="group" aria-label="Tipo de operação">
+        <button type="button" class="mode-option active" data-mode="conferencia" aria-pressed="true"><span>01</span><b>Conferir inscrição</b><small>Confirmação da inscrição</small></button>
+        <button type="button" class="mode-option" data-mode="entrada" aria-pressed="false"><span>02</span><b>Liberar entrada</b><small>Acesso ao evento</small></button>
+        <button type="button" class="mode-option" data-mode="camisa" aria-pressed="false"><span>03</span><b>Retirar camisa</b><small>Entrega em separado</small></button>
+      </div>
+      <p class="mode-note" id="modeNote">Esta conferência não libera a entrada nem registra retirada de camisa.</p>
+    </section>
+
+    <section class="scanner-card" aria-label="Área de leitura do QR Code">
+      <div class="scanner-head"><span><i></i> CÂMERA</span><span class="scanner-hint">ENQUADRE O QR CODE</span></div>
+      <div class="scanner-stage">
+        <div id="reader">
+          <video id="camera" playsinline muted></video>
+          <div class="scan-frame" aria-hidden="true"><span></span><span></span><span></span><span></span><i></i></div>
+          <div class="camera-placeholder" aria-hidden="true"><div class="camera-icon">⌗</div><b>Sua câmera aparecerá aqui</b><small>Toque em iniciar câmera para começar</small></div>
+        </div>
+      </div>
+      <p class="scan-tip"><span>✦</span> Mantenha o ingresso bem iluminado e evite reflexos.</p>
+    </section>
+
+    <div id="result" class="result neutral" role="status" aria-live="polite"><span class="status-dot"></span><span>Aguardando leitura do ingresso…</span></div>
+    <button id="start" class="primary" type="button"><span class="button-icon">◉</span> Iniciar câmera</button>
+
+    <section id="ticketDetails" class="ticket-details" hidden aria-live="polite">
+      <div class="details-head"><span class="details-icon">✓</span><div><b id="detailsTitle">Inscrição localizada</b><small id="detailsSubtitle">Confira os dados antes de continuar.</small></div></div>
+      <div class="details-grid">
+        <div class="detail-item detail-main"><small>PARTICIPANTE</small><b id="detailName">—</b></div>
+        <div class="detail-item"><small>INSCRIÇÃO</small><b id="detailType">—</b></div>
+        <div class="detail-item"><small>PAGAMENTO</small><b id="detailPayment">—</b></div>
+        <div class="detail-item" id="shirtDetail" hidden><small>TAMANHO DA CAMISA</small><b id="detailShirt">—</b></div>
+        <div class="detail-item" id="valueDetail"><small>VALOR</small><b id="detailValue">—</b></div>
+        <div class="detail-item" id="previousDetail" hidden><small>REGISTRO ANTERIOR</small><b id="detailPrevious">—</b></div>
+      </div>
+      <p id="detailsWarning" class="details-warning" hidden></p>
+      <div class="details-actions"><button id="cancelDetails" class="secondary" type="button">Voltar</button><button id="confirmAction" class="confirm" type="button">Confirmar conferência</button></div>
+    </section>
+
+    <section class="manual">
+      <div class="manual-title"><span class="manual-icon">⌨</span><div><b>Leitura manual</b><small>Se a câmera não conseguir ler</small></div></div>
+      <label for="manualCode">Código do ingresso</label>
+      <div class="manual-row"><input id="manualCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="Digite o código impresso no ingresso"><button id="manualValidate" type="button" aria-label="Validar código">Validar <span>→</span></button></div>
+    </section>
+
+    <footer><span>Feito para facilitar o controle de entrada.</span><b>SINAL <i>•</i> EVENTOS</b></footer>
+  </main>
+  <script type="module" src="ler-qr.js"></script>
+</body>
+</html>

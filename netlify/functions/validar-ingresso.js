@@ -6,12 +6,14 @@ exports.handler=async event=>{
  if(event.httpMethod==="OPTIONS")return{statusCode:200,headers,body:""};
  if(event.httpMethod!=="POST")return{statusCode:405,headers,body:JSON.stringify({erro:"Método não permitido"})};
  try{
-  const{eventoId,chaveLeitor,codigo}=JSON.parse(event.body||"{}");
+  const{eventoId,chaveLeitor,codigo,action="confirmar",modo="entrada"}=JSON.parse(event.body||"{}");
   if(!eventoId||!chaveLeitor||!codigo)throw new HttpErro(400,"Leitura incompleta");
-  let ticket=null, ticketId="";
+  if(!["consultar","confirmar"].includes(action))throw new HttpErro(400,"Operação inválida");
+  if(!["conferencia","entrada","camisa"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
+  let ticket=null,ticketId="";
   try{ticket=typeof codigo==="string"?JSON.parse(codigo):codigo;}catch{ticket=null;}
   if(ticket){if(String(ticket.e)!==String(eventoId)||!ticket.q)throw new HttpErro(400,"Ingresso de outro evento ou código inválido");ticketId=String(ticket.q);}
-  else {ticketId=String(codigo).trim();if(!/^[a-f0-9]{24,80}$/i.test(ticketId))throw new HttpErro(400,"Código alternativo inválido");}
+  else{ticketId=String(codigo).trim();if(!/^[a-f0-9]{24,80}$/i.test(ticketId))throw new HttpErro(400,"Código alternativo inválido");}
   const{db}=init(),evRef=db.collection("eventos").doc(String(eventoId));
   const candidatos=await evRef.collection("inscricoes").where("ticketId","==",ticketId).limit(1).get();
   if(candidatos.empty)throw new HttpErro(404,"Ingresso não encontrado");
@@ -22,11 +24,25 @@ exports.handler=async event=>{
    const ev=es.data(),p=is.data();
    if(!ev.controleEntrada||!ev.chaveLeitorHash||ev.chaveLeitorHash!==sha256(chaveLeitor))throw new HttpErro(403,"Link do leitor inválido ou revogado");
    if(!p.ticketId||p.ticketId!==ticketId)throw new HttpErro(403,"Código de ingresso inválido");
-   if(!["confirmado","pago"].includes(String(p.status||"").toLowerCase()))throw new HttpErro(409,"Pagamento não confirmado");
-   if(p.entradaUtilizadaEm)throw new HttpErro(409,`Ingresso já utilizado por ${p.nome||"participante"}`);
-   tx.update(inRef,{entradaUtilizadaEm:new Date(),entradaValidadaPor:"leitor-evento"});
-   return{nome:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",evento:ev.nome||"Evento"};
+   const status=String(p.status||"").toLowerCase();
+   if(!["confirmado","pago"].includes(status))throw new HttpErro(409,"Pagamento ainda não confirmado");
+   const base={nome:p.nome||"Participante",ingresso:p.ingresso||"Inscrição",statusPagamento:status==="pago"?"Pago":"Confirmado",valor:Number(p.valor||0),tamanhoCamisa:p.tamanhoCamisa||p.camisaTamanho||null,inscricaoConferida:!!p.inscricaoConferidaEm,entradaUtilizada:!!p.entradaUtilizadaEm,camisaRetirada:!!p.camisaRetiradaEm};
+   if(action==="consultar")return base;
+   const agora=new Date();
+   if(modo==="conferencia"){
+    tx.update(inRef,{inscricaoConferidaEm:agora,inscricaoConferidaPor:"leitor-evento"});
+    return{nome:base.nome,detalhe:"Conferência da inscrição registrada."};
+   }
+   if(modo==="entrada"){
+    if(p.entradaUtilizadaEm)throw new HttpErro(409,`Entrada já liberada para ${p.nome||"participante"}`);
+    tx.update(inRef,{entradaUtilizadaEm:agora,entradaValidadaPor:"leitor-evento"});
+    return{nome:base.nome,detalhe:"Entrada registrada. A inscrição e a retirada de camisa permanecem independentes."};
+   }
+   if(!base.tamanhoCamisa)throw new HttpErro(409,"Esta inscrição não possui tamanho de camisa registrado.");
+   if(p.camisaRetiradaEm)throw new HttpErro(409,`Camisa já retirada por ${p.nome||"participante"}`);
+   tx.update(inRef,{camisaRetiradaEm:agora,camisaRetiradaPor:"leitor-evento"});
+   return{nome:base.nome,detalhe:`Retirada da camisa tamanho ${base.tamanhoCamisa} registrada.`};
   });
-  return{statusCode:200,headers,body:JSON.stringify({ok:true,...dados,mensagem:"Entrada liberada"})};
+  return{statusCode:200,headers,body:JSON.stringify({ok:true,...dados})};
  }catch(e){if(e instanceof HttpErro)return{statusCode:e.status,headers,body:JSON.stringify({erro:e.message,codigo:e.status})};return tratarErro(e);}
 };
