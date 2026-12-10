@@ -1,2 +1,30 @@
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0%,#292044,#100d20 55%,#090812);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f5ff;padding:24px 14px 40px}.ticket-page{max-width:480px;margin:0 auto}.back{display:inline-block;color:#bdadff;text-decoration:none;font-weight:700;font-size:14px;margin:4px 0 18px}.ticket{overflow:hidden;border-radius:26px;background:#19152b;box-shadow:0 22px 60px #0007;border:1px solid #393052}.ticket header{background:linear-gradient(135deg,#241c3b,#38275e);padding:24px 20px;text-align:center;color:#fff}.ticket header img{display:block;max-width:100%;width:auto;height:auto;max-height:170px;object-fit:contain;border-radius:12px;margin:0 auto 12px}.ticket header span{font-size:10px;font-weight:800;letter-spacing:2px;opacity:.85}.ticket header h1{font-size:23px;line-height:1.2;margin:12px 0 0}.ticket-content{padding:24px 20px 28px;text-align:center}.hint{color:#b8b2ca;font-size:13px;margin:0 0 14px}.qr-wrap{width:min(100%,290px);aspect-ratio:1;margin:auto;padding:10px;border:1px solid #393052;border-radius:20px;background:#fff}.qr-wrap img{width:100%;height:100%;object-fit:contain}.ticket-content h2{font-size:22px;margin:18px 0 4px}.ticket-content p:not(.hint){color:#b8b2ca;font-size:13px;margin:5px 0}.ticket-status{display:inline-block;margin-top:18px;padding:8px 14px;border-radius:99px;background:#0f493a;color:#9af0cd;font-size:11px;font-weight:900;letter-spacing:1px}.ticket-status.used{background:#572332;color:#ffc2ce}.download{display:block;width:100%;border:0;border-radius:15px;background:#7658ff;color:white;padding:16px;font-size:15px;font-weight:800;margin-top:16px;cursor:pointer;box-shadow:0 10px 24px #5b3df540}.foot,.loading,.error{font-size:13px;line-height:1.5;color:#b8b2ca;text-align:center;margin:16px 8px}.error{color:#ffc2ce;background:#2a1824;border:1px solid #663047;padding:16px;border-radius:14px}\n
-.code-label{margin:14px 0 4px;color:#b8b2ca;font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:800}.ticket-code{display:block;color:#fff;font:700 17px ui-monospace,monospace;letter-spacing:1.5px;overflow-wrap:anywhere;margin-bottom:12px}
+*{box-sizing:border-box}
+:root{--cover-accent:#7957ed;--cover-accent-soft:#30254b;--cover-ink:#fff}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#302743 0%,#15111f 48%,#0b0911 100%);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#f8f6ff;padding:22px 14px 42px}
+.ticket-page{width:min(100%,490px);margin:0 auto}
+.back{display:inline-flex;align-items:center;color:#d0c4ff;text-decoration:none;font-weight:700;font-size:14px;margin:3px 0 16px;transition:opacity .2s}.back:hover{opacity:.75}
+.ticket{overflow:hidden;border-radius:26px;background:#17151e;border:1px solid #ffffff1a;box-shadow:0 28px 75px #0008}
+.ticket-hero{position:relative;isolation:isolate;min-height:235px;aspect-ratio:1.18/1;max-height:390px;display:flex;align-items:flex-end;overflow:hidden;background:linear-gradient(135deg,var(--cover-accent-soft),#17131f)}
+.ticket-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#08070b05 35%,#08070b55 67%,#08070be8 100%);pointer-events:none}
+.ticket-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-1}
+.hero-shade{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,transparent 40%,#08070b99 100%);pointer-events:none}
+.hero-copy{position:relative;z-index:1;width:100%;padding:26px 24px 23px;text-align:left}
+.eyebrow{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid #ffffff55;border-radius:99px;background:#08070b55;backdrop-filter:blur(8px);font-size:9px;font-weight:900;letter-spacing:1.8px;color:#fff}
+.ticket-hero h1{font-size:clamp(24px,6vw,34px);line-height:1.08;letter-spacing:-.7px;margin:12px 0 0;max-width:100%;text-wrap:balance;text-shadow:0 2px 18px #0009}
+.ticket-content{padding:24px 20px 25px;text-align:center;background:linear-gradient(180deg,#1b1823,#15131b)}
+.hint{color:#d2ccdc;font-size:13px;font-weight:650;margin:0 0 15px}
+.qr-wrap{width:min(100%,270px);aspect-ratio:1;margin:0 auto 18px;padding:10px;border:1px solid #e8e4ef;border-radius:19px;background:#fff;box-shadow:0 10px 30px #0003}
+.qr-wrap img{display:block;width:100%;height:100%;object-fit:contain}
+.fallback-code{width:min(100%,330px);margin:0 auto 21px;padding:11px 13px 9px;border:1px solid #ffffff17;border-radius:13px;background:#ffffff08;text-align:left}
+.code-copy{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.code-text{min-width:0}.code-label{display:block;color:#a9a1b8;font-size:9px;text-transform:uppercase;letter-spacing:1.15px;font-weight:850;margin-bottom:3px}
+.ticket-code{display:block;color:#f7f3ff;font:750 14px/1.25 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1.5px;overflow-wrap:anywhere}
+.copy-code{flex:0 0 auto;border:1px solid color-mix(in srgb,var(--cover-accent) 55%,white 10%);border-radius:9px;background:color-mix(in srgb,var(--cover-accent) 22%,#17131f);color:#fff;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer}
+.copy-code:hover{filter:brightness(1.15)}.code-help{font-size:10px!important;color:#91899e!important;margin:7px 0 0!important}
+.participant{padding-top:18px;border-top:1px solid #ffffff12}
+.participant h2{font-size:21px;line-height:1.2;margin:0 0 6px;color:#fff}
+.participant p{color:#bdb6c9;font-size:12px;margin:5px 0}
+.ticket-status{display:inline-flex;align-items:center;margin-top:14px;padding:8px 13px;border-radius:99px;background:#123c32;color:#a4f0d1;font-size:10px;font-weight:900;letter-spacing:.8px}.ticket-status.used{background:#512633;color:#ffc2ce}
+.download{display:block;width:100%;border:0;border-radius:14px;background:var(--cover-accent);color:white;padding:15px;font-size:14px;font-weight:850;margin-top:15px;cursor:pointer;box-shadow:0 10px 24px color-mix(in srgb,var(--cover-accent) 30%,transparent)}
+.foot,.loading,.error{font-size:12px;line-height:1.55;color:#aaa2b7;text-align:center;margin:15px 8px}.error{color:#ffc2ce;background:#2a1824;border:1px solid #663047;padding:16px;border-radius:14px}
+@media(max-width:380px){body{padding:14px 10px 30px}.ticket{border-radius:21px}.ticket-hero{min-height:215px}.hero-copy{padding:20px 18px}.ticket-content{padding:20px 14px}.qr-wrap{width:min(100%,245px)}.fallback-code{padding:10px}.ticket-code{font-size:13px}}

@@ -1,6 +1,48 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#5B3DF5"><title>Meu ingresso · SINAL</title><link rel="stylesheet" href="ingresso.css"></head>
-<body><main class="ticket-page"><a class="back" href="eventos.html">← Voltar aos eventos</a><section class="ticket" id="ticket" hidden>
-  <header><img id="eventPoster" alt="Cartaz do evento" hidden><span>INGRESSO OFICIAL</span><h1 id="eventName">Evento</h1></header>
-  <div class="ticket-content"><p class="hint">Apresente este QR Code na entrada</p><div class="qr-wrap"><img id="qr" alt="QR Code do ingresso"></div><p class="code-label">Código alternativo para validação</p><strong class="ticket-code" id="ticketCode"></strong><h2 id="personName">Participante</h2><p id="ticketType"></p><p id="eventDate"></p><span class="ticket-status" id="ticketStatus">INGRESSO VÁLIDO</span></div>
-</section><div class="loading" id="loading">Preparando seu ingresso…</div><div class="error" id="error" hidden></div><button class="download" id="download" hidden>↓ Baixar ingresso como imagem</button><p class="foot" id="foot" hidden>Guarde a imagem e apresente o QR Code na entrada. Cada código é individual e só pode ser usado uma vez.</p><canvas id="ticketCanvas" width="1080" height="1350" hidden></canvas></main><script type="module" src="ingresso.js"></script></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171323">
+  <title>Meu ingresso · SINAL</title>
+  <link rel="stylesheet" href="ingresso.css">
+</head>
+<body>
+  <main class="ticket-page">
+    <a class="back" href="eventos.html">← Voltar aos eventos</a>
+    <section class="ticket" id="ticket" hidden>
+      <header class="ticket-hero" id="ticketHero">
+        <img id="eventPoster" alt="Cartaz do evento" hidden>
+        <div class="hero-shade"></div>
+        <div class="hero-copy">
+          <span class="eyebrow">INGRESSO OFICIAL</span>
+          <h1 id="eventName">Evento</h1>
+        </div>
+      </header>
+      <div class="ticket-content">
+        <p class="hint">Apresente este QR Code na entrada</p>
+        <div class="qr-wrap"><img id="qr" alt="QR Code do ingresso"></div>
+        <div class="fallback-code">
+          <div class="code-copy">
+            <div class="code-text"><span class="code-label">Código alternativo</span><strong class="ticket-code" id="ticketCode"></strong></div>
+            <button type="button" class="copy-code" id="copyCode" aria-label="Copiar código">Copiar</button>
+          </div>
+          <p class="code-help" id="copyFeedback">Use somente se não conseguir ler o QR Code.</p>
+        </div>
+        <div class="participant">
+          <h2 id="personName">Participante</h2>
+          <p id="ticketType"></p>
+          <p id="eventDate"></p>
+          <span class="ticket-status" id="ticketStatus">INGRESSO VÁLIDO</span>
+        </div>
+      </div>
+    </section>
+    <div class="loading" id="loading">Preparando seu ingresso…</div>
+    <div class="error" id="error" hidden></div>
+    <button class="download" id="download" hidden>↓ Baixar ingresso como imagem</button>
+    <p class="foot" id="foot" hidden>Guarde a imagem e apresente o QR Code na entrada. Cada código é individual e só pode ser usado uma vez.</p>
+    <canvas id="ticketCanvas" width="1080" height="1600" hidden></canvas>
+  </main>
+  <script type="module" src="ingresso.js"></script>
+</body>
+</html>
