@@ -3,3 +3,5 @@
 @media(max-width:560px){.ae-card{gap:10px}.ae-thumb{width:82px;min-width:82px;min-height:90px}.ae-actions button{padding:7px 9px}.ae-modal-card{padding:16px}.ae-pagamento{align-items:flex-start;flex-direction:column}.ae-modal-actions>*{flex:1}}
 .ae-payment-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.ae-payment-actions button{white-space:normal}
 @media(max-width:560px){.ae-payment-actions{width:100%;justify-content:stretch}.ae-payment-actions button{flex:1}}
+
+.size-picker{margin-top:12px;padding:14px;border:1px solid var(--border,#e7e3f0);border-radius:14px;background:rgba(128,100,220,.04)}.size-picker>label{display:block;font-weight:700;margin-bottom:10px}.size-options{display:flex;flex-wrap:wrap;gap:8px}.size-options label{display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid var(--border,#ddd);border-radius:10px;background:var(--card,#fff);font-weight:700;cursor:pointer}.size-options input{accent-color:#7855e8}.size-picker small{display:block;margin-top:9px;opacity:.7}

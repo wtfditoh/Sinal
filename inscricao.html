@@ -34,6 +34,13 @@
     <div class="relogio"><div><b id="cD">00</b><small>dias</small></div><div><b id="cH">00</b><small>horas</small></div><div><b id="cM">00</b><small>min</small></div><div><b id="cS">00</b><small>seg</small></div></div>
   </section>
 
+  <section class="bloco" id="recuperarComprovante" hidden>
+    <h2>Já fez sua inscrição?</h2>
+    <p class="sub">Informe o mesmo WhatsApp usado na inscrição para recuperar o link do seu ingresso neste aparelho.</p>
+    <div class="recuperar-linha"><input id="recuperarTelefone" type="tel" inputmode="tel" placeholder="DDD + número do WhatsApp"/><button class="btn" id="btnRecuperar" type="button">Buscar meu ingresso</button></div>
+    <div id="resultadoRecuperar" class="erro" role="status" hidden></div>
+  </section>
+
   <!-- PASSO 1: ingressos -->
   <section class="passo" id="ingressos">
     <h2>Selecione o que deseja adquirir</h2>

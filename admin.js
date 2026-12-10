@@ -598,6 +598,7 @@ const _linhas = (id) => _v(id).split("\n").map((l) => l.trim()).filter(Boolean);
 function limparFormEvento() {
   ["eventoNome","eventoData","eventoHorario","eventoLocal","eventoDescricao","eventoBanner","eventoGaleria","eventoCamisa","eventoAvisos","eventoVagas","eventoEndereco","eventoIngressos","eventoProgramacao","eventoFaq","eventoZap","eventoPix"].forEach((i) => { const e = document.getElementById(i); if (e) e.value = ""; });
   const controle = document.getElementById("eventoControleEntrada"); if (controle) controle.checked = false;
+  document.querySelectorAll("#eventoTamanhos input").forEach(x=>x.checked=false);
   ["eventoBannerArquivo","eventoGaleriaArquivos","eventoCamisaArquivo"].forEach(i => { const e=document.getElementById(i); if(e)e.value=""; });
 }
 const btnPublicarEvento = document.getElementById("btnPublicarEvento");
@@ -641,6 +642,7 @@ if (btnPublicarEvento) {
         banner: banner || null,
         galeria: _linhas("eventoGaleria").slice(0, 12),
         camisa: _v("eventoCamisa") || null,
+        tamanhosCamisa: [...document.querySelectorAll("#eventoTamanhos input:checked")].map(x=>x.value),
         avisos: _linhas("eventoAvisos").slice(0, 20),
         controleEntrada: document.getElementById("eventoControleEntrada")?.checked === true,
         corCapa: lerCorCapa(document.getElementById("eventoBanner")),

@@ -59,7 +59,7 @@ async function carregarInscritos(evento) {
     area.innerHTML = snap.docs.map(d => {
       const p = d.data(); const status = p.status || "aguardando pagamento";
       const pago = status === "confirmado" || status === "pago";
-      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.email ? `<small>${esc(p.email)}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></div></article>`;
+      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.email ? `<small>${esc(p.email)}</small>` : ""}${p.tamanhoCamisa ? `<small>Camisa: tamanho ${esc(p.tamanhoCamisa)}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></div></article>`;
     }).join("");
   } catch (e) {
     console.error("Erro ao carregar pagamentos:", e);
@@ -79,6 +79,7 @@ function abrirEdicao(e) {
   $("editEventoBanner").value = e.banner || "";
   $("editEventoGaleria").value = (e.galeria || []).join("\n");
   $("editEventoCamisa").value = e.camisa || "";
+  document.querySelectorAll("#editEventoTamanhos input").forEach(x=>x.checked=(e.tamanhosCamisa||[]).includes(x.value));
   $("editEventoAvisos").value = (e.avisos || []).join("\n");
   $("editEventoControleEntrada").checked = e.controleEntrada === true;
   $("editEventoEndereco").value = e.endereco || "";
@@ -149,6 +150,7 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
       banner: $("editEventoBanner").value.trim() || null,
       galeria: $("editEventoGaleria").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,12),
       camisa: $("editEventoCamisa").value.trim() || null,
+      tamanhosCamisa: [...document.querySelectorAll("#editEventoTamanhos input:checked")].map(x=>x.value),
       avisos: $("editEventoAvisos").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,20),
       controleEntrada: $("editEventoControleEntrada").checked,
       chaveLeitorHash: $("editEventoControleEntrada").checked ? (eventoEditando.chaveLeitorHash || null) : null,

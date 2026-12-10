@@ -8,6 +8,9 @@ const MAX = 10; // limite por pedido (regra do Firestore)
 const brl = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
 let ev = null, ocupadas = 0, ingressos = [], qtd = [], inicio = null, aberto = false, timer = null;
+const chaveLinks = () => `sinal:ingressos:${eventoId}`;
+const normalizarTelefone = v => String(v || "").replace(/\D/g, "");
+function mostrarRecuperacao() { const box=$("recuperarComprovante"); if (!box || !ev?.controleEntrada) return; box.hidden=false; $("btnRecuperar").addEventListener("click",()=>{ const tel=normalizarTelefone($("recuperarTelefone").value); const resultado=$("resultadoRecuperar"); resultado.hidden=false; const salvos=JSON.parse(localStorage.getItem(chaveLinks())||"[]"); const encontrados=salvos.filter(x=>normalizarTelefone(x.telefone)===tel); resultado.innerHTML=encontrados.length?encontrados.map(x=>`<p><b>${esc(x.nome)}</b></p><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir comprovante</a><button class="btn sec" type="button" data-rec-copy="${esc(x.url)}">Copiar link</button>`).join(""):`Não encontramos um ingresso salvo neste navegador para esse WhatsApp. Se você limpou os dados do navegador ou usou outro aparelho, peça à organização um novo acesso.`; resultado.querySelectorAll("[data-rec-copy]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.recCopy);b.textContent="Link copiado ✓"}catch{prompt("Copie seu link:",b.dataset.recCopy)}})); }); }
 
 // A página inteira usa a identidade cromática salva no evento. Se não houver
 // cor salva, usa a cor do cartaz; se a imagem não puder ser lida, usa o nome.
@@ -61,6 +64,7 @@ async function carregar() {
     try { const c = await getDoc(doc(db, "eventos", eventoId, "contagem", "total")); ocupadas = c.exists() ? c.data().n : 0; } catch { ocupadas = 0; }
   } catch { return erroTela("Sem conexão", "Não deu pra carregar agora. Tente de novo em instantes."); }
   desenhar();
+  mostrarRecuperacao();
 }
 
 function desenhar() {
@@ -151,17 +155,19 @@ let lista = [];
 function montarForm() {
   lista = []; ingressos.forEach((t, i) => { for (let k = 0; k < qtd[i]; k++) lista.push(t); });
   $("participantes").innerHTML = lista.map((t, n) => `<div class="part"><h3>${n + 1}. ${esc(t.nome)}</h3>
+${ev.tamanhosCamisa?.length ? `<label>Tamanho da camisa</label><select data-f="tamanho"><option value="">Selecione o tamanho</option>${ev.tamanhosCamisa.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>` : ""}
 <label>Nome completo</label><input data-f="nome" autocomplete="${n ? "off" : "name"}" maxlength="80"/>
 <label>WhatsApp</label><input data-f="tel" inputmode="tel" autocomplete="${n ? "off" : "tel"}" maxlength="20" placeholder="(84) 90000-0000"/>
 <label>E-mail <small>(opcional)</small></label><input data-f="email" type="email" maxlength="120" />
-<label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Ex.: tamanho da camisa, restrição alimentar"/></div>`).join("");
+<label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Informação adicional"/></div>`).join("");
 }
-function lerForm() { return [...document.querySelectorAll(".part")].map((p, n) => { const g = (f) => p.querySelector(`[data-f=${f}]`).value.trim(); return { nome: g("nome"), tel: g("tel"), email: g("email"), obs: g("obs"), ing: lista[n] }; }); }
+function lerForm() { return [...document.querySelectorAll(".part")].map((p, n) => { const g = (f) => p.querySelector(`[data-f=${f}]`).value.trim(); return { nome: g("nome"), tel: g("tel"), email: g("email"), obs: g("obs"), tamanho: p.querySelector("[data-f=tamanho]")?.value || "", ing: lista[n] }; }); }
 function validar() {
   const e = $("formErro"); e.textContent = "";
   const ps = lerForm();
   for (let i = 0; i < ps.length; i++) {
     if (ps[i].nome.length < 2) return (e.textContent = `Participante ${i + 1}: digite o nome completo.`, false);
+    if (ev.tamanhosCamisa?.length && !ps[i].tamanho) return (e.textContent = `Participante ${i + 1}: selecione o tamanho da camisa.`, false);
     const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `Participante ${i + 1}: WhatsApp inválido (com DDD).`, false);
   }
   return true;
@@ -191,11 +197,12 @@ async function concluir() {
       const dig = p.tel.replace(/\D/g, "");
       const idInscricao = i === 0 ? dig : `${dig}-${pedido}-${i}`;
       const credencial = ev.controleEntrada ? await criarCredencialIngresso() : null;
-      if (credencial) linksIngressos.push({ nome: p.nome, url: `${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
-      b.set(doc(db, "eventos", eventoId, "inscricoes", idInscricao), { nome: p.nome, telefone: p.tel, acompanhantes: 0, obs: p.obs || null, email: p.email || null, ingresso: p.ing.nome, valor: p.ing.preco, status: valorTotal > 0 ? "aguardando pagamento" : "confirmado", ...(credencial ? { ticketTokenHash: credencial.hash, ticketId: credencial.ticketId } : {}), pedido, criadoEm: serverTimestamp() });
+      if (credencial) linksIngressos.push({ nome: p.nome, telefone: dig, url: `${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
+      b.set(doc(db, "eventos", eventoId, "inscricoes", idInscricao), { nome: p.nome, telefone: p.tel, tamanhoCamisa: p.tamanho || null, acompanhantes: 0, obs: p.obs || null, email: p.email || null, ingresso: p.ing.nome, valor: p.ing.preco, status: valorTotal > 0 ? "aguardando pagamento" : "confirmado", ...(credencial ? { ticketTokenHash: credencial.hash, ticketId: credencial.ticketId } : {}), pedido, criadoEm: serverTimestamp() });
     }
     if (existe) b.update(refC, { n: increment(n) }); else b.set(refC, { n });
     await b.commit();
+    if (linksIngressos.length) { const antigos=JSON.parse(localStorage.getItem(chaveLinks())||"[]"); localStorage.setItem(chaveLinks(),JSON.stringify([...antigos.filter(x=>!linksIngressos.some(y=>y.telefone===x.telefone)),...linksIngressos].slice(-30))); }
     sucesso(ps[0].nome, n, valorTotal, linksIngressos);
   } catch (e) {
     btn.disabled = false;
