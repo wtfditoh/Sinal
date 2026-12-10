@@ -23,7 +23,7 @@ O QR Code contém apenas um identificador aleatório, sem telefone ou e-mail. Ca
 3. Envie o link copiado somente aos responsáveis pela entrada.
 4. Eles abrem o link no celular, permitem o uso da câmera e leem os ingressos.
 
-O link é uma credencial privada. Se precisar revogá-lo, gere outro pelo mesmo botão: o link anterior deixa de funcionar. Cada QR Code só libera uma entrada; uma segunda leitura informa que já foi utilizado.
+O link é uma credencial privada e permanece igual para toda a equipe. Clicar em **Copiar link do leitor** apenas recupera e copia o link atual; ler ingressos não expira nem revoga o acesso. Somente o administrador pode usar **Revogar / gerar novo** para invalidar o link anterior e criar outro. Cada QR Code só libera uma entrada; uma segunda leitura informa que já foi utilizado.
 
 ## 4. Compartilhamento no WhatsApp
 Os botões **Copiar link** e **WhatsApp** usam `/evento/ID`, uma rota de prévia com Open Graph. Ela apresenta a capa, o nome e a descrição e depois encaminha a pessoa para a inscrição.

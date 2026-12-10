@@ -44,7 +44,7 @@ function render() {
       ${e.banner ? `<img class="ae-thumb" src="${esc(e.banner)}" alt="Banner de ${esc(e.nome)}" loading="lazy" onerror="this.hidden=true">` : '<div class="ae-thumb ae-thumb-vazio">🎉</div>'}
       <div class="ae-info"><div class="ae-data">${esc(dataBR(e.data))}${e.horario ? ` · ${esc(e.horario)}` : ""}</div>
       <h3>${esc(e.nome || "Evento sem nome")}</h3><p>${esc(e.local || "Local não informado")} · ${inscritos} inscrição(ões)</p>
-      <div class="ae-actions"><button type="button" data-editar="${e.id}">Editar</button><button type="button" data-pagamentos="${e.id}">Pagamentos</button>${e.controleEntrada ? `<button type="button" data-leitor="${e.id}">Link do leitor QR</button>` : ""}<button type="button" class="ae-danger" data-excluir="${e.id}">Excluir</button></div></div>
+      <div class="ae-actions"><button type="button" data-editar="${e.id}">Editar</button><button type="button" data-pagamentos="${e.id}">Pagamentos</button>${e.controleEntrada ? `<button type="button" data-leitor="${e.id}">Copiar link do leitor</button><button type="button" class="ae-danger" data-revogar-leitor="${e.id}">Revogar / gerar novo</button>` : ""}<button type="button" class="ae-danger" data-excluir="${e.id}">Excluir</button></div></div>
     </article>`;
   }).join("");
 }
@@ -90,17 +90,22 @@ function abrirEdicao(e) {
   modal.hidden = false;
 }
 
-async function gerarLinkLeitor(evento) {
+async function solicitarLinkLeitor(evento, acao = "obter") {
   try {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    const chave = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chave));
-    const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
-    await updateDoc(doc(db, "eventos", evento.id), { controleEntrada: true, chaveLeitorHash: hash, chaveLeitorAtualizadaEm: serverTimestamp() });
-    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${chave}&n=${encodeURIComponent(evento.nome || "Evento")}`;
-    try { await navigator.clipboard.writeText(url); toast("Link do leitor copiado", "Envie este link somente aos responsáveis pela entrada. Guarde-o: por segurança, ele não fica visível no painel."); }
-    catch { prompt("Copie e envie somente aos responsáveis pela entrada:", url); }
-  } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível gerar o link do leitor."); }
+    const user = auth.currentUser;
+    if (!user) throw new Error("Faça login novamente para gerenciar o leitor.");
+    const token = await user.getIdToken();
+    const resposta = await fetch("/.netlify/functions/gerenciar-leitor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ eventoId: evento.id, acao })
+    });
+    const dados = await resposta.json().catch(() => ({}));
+    if (!resposta.ok || !dados.ok || !dados.chave) throw new Error(dados.erro || "Não foi possível obter o link do leitor.");
+    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${encodeURIComponent(dados.chave)}&n=${encodeURIComponent(evento.nome || "Evento")}`;
+    try { await navigator.clipboard.writeText(url); toast(acao === "novo" ? "Novo link gerado e copiado" : "Link do leitor copiado", "Este é o link padrão da equipe. Ele continuará funcionando até você revogá-lo."); }
+    catch { prompt("Copie e envie somente aos responsáveis pela leitura:", url); }
+  } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível gerenciar o link do leitor."); }
 }
 
 onAuthStateChanged(auth, user => {
@@ -118,11 +123,14 @@ onAuthStateChanged(auth, user => {
 
 lista?.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
-  const ev = eventos.find(x => x.id === (b.dataset.editar || b.dataset.pagamentos || b.dataset.excluir || b.dataset.leitor));
+  const ev = eventos.find(x => x.id === (b.dataset.editar || b.dataset.pagamentos || b.dataset.excluir || b.dataset.leitor || b.dataset.revogarLeitor));
   if (!ev) return;
   if (b.dataset.editar) abrirEdicao(ev);
   if (b.dataset.pagamentos) carregarInscritos(ev);
-  if (b.dataset.leitor) gerarLinkLeitor(ev);
+  if (b.dataset.leitor) solicitarLinkLeitor(ev, "obter");
+  if (b.dataset.revogarLeitor) {
+    if (confirm(`Revogar o link atual de ${ev.nome} e gerar outro? Todos que estiverem usando o link antigo perderão o acesso.`)) solicitarLinkLeitor(ev, "novo");
+  }
   if (b.dataset.excluir) {
     if (!confirm(`Excluir o evento “${ev.nome}”? As inscrições vinculadas também serão removidas. Essa ação não pode ser desfeita.`)) return;
     try {
