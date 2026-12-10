@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SINAL — Checklist do culto</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="theme-color" content="#5B3DF5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="ui.css" />
+  <link rel="stylesheet" href="checklist.css" />
+</head>
+<body class="page-checklist">
+  <a class="skip-link" href="#conteudoPrincipal">Pular para o conteúdo</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <button class="avatar-btn" id="topbarAvatar" aria-label="Abrir meu perfil"></button>
+        <div class="brand-name">SINAL</div>
+      </div>
+      <button class="icon-btn" id="logoutBtn" type="button" aria-label="Sair" title="Sair">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </header>
+
+    <main id="conteudoPrincipal">
+      <a class="ck-back" href="dashboard.html"><span aria-hidden="true">←</span> Voltar para cultos</a>
+      <section class="page-heading ck-heading">
+        <div>
+          <span class="ck-eyebrow"><span></span> ORGANIZAÇÃO DA EQUIPE</span>
+          <h1>Checklist do culto</h1>
+          <p>Um passo de cada vez. Marque o que já foi preparado.</p>
+        </div>
+      </section>
+
+      <section class="ck-event-card" aria-label="Culto selecionado">
+        <div class="ck-event-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg>
+        </div>
+        <div class="ck-event-info">
+          <span class="ck-event-date" id="ckData">Carregando data…</span>
+          <h2 id="ckNome">Checklist</h2>
+          <span class="ck-event-caption">Preparativos deste culto</span>
+        </div>
+        <span class="ck-event-status" id="ckStatus">Em andamento</span>
+      </section>
+
+      <section class="ck-progress-card" aria-label="Progresso do checklist">
+        <div class="ck-progress-top">
+          <div>
+            <span class="ck-section-label">PROGRESSO</span>
+            <p id="ckProgresso" aria-live="polite">Carregando itens…</p>
+          </div>
+          <strong id="ckPercentual">—%</strong>
+        </div>
+        <div class="ck-progress-track" role="progressbar" aria-label="Itens concluídos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ckProgressbar">
+          <span id="ckBarra"></span>
+        </div>
+        <p class="ck-progress-hint" id="ckDica">Marque cada etapa conforme ela for concluída.</p>
+      </section>
+
+      <div class="ck-list-heading">
+        <div><h2>Preparativos</h2><p>Toque em um item para atualizar o status.</p></div>
+        <span class="ck-list-count" id="ckContagem">— itens</span>
+      </div>
+      <div class="ck-list" id="ckLista" aria-live="polite">
+        <div class="ck-loading"><span class="ck-spinner"></span> Carregando checklist…</div>
+      </div>
+      <p class="ck-footnote">As alterações são salvas automaticamente para toda a equipe.</p>
+    </main>
+  </div>
+
+  <script type="module" src="checklist.js"></script>
+  <script type="module" src="nav.js"></script>
+  <script defer src="ui-enhancements.js"></script>
+</body>
+</html>
