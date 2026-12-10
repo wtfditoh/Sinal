@@ -57,9 +57,12 @@ async function carregarInscritos(evento) {
     const snap = await getDocs(collection(db, "eventos", evento.id, "inscricoes"));
     if (!snap.size) { area.innerHTML = '<p class="ae-empty">Ainda não há inscrições.</p>'; return; }
     area.innerHTML = snap.docs.map(d => {
-      const p = d.data(); const status = p.status || "aguardando pagamento";
+      const p = d.data(); const status = String(p.status || "aguardando pagamento").toLowerCase();
       const pago = status === "confirmado" || status === "pago";
-      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.email ? `<small>${esc(p.email)}</small>` : ""}${p.tamanhoCamisa ? `<small>Camisa: tamanho ${esc(p.tamanhoCamisa)}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></div></article>`;
+      const temIngresso = !!(p.ticketId && p.ticketTokenHash);
+      const entradaUsada = !!p.entradaUtilizadaEm;
+      const camisaRetirada = !!p.camisaRetiradaEm;
+      return `<article class="ae-pagamento"><div class="ae-participante-info"><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.telefone ? `<small>WhatsApp: ${esc(p.telefone)}</small>` : ""}${p.email ? `<small>${esc(p.email)}</small>` : ""}${p.tamanhoCamisa ? `<small>Camisa: tamanho ${esc(p.tamanhoCamisa)}${camisaRetirada ? " · retirada" : " · pendente"}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span>${entradaUsada ? '<small class="ae-participante-alerta">Entrada já utilizada</small>' : ""}</div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer pagamento" : "Confirmar pagamento"}</button>${temIngresso ? `<button type="button" data-novo-codigo="${d.id}" data-evento="${evento.id}">Gerar novo código</button>` : ""}<button type="button" class="ae-participante-excluir" data-excluir-inscricao="${d.id}" data-evento="${evento.id}" data-nome="${esc(p.nome || "Sem nome")}" data-status="${esc(status)}" data-entrada="${entradaUsada ? "sim" : "nao"}" data-camisa="${camisaRetirada ? "sim" : "nao"}">Excluir participante</button></div></article>`;
     }).join("");
   } catch (e) {
     console.error("Erro ao carregar pagamentos:", e);
@@ -186,15 +189,62 @@ $("fecharEditarEventoTopo")?.addEventListener("click", () => { modal.hidden = tr
 modal?.addEventListener("click", e => { if (e.target === modal) modal.hidden = true; });
 $("fecharPagamentosEvento")?.addEventListener("click", () => { $("pagamentosEventoModal").hidden = true; });
 $("pagamentosEventoModal")?.addEventListener("click", e => { if (e.target.id === "pagamentosEventoModal") e.currentTarget.hidden = true; });
+async function chamarGerenciamentoInscricao(eventoId, inscricaoId, acao) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Faça login novamente para continuar.");
+  const token = await user.getIdToken();
+  const resposta = await fetch("/.netlify/functions/gerenciar-inscricao", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ eventoId, inscricaoId, acao })
+  });
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok || !dados.ok) throw new Error(dados.erro || "Não foi possível concluir a ação.");
+  return dados;
+}
+
 $("pagamentosEventoLista")?.addEventListener("click", async e => {
-  const b = e.target.closest("[data-status-inscricao]"); if (!b) return;
-  b.disabled = true;
+  const statusBtn = e.target.closest("[data-status-inscricao]");
+  const codigoBtn = e.target.closest("[data-novo-codigo]");
+  const excluirBtn = e.target.closest("[data-excluir-inscricao]");
+  const b = statusBtn || codigoBtn || excluirBtn;
+  if (!b) return;
   const ev = eventos.find(x => x.id === b.dataset.evento);
+  b.disabled = true;
   try {
+    if (statusBtn) {
       await updateDoc(doc(db,"eventos",b.dataset.evento,"inscricoes",b.dataset.statusInscricao), { status:b.dataset.novoStatus, pagamentoAtualizadoEm:serverTimestamp(), pagamentoAtualizadoPor:auth.currentUser?.uid || null });
       toast("Pagamento atualizado", b.dataset.novoStatus === "confirmado" ? (ev?.controleEntrada ? "Inscrição confirmada. O participante já pode gerar o ingresso pelo link individual da inscrição." : "Inscrição confirmada.") : "Pagamento voltou para pendente.");
-    if (ev) await carregarInscritos(ev);
-  } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível concluir a ação."); b.disabled = false; }
+      if (ev) await carregarInscritos(ev);
+      return;
+    }
+
+    if (codigoBtn) {
+      const dados = await chamarGerenciamentoInscricao(b.dataset.evento, b.dataset.novoCodigo, "novo-codigo");
+      const mensagem = `Olá, ${dados.nome}! Aqui está seu novo código de recuperação do ingresso de ${ev?.nome || "evento"}: ${dados.codigo}. O código anterior foi invalidado. Guarde este novo código para recuperar seu ingresso, se precisar.`;
+      let copiado = false;
+      try { await navigator.clipboard.writeText(mensagem); copiado = true; } catch {}
+      if (copiado) toast("Novo código gerado", "Mensagem copiada! É só colar no WhatsApp do participante. O código anterior já foi invalidado.");
+      else prompt(`Copie e envie esta mensagem ao participante. O código anterior foi invalidado:`, mensagem);
+      return;
+    }
+
+    if (excluirBtn) {
+      const alertas = [b.dataset.status === "confirmado" || b.dataset.status === "pago" ? "Pagamento está confirmado" : "Pagamento ainda não confirmado", b.dataset.entrada === "sim" ? "entrada já utilizada" : "entrada não utilizada", b.dataset.camisa === "sim" ? "camisa já retirada" : "camisa não retirada"].join("; ");
+      if (!confirm(`Excluir a inscrição de ${b.dataset.nome}?
+
+Situação: ${alertas}.
+
+O ingresso e o QR Code individual deixarão de funcionar. Essa exclusão é permanente.`)) return;
+      await chamarGerenciamentoInscricao(b.dataset.evento, b.dataset.excluirInscricao, "excluir");
+      if (ev) { ev.inscritos = Math.max(0, Number(ev.inscritos || 0) - 1); render(); await carregarInscritos(ev); }
+      toast("Participante excluído", "A inscrição foi removida e o ingresso individual foi invalidado.");
+    }
+  } catch (err) {
+    console.error(err);
+    toast("Erro", err.message || "Não foi possível concluir a ação.");
+    b.disabled = false;
+  }
 });
 
 $("editEventoBannerArquivo")?.addEventListener("change", async e => {

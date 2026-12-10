@@ -22,3 +22,9 @@
 .ae-form-section .field small{display:block;margin-top:6px;color:var(--dim);font-size:11px;line-height:1.45}
 .ae-form-section[open]>summary{border-bottom:1px solid var(--border);margin-bottom:14px}
 @media(max-width:560px){.ae-form-section>summary{padding:13px}.ae-form-section>.field,.ae-form-section>.row-2{margin-left:12px;margin-right:12px}}
+
+/* Ações individuais dos participantes no painel de eventos. */
+.ae-participante-info{flex:1;min-width:0}
+.ae-participante-alerta{color:#d99a2b!important;font-weight:700}
+.ae-payment-actions .ae-participante-excluir{border-color:rgba(220,80,100,.35);color:#e36b7d}
+.ae-payment-actions button:disabled{opacity:.55;cursor:wait}
