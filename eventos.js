@@ -16,7 +16,7 @@ function escapeHtml(texto) {
   if (!texto) return "";
   const div = document.createElement("div");
   div.textContent = texto;
-  return div.innerHTML;
+  return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 iniciarMenuMais();
@@ -89,11 +89,12 @@ function carregarEventos() {
                 <a class="btn btn-primary ev-participar" href="inscricao.html?e=${id}">Quero participar</a>
                 <div class="ev-insc-acoes">
                   <button class="btn" data-copiar="${id}" type="button">Copiar link</button>
+                  <button class="btn" data-compartilhar="${id}" data-nome="${escapeHtml(e.nome)}" type="button">WhatsApp</button>
                   <button class="btn" data-lista="${id}" data-nome="${escapeHtml(e.nome)}" type="button" style="display:none;">Ver inscritos</button>
                   ${e.banner ? `<button class="btn" data-baixar="${escapeHtml(e.banner)}" data-nome="${escapeHtml(e.nome)}" type="button">Baixar banner</button>` : ""}
                 </div>
                 <div class="ev-lista" id="lista-${id}" style="display:none;"></div>
-              </div>` : (e.banner ? `<div class="ev-insc-acoes"><button class="btn" data-baixar="${escapeHtml(e.banner)}" data-nome="${escapeHtml(e.nome)}" type="button">Baixar banner</button></div>` : "")}
+              </div>` : `<div class="ev-insc-acoes"><button class="btn" data-copiar="${id}" type="button">Copiar link</button><button class="btn" data-compartilhar="${id}" data-nome="${escapeHtml(e.nome)}" type="button">WhatsApp</button>${e.banner ? `<button class="btn" data-baixar="${escapeHtml(e.banner)}" data-nome="${escapeHtml(e.nome)}" type="button">Baixar banner</button>` : ""}</div>`}
           </div>
         </article>`;
     }).join("");
@@ -125,10 +126,17 @@ function ativarInscricoes(container) {
   });
   container.querySelectorAll("[data-copiar]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const url = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}inscricao.html?e=${btn.dataset.copiar}`;
+      const url = `${location.origin}/evento/${encodeURIComponent(btn.dataset.copiar)}`;
       try { await navigator.clipboard.writeText(url); btn.textContent = "Link copiado ✓"; }
       catch { window.prompt("Copie o link:", url); }
       setTimeout(() => { btn.textContent = "Copiar link"; }, 2000);
+    });
+  });
+  container.querySelectorAll("[data-compartilhar]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const url = `${location.origin}/evento/${encodeURIComponent(btn.dataset.compartilhar)}`;
+      const texto = `🎉 ${btn.dataset.nome}\nConfira as informações e faça sua inscrição:\n${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     });
   });
   container.querySelectorAll("[data-lista]").forEach((btn) => {

@@ -8,7 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
-const esc = (v) => { const d = document.createElement("div"); d.textContent = v ?? ""; return d.innerHTML; };
+const esc = (v) => { const d = document.createElement("div"); d.textContent = v ?? ""; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
 const lista = $("adminEventosLista");
 const modal = $("editarEventoModal");
 let eventos = [];
@@ -44,7 +44,7 @@ function render() {
       ${e.banner ? `<img class="ae-thumb" src="${esc(e.banner)}" alt="Banner de ${esc(e.nome)}" loading="lazy" onerror="this.hidden=true">` : '<div class="ae-thumb ae-thumb-vazio">🎉</div>'}
       <div class="ae-info"><div class="ae-data">${esc(dataBR(e.data))}${e.horario ? ` · ${esc(e.horario)}` : ""}</div>
       <h3>${esc(e.nome || "Evento sem nome")}</h3><p>${esc(e.local || "Local não informado")} · ${inscritos} inscrição(ões)</p>
-      <div class="ae-actions"><button type="button" data-editar="${e.id}">Editar</button><button type="button" data-pagamentos="${e.id}">Pagamentos</button><button type="button" class="ae-danger" data-excluir="${e.id}">Excluir</button></div></div>
+      <div class="ae-actions"><button type="button" data-editar="${e.id}">Editar</button><button type="button" data-pagamentos="${e.id}">Pagamentos</button>${e.controleEntrada ? `<button type="button" data-leitor="${e.id}">Link do leitor QR</button>` : ""}<button type="button" class="ae-danger" data-excluir="${e.id}">Excluir</button></div></div>
     </article>`;
   }).join("");
 }
@@ -59,7 +59,7 @@ async function carregarInscritos(evento) {
     area.innerHTML = snap.docs.map(d => {
       const p = d.data(); const status = p.status || "aguardando pagamento";
       const pago = status === "confirmado" || status === "pago";
-      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small><span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></article>`;
+      return `<article class="ae-pagamento"><div><b>${esc(p.nome || "Sem nome")}</b><small>${esc(p.ingresso || "Inscrição")} · ${Number(p.valor || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</small>${p.email ? `<small>${esc(p.email)}</small>` : ""}<span class="ae-status ${pago ? "ok" : "pendente"}">${pago ? "Pagamento confirmado" : "Aguardando pagamento"}</span></div><div class="ae-payment-actions"><button type="button" data-status-inscricao="${d.id}" data-novo-status="${pago ? "aguardando pagamento" : "confirmado"}" data-evento="${evento.id}">${pago ? "Desfazer" : "Confirmar pagamento"}</button></div></article>`;
     }).join("");
   } catch (e) {
     console.error("Erro ao carregar pagamentos:", e);
@@ -77,12 +77,29 @@ function abrirEdicao(e) {
   $("editEventoProgramacao").value = (e.programacao || []).map(p => `${p.dia || ""} | ${p.hora || ""} | ${p.titulo || ""}`).join("\n");
   $("editEventoFaq").value = (e.faq || []).map(f => `${f.p || ""} ? ${f.r || ""}`).join("\n");
   $("editEventoBanner").value = e.banner || "";
+  $("editEventoGaleria").value = (e.galeria || []).join("\n");
+  $("editEventoCamisa").value = e.camisa || "";
+  $("editEventoAvisos").value = (e.avisos || []).join("\n");
+  $("editEventoControleEntrada").checked = e.controleEntrada === true;
   $("editEventoEndereco").value = e.endereco || "";
   $("editEventoVagas").value = e.vagas || "";
   $("editEventoPix").value = e.pix || "";
   $("editEventoZap").value = e.whatsapp || "";
   $("editEventoInscricoes").checked = e.inscricoesAbertas !== false;
   modal.hidden = false;
+}
+
+async function gerarLinkLeitor(evento) {
+  try {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const chave = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chave));
+    const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+    await updateDoc(doc(db, "eventos", evento.id), { controleEntrada: true, chaveLeitorHash: hash, chaveLeitorAtualizadaEm: serverTimestamp() });
+    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${chave}&n=${encodeURIComponent(evento.nome || "Evento")}`;
+    try { await navigator.clipboard.writeText(url); toast("Link do leitor copiado", "Envie este link somente aos responsáveis pela entrada. Guarde-o: por segurança, ele não fica visível no painel."); }
+    catch { prompt("Copie e envie somente aos responsáveis pela entrada:", url); }
+  } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível gerar o link do leitor."); }
 }
 
 onAuthStateChanged(auth, user => {
@@ -100,10 +117,11 @@ onAuthStateChanged(auth, user => {
 
 lista?.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
-  const ev = eventos.find(x => x.id === (b.dataset.editar || b.dataset.pagamentos || b.dataset.excluir));
+  const ev = eventos.find(x => x.id === (b.dataset.editar || b.dataset.pagamentos || b.dataset.excluir || b.dataset.leitor));
   if (!ev) return;
   if (b.dataset.editar) abrirEdicao(ev);
   if (b.dataset.pagamentos) carregarInscritos(ev);
+  if (b.dataset.leitor) gerarLinkLeitor(ev);
   if (b.dataset.excluir) {
     if (!confirm(`Excluir o evento “${ev.nome}”? As inscrições vinculadas também serão removidas. Essa ação não pode ser desfeita.`)) return;
     try {
@@ -128,7 +146,13 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
     await updateDoc(doc(db,"eventos",eventoEditando.id), {
       nome, data: new Date(y,m-1,d,12,0), horario: $("editEventoHorario").value.trim() || null,
       local: $("editEventoLocal").value.trim() || null, descricao: $("editEventoDescricao").value.trim() || null,
-      banner: $("editEventoBanner").value.trim() || null, corCapa: lerCorCapa($("editEventoBanner"), eventoEditando?.corCapa || null, eventoEditando?.banner || null), endereco: $("editEventoEndereco").value.trim() || null,
+      banner: $("editEventoBanner").value.trim() || null,
+      galeria: $("editEventoGaleria").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,12),
+      camisa: $("editEventoCamisa").value.trim() || null,
+      avisos: $("editEventoAvisos").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,20),
+      controleEntrada: $("editEventoControleEntrada").checked,
+      chaveLeitorHash: $("editEventoControleEntrada").checked ? (eventoEditando.chaveLeitorHash || null) : null,
+      corCapa: lerCorCapa($("editEventoBanner"), eventoEditando?.corCapa || null, eventoEditando?.banner || null), endereco: $("editEventoEndereco").value.trim() || null,
       ingressos: $("editEventoIngressos").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [n,p,v] = l.split("|").map(x => x.trim()); return { nome:n || "Ingresso", preco:Number(String(p || "0").replace(",", ".")) || 0, vagas:Number(v) || null }; }),
       programacao: $("editEventoProgramacao").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const [d,h,t] = l.split("|").map(x => x.trim()); return { dia:d || "", hora:h || "", titulo:t || "" }; }),
       faq: $("editEventoFaq").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i=l.indexOf("?"); return { p:i >= 0 ? l.slice(0,i+1).trim() : l, r:i >= 0 ? l.slice(i+1).trim() : "" }; }).filter(f => f.r),
@@ -149,12 +173,12 @@ $("pagamentosEventoModal")?.addEventListener("click", e => { if (e.target.id ===
 $("pagamentosEventoLista")?.addEventListener("click", async e => {
   const b = e.target.closest("[data-status-inscricao]"); if (!b) return;
   b.disabled = true;
+  const ev = eventos.find(x => x.id === b.dataset.evento);
   try {
-    await updateDoc(doc(db,"eventos",b.dataset.evento,"inscricoes",b.dataset.statusInscricao), { status:b.dataset.novoStatus, pagamentoAtualizadoEm:serverTimestamp(), pagamentoAtualizadoPor:auth.currentUser?.uid || null });
-    const ev = eventos.find(x => x.id === b.dataset.evento);
+      await updateDoc(doc(db,"eventos",b.dataset.evento,"inscricoes",b.dataset.statusInscricao), { status:b.dataset.novoStatus, pagamentoAtualizadoEm:serverTimestamp(), pagamentoAtualizadoPor:auth.currentUser?.uid || null });
+      toast("Pagamento atualizado", b.dataset.novoStatus === "confirmado" ? (ev?.controleEntrada ? "Inscrição confirmada. O participante já pode gerar o ingresso pelo link individual da inscrição." : "Inscrição confirmada.") : "Pagamento voltou para pendente.");
     if (ev) await carregarInscritos(ev);
-    toast("Pagamento atualizado", b.dataset.novoStatus === "confirmado" ? "Inscrição confirmada." : "Pagamento voltou para pendente.");
-  } catch (err) { console.error(err); toast("Erro", "Não foi possível atualizar o pagamento."); b.disabled = false; }
+  } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível concluir a ação."); b.disabled = false; }
 });
 
 $("editEventoBannerArquivo")?.addEventListener("change", async e => {
@@ -171,3 +195,22 @@ $("eventoBannerArquivo")?.addEventListener("change", async e => {
   try { const cor = await corDeArquivo(file); const r = await uploadImagemSinal(file); $("eventoBanner").value = r.data.url; guardarCor($("eventoBanner"), r.data.url, cor); status.textContent = "Banner enviado ✓"; }
   catch (err) { console.error(err); status.textContent = err.message || "Falha no envio do banner."; }
 });
+
+async function anexarUploadsEmCampo(inputId, campoId, statusId, limite = 12) {
+  const input = $(inputId), campo = $(campoId), status = $(statusId);
+  if (!input || !campo || !input.files?.length) return;
+  const arquivos = [...input.files].slice(0, limite);
+  const urls = campo.value.split("\n").map(x => x.trim()).filter(Boolean);
+  status.textContent = `Enviando ${arquivos.length} imagem(ns)...`;
+  try {
+    for (const file of arquivos) { const r = await uploadImagemSinal(file); urls.push(r.data.url); }
+    campo.value = [...new Set(urls)].slice(0, limite).join("\n");
+    status.textContent = `${arquivos.length} imagem(ns) adicionada(s) ✓`;
+    input.value = "";
+  } catch (err) { console.error(err); status.textContent = err.message || "Falha no envio."; }
+}
+$("eventoGaleriaArquivos")?.addEventListener("change", () => anexarUploadsEmCampo("eventoGaleriaArquivos", "eventoGaleria", "eventoGaleriaStatus"));
+$("editEventoGaleriaArquivos")?.addEventListener("change", () => anexarUploadsEmCampo("editEventoGaleriaArquivos", "editEventoGaleria", "editEventoGaleriaStatus"));
+for (const [inputId, campoId, statusId] of [["eventoCamisaArquivo","eventoCamisa","eventoCamisaStatus"],["editEventoCamisaArquivo","editEventoCamisa","editEventoCamisaStatus"]]) {
+  $(inputId)?.addEventListener("change", async e => { const file=e.target.files?.[0]; if(!file)return; const status=$(statusId); status.textContent="Enviando imagem..."; try { const r=await uploadImagemSinal(file); $(campoId).value=r.data.url; status.textContent="Imagem enviada ✓"; e.target.value=""; } catch(err){ console.error(err); status.textContent=err.message||"Falha no envio."; } });
+}

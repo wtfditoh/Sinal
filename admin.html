@@ -1110,9 +1110,16 @@ textarea { resize: vertical; }
 <textarea id="eventoDescricao" placeholder="Detalhes do evento..." rows="3"></textarea>
 </div>
 <div class="field">
-<label>Banner (opcional)</label>
-<input id="eventoBanner" placeholder="Link da imagem (ou envie um arquivo abaixo)" type="url"/><div class="ae-upload"><input id="eventoBannerArquivo" accept="image/*" type="file"/><small id="eventoBannerStatus">Você também pode enviar o banner diretamente (máx. 4 MB).</small></div>
+<label>Imagem principal / capa</label>
+<input id="eventoBanner" placeholder="Link da imagem (ou envie um arquivo abaixo)" type="url"/><div class="ae-upload"><input id="eventoBannerArquivo" accept="image/*" type="file"/><small id="eventoBannerStatus">Imagem principal do evento (máx. 4 MB).</small></div>
 </div>
+<div class="field"><label>Galeria da capa — imagens extras (opcional)</label>
+<textarea id="eventoGaleria" rows="2" placeholder="Cole URLs adicionais, uma por linha"></textarea>
+<div class="ae-upload"><input id="eventoGaleriaArquivos" accept="image/*" type="file" multiple/><small id="eventoGaleriaStatus">Você pode enviar várias imagens para a galeria.</small></div></div>
+<div class="field"><label>Camisa oficial (opcional)</label><input id="eventoCamisa" type="url" placeholder="Link da imagem da camisa"/>
+<div class="ae-upload"><input id="eventoCamisaArquivo" accept="image/*" type="file"/><small id="eventoCamisaStatus">Imagem para apresentar a camisa do evento.</small></div></div>
+<div class="field"><label>Avisos do evento — um por linha (opcional)</label><textarea id="eventoAvisos" rows="3" placeholder="Leve sua Bíblia&#10;Retirada das camisas a partir das 18h"></textarea></div>
+<div class="field"><label class="ae-check"><input id="eventoControleEntrada" type="checkbox"/> Ativar comprovante por e-mail e QR Code para controle de entrada</label><small>Enviado após a confirmação do pagamento. Requer e-mail informado e configuração do serviço de e-mail.</small></div>
 <div class="field"><label>Endereço completo</label><input id="eventoEndereco" placeholder="Rua, número, bairro, cidade" type="text"/></div>
 <div class="field"><label>Ingressos — um por linha: Nome | Preço | Vagas (opcional)</label><textarea id="eventoIngressos" rows="3" placeholder="SEM CAMISA | 50&#10;COM CAMISA | 70 | 200"></textarea></div>
 <div class="field"><label>Programação — um por linha: Dia | Hora | Atividade</label><textarea id="eventoProgramacao" rows="4" placeholder="05/02 | 19:00 | Culto de abertura"></textarea></div>
@@ -1329,7 +1336,11 @@ textarea { resize: vertical; }
     <div class="field"><label>Ingressos — Nome | Preço | Vagas (opcional), um por linha</label><textarea id="editEventoIngressos" rows="3"></textarea></div>
     <div class="field"><label>Programação — Dia | Hora | Atividade, um por linha</label><textarea id="editEventoProgramacao" rows="3"></textarea></div>
     <div class="field"><label>Perguntas frequentes — Pergunta ? Resposta, uma por linha</label><textarea id="editEventoFaq" rows="3"></textarea></div>
-    <div class="field"><label>Banner — URL</label><input id="editEventoBanner" type="url" placeholder="https://..."/><div class="ae-upload"><input id="editEventoBannerArquivo" type="file" accept="image/*"/><small id="editEventoBannerStatus">Envie uma imagem ou informe uma URL.</small></div></div>
+    <div class="field"><label>Imagem principal / capa</label><input id="editEventoBanner" type="url" placeholder="https://..."/><div class="ae-upload"><input id="editEventoBannerArquivo" type="file" accept="image/*"/><small id="editEventoBannerStatus">Envie uma imagem ou informe uma URL.</small></div></div>
+    <div class="field"><label>Galeria da capa — URLs adicionais, uma por linha</label><textarea id="editEventoGaleria" rows="2"></textarea><div class="ae-upload"><input id="editEventoGaleriaArquivos" type="file" accept="image/*" multiple/><small id="editEventoGaleriaStatus">Você pode adicionar várias imagens.</small></div></div>
+    <div class="field"><label>Camisa oficial — URL</label><input id="editEventoCamisa" type="url" placeholder="https://..."/><div class="ae-upload"><input id="editEventoCamisaArquivo" type="file" accept="image/*"/><small id="editEventoCamisaStatus">Imagem da camisa.</small></div></div>
+    <div class="field"><label>Avisos — um por linha</label><textarea id="editEventoAvisos" rows="3"></textarea></div>
+    <label class="ae-check"><input id="editEventoControleEntrada" type="checkbox"/> Comprovante por e-mail e QR Code para controle de entrada</label>
     <div class="field"><label>Endereço completo</label><input id="editEventoEndereco"/></div>
     <div class="row-2"><div class="field"><label>Vagas</label><input id="editEventoVagas" type="number" min="1"/></div><div class="field"><label>Chave Pix</label><input id="editEventoPix"/></div></div>
     <div class="field"><label>WhatsApp de suporte</label><input id="editEventoZap" inputmode="tel"/></div>

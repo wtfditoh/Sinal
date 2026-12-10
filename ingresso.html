@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#5B3DF5"><title>Meu ingresso · SINAL"><link rel="stylesheet" href="ingresso.css"></head>
+<body><main class="ticket-page"><a class="back" href="eventos.html">← Voltar aos eventos</a><section class="ticket" id="ticket" hidden>
+  <header><img src="icon-192.png" alt="SINAL"><span>SINAL · INGRESSO OFICIAL</span><h1 id="eventName">Evento</h1></header>
+  <div class="ticket-content"><p class="hint">Apresente este QR Code na entrada</p><div class="qr-wrap"><img id="qr" alt="QR Code do ingresso"></div><h2 id="personName">Participante</h2><p id="ticketType"></p><p id="eventDate"></p><span class="ticket-status" id="ticketStatus">INGRESSO VÁLIDO</span></div>
+</section><div class="loading" id="loading">Preparando seu ingresso…</div><div class="error" id="error" hidden></div><button class="download" id="download" hidden>↓ Baixar ingresso como imagem</button><p class="foot" id="foot" hidden>Guarde a imagem e apresente o QR Code na entrada. Cada código é individual e só pode ser usado uma vez.</p><canvas id="ticketCanvas" width="1080" height="1350" hidden></canvas></main><script type="module" src="ingresso.js"></script></body></html>
