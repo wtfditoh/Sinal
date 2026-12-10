@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const qs=new URLSearchParams(location.search);let eventoId=qs.get("e"),token=qs.get("t");const codigoCurto=qs.get("c");
+const qs=new URLSearchParams(location.search);let eventoId=qs.get("e"),token=qs.get("t");const codigoCurto=qs.get("c")||location.pathname.match(/^\/i\/([A-Za-z0-9_-]{10,14})\/?$/)?.[1]||null;
 let dados=null,qrImage=null,posterImage=null,coverAccent="#7957ed";
 async function post(fn,body){const r=await fetch(`/.netlify/functions/${fn}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||"Não foi possível carregar o ingresso.");return j;}
 function dataBR(v){if(!v)return "";return new Date(v).toLocaleDateString("pt-BR",{dateStyle:"long"});}
