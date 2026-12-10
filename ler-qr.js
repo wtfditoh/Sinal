@@ -4,7 +4,26 @@ const details=document.getElementById("ticketDetails"),confirmBtn=document.getEl
 let stream=null,detector=null,busy=false,frame=0,lastCode="",semLeitura=0,pendingTicket=null,currentMode="entrada";
 const nomeEvento=qs.get("n");if(nomeEvento)document.getElementById("eventTitle").textContent=`Entrada · ${nomeEvento}`;
 function aplicarCorDaCapa(im){try{const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});c.width=24;c.height=24;ctx.drawImage(im,0,0,24,24);const px=ctx.getImageData(0,0,24,24).data;let r=0,g=0,b=0,n=0;for(let i=0;i<px.length;i+=16){const a=px[i+3];if(a<100)continue;const rr=px[i],gg=px[i+1],bb=px[i+2];if(Math.max(rr,gg,bb)-Math.min(rr,gg,bb)<18&&rr+gg+bb>690)continue;r+=rr;g+=gg;b+=bb;n++;}if(!n)return;r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const accent=`rgb(${r}, ${g}, ${b})`,soft=`rgb(${Math.round(r*.27)}, ${Math.round(g*.27)}, ${Math.round(b*.27)})`;document.documentElement.style.setProperty("--event-accent",accent);document.documentElement.style.setProperty("--event-accent-soft",soft);document.querySelector('meta[name="theme-color"]').content=soft;}catch(e){/* Mantém o tema padrão se a imagem bloquear leitura por CORS. */}}
-async function carregarTemaEvento(){try{const r=await fetch("/.netlify/functions/validar-ingresso",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventoId,chaveLeitor,action:"tema"})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.erro||"Não foi possível carregar o tema do evento.");if(d.nome){document.getElementById("eventTitle").textContent=`Entrada · ${d.nome}`;document.title=`Leitor · ${d.nome} · SINAL`;}if(d.banner){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>aplicarCorDaCapa(im);im.src=d.banner;}}catch(e){console.warn("Tema do evento:",e.message);}}
+async function carregarTemaEvento(){
+ const status=document.getElementById("accessStatus"),poster=document.getElementById("eventPoster"),placeholder=document.getElementById("posterPlaceholder");
+ start.disabled=true;
+ try{
+  const r=await fetch("/.netlify/functions/validar-ingresso",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventoId,chaveLeitor,action:"tema"})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok){const erro=new Error(d.erro||"Não foi possível verificar o acesso do leitor.");erro.status=r.status;throw erro;}
+  if(d.nome){document.getElementById("eventTitle").textContent=d.nome;document.title=`Leitor · ${d.nome} · SINAL`;}
+  if(d.banner){poster.crossOrigin="anonymous";poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;aplicarCorDaCapa(poster);};poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;};poster.src=d.banner;}
+  status.className="access-status active";status.innerHTML="<i></i> Leitor ativo";start.disabled=false;
+ }catch(e){
+  console.warn("Validação do leitor:",e.message);
+  const revoked=e.status===403||e.status===404;
+  status.className=`access-status ${revoked?"revoked":"error"}`;
+  status.innerHTML=`<i></i> ${revoked?"Acesso revogado":"Acesso indisponível"}`;
+  start.disabled=true;document.getElementById("manualValidate").disabled=true;
+  document.querySelectorAll("[data-mode]").forEach(b=>b.disabled=true);
+  mostrar("bad",revoked?"Este link de leitor foi revogado ou não é mais válido. Solicite o link atualizado à liderança.":"Não foi possível verificar o acesso agora. Confira sua conexão e atualize a página.");
+ }
+}
 if(eventoId&&chaveLeitor)carregarTemaEvento();
 const modes={
  entrada:{label:"Liberar entrada",note:"A entrada será registrada somente após conferir os dados e confirmar.",button:"Confirmar entrada",title:"Confirmar entrada"},
@@ -25,5 +44,5 @@ async function lerQuadros(){if(!detector||pendingTicket||busy)return;if(video.re
 async function iniciar(){if(!eventoId||!chaveLeitor){mostrar("bad","Link incompleto. Solicite um novo link à equipe de mídia.");start.disabled=true;return;}if(!("BarcodeDetector" in window)){mostrar("neutral","Este navegador não oferece leitura QR integrada. Use Chrome atualizado ou digite o código alternativo abaixo.");return;}if(!navigator.mediaDevices?.getUserMedia){mostrar("bad","A câmera não está disponível. Abra este link em um navegador com HTTPS.");return;}try{detector=new BarcodeDetector({formats:["qr_code"]});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});video.srcObject=stream;video.hidden=false;await video.play();start.textContent="Câmera ativa";start.disabled=true;mostrar("neutral","Câmera ativa. Escolha a operação e aponte para o QR Code.");cancelAnimationFrame(frame);frame=requestAnimationFrame(lerQuadros);}catch(e){mostrar("bad",e.message||"Não foi possível acessar a câmera. Confira as permissões do navegador.");}}
 start.addEventListener("click",iniciar);
 document.getElementById("manualValidate").addEventListener("click",()=>{const v=document.getElementById("manualCode").value.trim();if(!v){mostrar("bad","Digite o código do ingresso primeiro.");return;}validar(v);});
-if(!eventoId||!chaveLeitor){mostrar("bad","Link incompleto. Solicite um novo link à equipe de mídia.");start.disabled=true;}
+if(!eventoId||!chaveLeitor){mostrar("bad","Link incompleto. Solicite um novo link à equipe de mídia.");start.disabled=true;const st=document.getElementById("accessStatus");st.className="access-status revoked";st.innerHTML="<i></i> Link inválido";document.getElementById("manualValidate").disabled=true;}
 window.addEventListener("pagehide",()=>{cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());});
