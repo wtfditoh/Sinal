@@ -25,20 +25,28 @@ configurarTemaVisual();
 async function carregarTemaEvento(){
  const status=document.getElementById("accessStatus"),poster=document.getElementById("eventPoster"),placeholder=document.getElementById("posterPlaceholder");
  start.disabled=true;
+
+ // Carrega o cartaz imediatamente pelo parâmetro b do link.
+ // A imagem não deve depender da validação da chave no servidor.
+ let bannerUrl=qs.get("b")||null;
+ const exibirCartaz=url=>{
+  if(!url)return;
+  poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;if(!poster.dataset.corSalva)aplicarCorDaCapa(poster);};
+  poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;console.warn("Não foi possível carregar o cartaz do evento:",url);};
+  poster.hidden=true;
+  poster.src=url;
+ };
+ if(bannerUrl)exibirCartaz(bannerUrl);
+ else {poster.hidden=true;placeholder.hidden=false;}
+
  try{
   const r=await fetch("/.netlify/functions/validar-ingresso",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventoId,chaveLeitor,action:"tema"})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.ok){const erro=new Error(d.erro||"Não foi possível verificar o acesso do leitor.");erro.status=r.status;throw erro;}
   if(d.nome){document.getElementById("eventTitle").textContent=d.nome;document.title=`Leitor · ${d.nome} · SINAL`;}
-  if(d.corCapa)aplicarCorSalva(d.corCapa);
-  // A capa também segue no próprio link do leitor. Assim, o cartaz não
-  // depende exclusivamente da resposta da função Netlify para aparecer.
-  const bannerUrl=qs.get("b")||d.banner||null;
-  if(bannerUrl){
-   poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;if(!d.corCapa)aplicarCorDaCapa(poster);};
-   poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;console.warn("Não foi possível carregar o cartaz do evento:",bannerUrl);};
-   poster.hidden=true;poster.src=bannerUrl;
-  }else {poster.hidden=true;placeholder.hidden=false;console.warn("O evento não possui URL de cartaz no campo banner.");}
+  if(d.corCapa){aplicarCorSalva(d.corCapa);poster.dataset.corSalva="1";}
+  // Usa a capa salva no evento como alternativa caso o link antigo não tenha b=.
+  if(!bannerUrl&&d.banner){bannerUrl=d.banner;exibirCartaz(bannerUrl);}
   status.className="access-status active";status.innerHTML="<i></i> Leitor ativo";start.disabled=false;
  }catch(e){
   console.warn("Validação do leitor:",e.message);
