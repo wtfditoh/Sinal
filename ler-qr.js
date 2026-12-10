@@ -31,8 +31,14 @@ async function carregarTemaEvento(){
   if(!r.ok||!d.ok){const erro=new Error(d.erro||"Não foi possível verificar o acesso do leitor.");erro.status=r.status;throw erro;}
   if(d.nome){document.getElementById("eventTitle").textContent=d.nome;document.title=`Leitor · ${d.nome} · SINAL`;}
   if(d.corCapa)aplicarCorSalva(d.corCapa);
-  if(d.banner){poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;if(!d.corCapa)aplicarCorDaCapa(poster);};poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;};poster.src=d.banner;}
-  else {poster.hidden=true;placeholder.hidden=false;}
+  // A capa também segue no próprio link do leitor. Assim, o cartaz não
+  // depende exclusivamente da resposta da função Netlify para aparecer.
+  const bannerUrl=qs.get("b")||d.banner||null;
+  if(bannerUrl){
+   poster.onload=()=>{poster.hidden=false;placeholder.hidden=true;if(!d.corCapa)aplicarCorDaCapa(poster);};
+   poster.onerror=()=>{poster.hidden=true;placeholder.hidden=false;console.warn("Não foi possível carregar o cartaz do evento:",bannerUrl);};
+   poster.hidden=true;poster.src=bannerUrl;
+  }else {poster.hidden=true;placeholder.hidden=false;console.warn("O evento não possui URL de cartaz no campo banner.");}
   status.className="access-status active";status.innerHTML="<i></i> Leitor ativo";start.disabled=false;
  }catch(e){
   console.warn("Validação do leitor:",e.message);

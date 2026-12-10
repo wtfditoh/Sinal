@@ -102,7 +102,8 @@ async function solicitarLinkLeitor(evento, acao = "obter") {
     });
     const dados = await resposta.json().catch(() => ({}));
     if (!resposta.ok || !dados.ok || !dados.chave) throw new Error(dados.erro || "Não foi possível obter o link do leitor.");
-    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${encodeURIComponent(dados.chave)}&n=${encodeURIComponent(evento.nome || "Evento")}`;
+    const capa = evento.banner ? `&b=${encodeURIComponent(evento.banner)}` : "";
+    const url = `${location.origin}/ler-qr.html?e=${encodeURIComponent(evento.id)}&k=${encodeURIComponent(dados.chave)}&n=${encodeURIComponent(evento.nome || "Evento")}${capa}`;
     try { await navigator.clipboard.writeText(url); toast(acao === "novo" ? "Novo link gerado e copiado" : "Link do leitor copiado", "Este é o link padrão da equipe. Ele continuará funcionando até você revogá-lo."); }
     catch { prompt("Copie e envie somente aos responsáveis pela leitura:", url); }
   } catch (err) { console.error(err); toast("Erro", err.message || "Não foi possível gerenciar o link do leitor."); }
