@@ -203,10 +203,50 @@ function crc16Pix(texto) {
 function textoPix(valor, limite) {
   return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").trim().toUpperCase().replace(/\s+/g, " ").slice(0, limite);
 }
+function normalizarChavePix(valor) {
+  const original = String(valor || "").trim();
+  if (!original) return "";
+
+  // CPF/CNPJ: aceita pontuação visual, mas envia somente os números.
+  const digitos = original.replace(/\D/g, "");
+  if (/^\d{14}$/.test(digitos)) return digitos;
+  if (/^\d{11}$/.test(digitos)) {
+    const nums = [...digitos].map(Number);
+    const calcula = (base, pesos) => {
+      const soma = base.reduce((total, n, i) => total + n * pesos[i], 0);
+      const resto = soma % 11;
+      return resto < 2 ? 0 : 11 - resto;
+    };
+    const cpfValido = !/^([0-9])\1{10}$/.test(digitos) &&
+      calcula(nums.slice(0, 9), [10,9,8,7,6,5,4,3,2]) === nums[9] &&
+      calcula(nums.slice(0, 10), [11,10,9,8,7,6,5,4,3,2]) === nums[10];
+    if (cpfValido) return digitos;
+  }
+
+  // Telefone Pix deve usar o padrão internacional (+55 + DDD + número).
+  // Também aceita o número nacional sem código do país quando não for um CPF válido.
+  if (/^\+?55\d{10,11}$/.test(original.replace(/[\s().-]/g, ""))) {
+    const n = original.replace(/[^\d]/g, "");
+    return "+" + (n.startsWith("55") ? n : "55" + n);
+  }
+  if (/^\d{10,11}$/.test(digitos)) return "+55" + digitos;
+
+  // E-mail: remove espaços acidentais e padroniza maiúsculas/minúsculas.
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(original)) return original.toLowerCase();
+
+  // Chave aleatória (EVP): mantém o UUID, sem alterar seu conteúdo.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(original)) return original.toLowerCase();
+
+  // Não modifica chaves desconhecidas: evita transformar uma chave válida em outra.
+  return original;
+}
+
 function gerarPixCopiaECola(chave, nome, cidade, valor) {
+  const chaveOk = normalizarChavePix(chave);
   const nomeOk = textoPix(nome, 25), cidadeOk = textoPix(cidade, 15);
-  if (!chave || !nomeOk || !cidadeOk || !(Number(valor) > 0)) return null;
-  const merchant = pixCampo(26, pixCampo(0, "BR.GOV.BCB.PIX") + pixCampo(1, String(chave).trim()));
+  if (!chaveOk || chaveOk.length > 77 || !nomeOk || !cidadeOk || !Number.isFinite(Number(valor)) || Number(valor) <= 0) return null;
+  const merchantInfo = pixCampo(0, "BR.GOV.BCB.PIX") + pixCampo(1, chaveOk);
+  const merchant = pixCampo(26, merchantInfo);
   let payload = pixCampo(0, "01") + pixCampo(1, "11") + merchant + pixCampo(52, "0000") + pixCampo(53, "986") + pixCampo(54, Number(valor).toFixed(2)) + pixCampo(58, "BR") + pixCampo(59, nomeOk) + pixCampo(60, cidadeOk) + pixCampo(62, pixCampo(5, "***")) + "6304";
   return payload + crc16Pix(payload);
 }
