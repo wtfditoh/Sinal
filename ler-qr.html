@@ -7,7 +7,7 @@
   <title>Leitor de ingressos · SINAL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="ler-qr.css">
 </head>
 <body>
@@ -27,7 +27,7 @@
     </section>
 
     <section class="mode-card" aria-label="Etapa que será registrada">
-      <div class="mode-title"><b>Qual operação deseja realizar?</b><small>Escolha antes de ler o ingresso.</small></div>
+      <div class="mode-title"><b>O que deseja registrar?</b><small>Selecione a ação antes de iniciar a leitura.</small></div>
       <div class="mode-options" role="group" aria-label="Tipo de operação">
         <button type="button" class="mode-option active" data-mode="entrada" aria-pressed="true"><span>01</span><b>Liberar entrada</b><small>Registrar acesso ao evento</small></button>
         <button type="button" class="mode-option" data-mode="camisa" aria-pressed="false"><span>02</span><b>Retirar camisa</b><small>Registrar entrega da camisa</small></button>
@@ -44,7 +44,7 @@
           <div class="camera-placeholder" aria-hidden="true"><div class="camera-icon">⌗</div><b>Sua câmera aparecerá aqui</b><small>Toque em iniciar câmera para começar</small></div>
         </div>
       </div>
-      <p class="scan-tip"><span>✦</span> Mantenha o ingresso bem iluminado e evite reflexos.</p>
+      <p class="scan-tip"><span>✦</span> Enquadre o QR Code dentro dos cantos indicados.</p>
     </section>
 
     <div id="result" class="result neutral" role="status" aria-live="polite"><span class="status-dot"></span><span>Aguardando leitura do ingresso…</span></div>
@@ -70,7 +70,7 @@
       <div class="manual-row"><input id="manualCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="Digite o código impresso no ingresso"><button id="manualValidate" type="button" aria-label="Validar código">Validar <span>→</span></button></div>
     </section>
 
-    <footer><span>Feito para facilitar o controle de entrada.</span><b>SINAL <i>•</i> EVENTOS</b></footer>
+    <footer><span>Controle de inscrições e acesso do evento.</span><b>SINAL <i>•</i> EVENTOS</b></footer>
   </main>
   <script type="module" src="ler-qr.js"></script>
 </body>

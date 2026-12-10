@@ -7,7 +7,15 @@ exports.handler=async event=>{
  if(event.httpMethod!=="POST")return{statusCode:405,headers,body:JSON.stringify({erro:"Método não permitido"})};
  try{
   const{eventoId,chaveLeitor,codigo,action="confirmar",modo="entrada"}=JSON.parse(event.body||"{}");
-  if(!eventoId||!chaveLeitor||!codigo)throw new HttpErro(400,"Leitura incompleta");
+  if(!eventoId||!chaveLeitor)throw new HttpErro(400,"Leitura incompleta");
+  if(action==="tema"){
+   const{db}=init(),evRef=db.collection("eventos").doc(String(eventoId)),es=await evRef.get();
+   if(!es.exists)throw new HttpErro(404,"Evento não encontrado");
+   const ev=es.data();
+   if(!ev.controleEntrada||!ev.chaveLeitorHash||ev.chaveLeitorHash!==sha256(chaveLeitor))throw new HttpErro(403,"Link do leitor inválido ou revogado");
+   return{statusCode:200,headers,body:JSON.stringify({ok:true,nome:ev.nome||"Evento",banner:ev.banner||null})};
+  }
+  if(!codigo)throw new HttpErro(400,"Leitura incompleta");
   if(!["consultar","confirmar"].includes(action))throw new HttpErro(400,"Operação inválida");
   if(!["entrada","camisa"].includes(modo))throw new HttpErro(400,"Tipo de operação inválido");
   let ticket=null,ticketId="";
