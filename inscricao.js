@@ -7,7 +7,7 @@ const eventoId = new URLSearchParams(location.search).get("e");
 const MAX = 10; // limite por pedido (regra do Firestore)
 const brl = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
-let ev = null, ocupadas = 0, ingressos = [], qtd = [], produtos = [], qtdProdutos = [], inicio = null, aberto = false, timer = null;
+let ev = null, ocupadas = 0, ingressos = [], qtd = [], produtos = [], inicio = null, aberto = false, timer = null;
 
 // A página inteira usa a identidade cromática salva no evento. Se não houver
 // cor salva, usa a cor do cartaz; se a imagem não puder ser lida, usa o nome.
@@ -42,8 +42,8 @@ function erroTela(t, m) { $("carregando").hidden = true; $("erro").hidden = fals
 function dataInicio(e) { const d = e.data.toDate(); const m = /^(\d{1,2})[:h](\d{2})?/.exec(e.horario || ""); if (m) d.setHours(+m[1], +(m[2] || 0), 0, 0); return d; }
 const pad = (n) => String(n).padStart(2, "0");
 const fmtCal = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
-const total = () => ingressos.reduce((s, t, i) => s + t.preco * qtd[i], 0) + produtos.reduce((s,p,i)=>s + p.preco * (qtdProdutos[i]||0),0);
-const pessoas = () => qtd.reduce((a, b) => a + b, 0);
+const total = () => ingressos.reduce((s, t, i) => s + t.preco * qtd[i], 0);
+const pessoas = () => qtd.reduce((a, b, i) => a + (ingressos[i]?.tipo === "produto" ? 0 : b), 0);
 function normalizarTelefone(valor) {
   let d = String(valor || "").replace(/\D/g, "");
   if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
@@ -107,36 +107,40 @@ function desenhar() {
   }
 
   produtos = Array.isArray(ev.produtos) ? ev.produtos.filter(p=>p && p.nome).map((p,i)=>({...p,id:p.id||`produto-${i}`,preco:Number(p.preco)||0,estoque:p.estoque==null?null:Math.max(0,Number(p.estoque)||0)})) : [];
-  qtdProdutos = produtos.map(()=>0);
-  ingressos = (ev.ingressos && ev.ingressos.length ? ev.ingressos : [{ id:"legacy-ticket-0", nome: "Inscrição", preco: 0 }]).map((t,i) => ({ ...t, id:t.id||`legacy-ticket-${i}`, nome: t.nome || "Ingresso", preco: Number(t.preco) || 0, vagas: t.vagas == null ? null : Math.max(0,Number(t.vagas)-Number((ev.ingressosVendidos||{})[t.id||`legacy-ticket-${i}`]||0)), tipo:t.tipo||"acesso" }));
-  if(produtos.length && !ingressos.some(t=>t.tipo==="produto")) ingressos.push({id:"pedido-produtos",nome:"Somente produtos",preco:0,tipo:"produto",descricao:"Compre produtos sem fazer inscrição no evento."});
+  ingressos = (ev.ingressos && ev.ingressos.length ? ev.ingressos : [{ id:"legacy-ticket-0", nome: "Inscrição", preco: 0 }]).map((t,i) => ({ ...t, id:t.id||`legacy-ticket-${i}`, nome: t.nome || "Ingresso", preco: Number(t.preco) || 0, vagas: t.vagas == null ? null : Math.max(0,Number(t.vagas)-Number((ev.ingressosVendidos||{})[t.id||`legacy-ticket-${i}`]||0)), tipo:t.tipo||"acesso", itensInclusos:Array.isArray(t.itensInclusos)?t.itensInclusos:[] }));
   qtd = ingressos.map(() => 0);
   const livres = ev.vagas ? Math.max(0, ev.vagas - ocupadas) : Infinity;
   const passou = inicio < new Date(Date.now() - 6 * 3600 * 1000);
-  const motivo = !ev.inscricoesAbertas ? "As inscrições deste evento não estão abertas." : passou ? "Este evento já aconteceu." : livres <= 0 ? "As vagas acabaram. Fale com a equipe para entrar na lista de espera." : "";
+  const temOpcaoProduto = ingressos.some(t=>t.tipo==="produto");
+  const motivo = !ev.inscricoesAbertas ? "As inscrições deste evento não estão abertas." : passou ? "Este evento já aconteceu." : livres <= 0 && !temOpcaoProduto ? "As vagas acabaram. Fale com a equipe para entrar na lista de espera." : "";
   aberto = !motivo;
-  $("chipStatus").textContent = !aberto ? "Inscrições encerradas" : Number.isFinite(livres) ? `${livres} vagas disponíveis` : "Inscrições abertas";
+  $("chipStatus").textContent = !aberto ? "Inscrições encerradas" : livres<=0&&temOpcaoProduto ? "Opções de compra disponíveis" : Number.isFinite(livres) ? `${livres} vagas disponíveis` : "Inscrições abertas";
 
   if (!aberto) { $("fechado").textContent = motivo; $("fechado").hidden = false; }
   else {
     $("topCta").hidden = false;
-    $("listaIngressos").innerHTML = ingressos.map((t, i) => `<div class="tk"><div><h3>${esc(t.nome)}</h3><div class="pr">${t.tipo==="produto"?"Sem inscrição":t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div>${t.descricao?`<small class="product-description">${esc(t.descricao)}</small>`:""}${t.vagas != null ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Menos">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Mais" ${t.vagas===0?"disabled":""}>+</button></div></div>`).join("");
+    $("listaIngressos").innerHTML = ingressos.map((t, i) => {
+      const inclusos=(t.itensInclusos||[]).map(x=>{const p=produtos.find(y=>String(y.id)===String(x.produtoId));return p?`${Math.max(1,Number(x.quantidade)||1)}x ${p.nome}`:null;}).filter(Boolean);
+      const tipoLabel=t.tipo==="produto"?"Sem entrada":t.tipo==="combo"?"Acesso + produtos":"Com acesso";
+      const estoqueOpcao=(t.itensInclusos||[]).length?Math.min(MAX,...(t.itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));})):MAX;
+      const configInvalida=["produto","combo"].includes(t.tipo)&&!inclusos.length;
+      const semEstoque=(t.itensInclusos||[]).length>0&&estoqueOpcao<=0;
+      return `<div class="tk"><div><h3>${esc(t.nome)}</h3><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><small class="product-description">${tipoLabel}</small>${inclusos.length?`<small class="product-description">Inclui: ${esc(inclusos.join(" · "))}</small>`:""}${t.descricao?`<small class="product-description">${esc(t.descricao)}</small>`:""}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Menos">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Mais" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div>`;
+    }).join("");
     $("listaIngressos").addEventListener("click", (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       const i = +b.dataset.q, d = +b.dataset.d, novo = qtd[i] + d;
       const isProduto = ingressos[i]?.tipo === "produto";
-      const produtoIndex = ingressos.findIndex(t=>t.tipo==="produto");
-      if (novo < 0 || (ingressos[i].vagas != null && novo > ingressos[i].vagas) || (isProduto && novo > 1) ||
-          (d > 0 && isProduto && qtd.some((v,j)=>j!==i&&v>0)) ||
-          (d > 0 && !isProduto && produtoIndex>=0 && qtd[produtoIndex]>0) ||
+      const outraOpcaoSelecionada = qtd.some((v,j)=>j!==i&&v>0);
+      const limitesEstoque=(ingressos[i].itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));});
+      const limiteProduto = Math.min(MAX, isProduto&&ingressos[i].vagas!=null?Math.max(0,Number(ingressos[i].vagas)):MAX, ...limitesEstoque);
+      if (novo < 0 || (ingressos[i].vagas != null && ingressos[i].tipo!=="produto" && novo > ingressos[i].vagas) ||
+          (d > 0 && ["produto","combo"].includes(ingressos[i]?.tipo) && (!(ingressos[i].itensInclusos||[]).length || novo > limiteProduto)) ||
+          (d > 0 && isProduto && (novo > limiteProduto || outraOpcaoSelecionada)) ||
+          (d > 0 && !isProduto && qtd.some((v,j)=>v>0&&ingressos[j]?.tipo==="produto")) ||
           (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres))) return;
       qtd[i] = novo; $("q" + i).textContent = novo; barra();
     });
-    if(produtos.length){
-      $("listaProdutosWrap").hidden=false;
-      $("listaProdutos").innerHTML=produtos.map((p,i)=>`<div class="tk product-tk"><div><h3>${esc(p.nome)}</h3><div class="pr">${p.preco?`<small>R$</small>${p.preco.toFixed(2).replace(".",",")}`:"Grátis"}</div>${p.descricao?`<small class="product-description">${esc(p.descricao)}</small>`:""}${p.estoque!==null?`<span class="vg">${p.estoque} disponíveis</span>`:""}</div><div class="qty"><button type="button" data-pq="${i}" data-d="-1" aria-label="Menos">−</button><b id="pq${i}">0</b><button type="button" data-pq="${i}" data-d="1" aria-label="Mais" ${p.estoque===0?"disabled":""}>+</button></div></div>`).join("");
-      $("listaProdutos").addEventListener("click",e=>{const b=e.target.closest("[data-pq]");if(!b)return;const i=Number(b.dataset.pq),next=qtdProdutos[i]+Number(b.dataset.d);if(next<0||next>MAX||(produtos[i].estoque!==null&&next>produtos[i].estoque))return;qtdProdutos[i]=next;$("pq"+i).textContent=next;barra();});
-    }
     $("barra").hidden = false;
   }
   if (inicio > new Date()) { $("contagem").hidden = false; relogio(); timer = setInterval(relogio, 1000); }
@@ -165,9 +169,11 @@ function ir(p) {
   barra(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function barra() {
-  const n = pessoas(), np=qtdProdutos.reduce((a,b)=>a+b,0), somenteProdutos=qtd.some((v,i)=>v>0&&ingressos[i]?.tipo==="produto"); $("barQtd").textContent = somenteProdutos ? `Pedido de produtos · ${np} item(ns)` : `${n} ${n === 1 ? "participante" : "participantes"}${np?` · ${np} produto(s)`: ""}`; $("barTotal").textContent = brl(total());
+  const n = pessoas(), somenteProdutos=qtd.some((v,i)=>v>0&&ingressos[i]?.tipo==="produto"), selecionadas=qtd.reduce((a,b)=>a+b,0);
+  const unidadesProduto=qtd.reduce((sum,v,i)=>sum+(ingressos[i]?.tipo==="produto"?v:0),0);
+  $("barQtd").textContent = somenteProdutos ? `Pedido de produto · ${unidadesProduto} unidade(s)` : `${n} ${n === 1 ? "participante" : "participantes"}`; $("barTotal").textContent = brl(total());
   $("barra").hidden = !aberto || passo === "pagamento";
-  $("barBtn").disabled = n === 0 || (somenteProdutos && np === 0); $("barBtn").textContent = passo === "ingressos" ? "Continuar →" : (total() > 0 ? "Pagamento →" : "Concluir →");
+  $("barBtn").disabled = selecionadas === 0; $("barBtn").textContent = passo === "ingressos" ? "Continuar →" : (total() > 0 ? "Pagamento →" : "Concluir →");
 }
 document.querySelectorAll("[data-voltar]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.voltar)));
 $("btnRecuperar").addEventListener("click", recuperarIngressos);
@@ -179,10 +185,12 @@ $("barBtn").addEventListener("click", () => {
 
 let lista = [];
 function montarForm() {
-  lista = []; ingressos.forEach((t, i) => { for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i}); });
+  lista = []; ingressos.forEach((t, i) => { if(t.tipo==="produto"&&qtd[i]>0)lista.push({...t,ingressoIndex:i,pedidoQuantidade:qtd[i]});else for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i,pedidoQuantidade:1}); });
   const tamanhos = Array.isArray(ev.tamanhosCamisa) ? ev.tamanhosCamisa.filter(Boolean) : [];
   const somenteProdutos = lista.length>0 && lista.every(t=>t.tipo==="produto");
-  const ofereceCamisa = !somenteProdutos && tamanhos.length > 0;
+  const temProdutoCamisa=lista.some(t=>(t.itensInclusos||[]).some(x=>/camis(a|eta)/i.test(produtos.find(p=>String(p.id)===String(x.produtoId))?.nome||"")));
+  const legadoCamisa=!!ev.camisa&&!produtos.some(p=>/camis(a|eta)/i.test(p.nome||""))&&lista.some(t=>t.tipo!=="produto");
+  const ofereceCamisa = tamanhos.length > 0 && (temProdutoCamisa||legadoCamisa);
   if(somenteProdutos){$("identificacao").querySelector("h2").textContent="Dados para retirada";$("identificacao").querySelector(".sub").textContent="Informe quem será responsável por retirar os produtos.";}
   else{$("identificacao").querySelector("h2").textContent="Identificação";$("identificacao").querySelector(".sub").textContent="Preencha os dados de cada participante.";}
   $("participantes").innerHTML = lista.map((t, n) => `<div class="part"><h3>${n + 1}. ${esc(t.nome)}</h3>
@@ -197,9 +205,12 @@ function validar() {
   const e = $("formErro"); e.textContent = "";
   const ps = lerForm();
   for (let i = 0; i < ps.length; i++) {
-    if (ps[i].nome.length < 2) return (e.textContent = `Participante ${i + 1}: digite o nome completo.`, false);
-    const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `Participante ${i + 1}: WhatsApp inválido (com DDD).`, false);
-    if (ps[i].ing.tipo !== "produto" && Array.isArray(ev.tamanhosCamisa) && ev.tamanhosCamisa.length && !ps[i].tamanhoCamisa) return (e.textContent = `Participante ${i + 1}: selecione o tamanho da camisa.`, false);
+    if (ps[i].nome.length < 2) return (e.textContent = `Confira o nome informado.`, false);
+    const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `WhatsApp inválido (com DDD).`, false);
+    if (["produto","combo"].includes(ps[i].ing.tipo) && !(ps[i].ing.itensInclusos||[]).length) return (e.textContent = `A opção “${ps[i].ing.nome}” ainda não tem produtos vinculados.`, false);
+    const incluiCamisa=(ps[i].ing.itensInclusos||[]).some(x=>/camis(a|eta)/i.test(produtos.find(p=>String(p.id)===String(x.produtoId))?.nome||""));
+    const legadoCamisa=!!ev.camisa&&!produtos.some(p=>/camis(a|eta)/i.test(p.nome||""))&&ps[i].ing.tipo!=="produto";
+    if (Array.isArray(ev.tamanhosCamisa) && ev.tamanhosCamisa.length && (incluiCamisa||legadoCamisa) && !ps[i].tamanhoCamisa) return (e.textContent = `Confira o tamanho da camisa para ${ps[i].nome}.`, false);
   }
   return true;
 }
@@ -268,7 +279,7 @@ function gerarPixCopiaECola(chave, nome, cidade, valor) {
 }
 
 function montarPagamento() {
-  const linhas = ingressos.map((t, i) => qtd[i] ? `<div><span>${qtd[i]}x ${esc(t.nome)}</span><span>${brl(t.preco * qtd[i])}</span></div>` : "").join("") + produtos.map((p,i)=>qtdProdutos[i]?`<div><span>${qtdProdutos[i]}x ${esc(p.nome)}</span><span>${brl(p.preco*qtdProdutos[i])}</span></div>`:"").join("");
+  const linhas = ingressos.map((t, i) => qtd[i] ? `<div><span>${qtd[i]}x ${esc(t.nome)}</span><span>${brl(t.preco * qtd[i])}</span></div>` : "").join("");
   $("resumo").innerHTML = `<h3 style="margin:0 0 8px">Resumo do pedido</h3>${linhas}<div class="tot"><span>Total a pagar</span><span>${brl(total())}</span></div>`;
   const pixPayload = ev.pix ? gerarPixCopiaECola(ev.pix, ev.pixNome, ev.pixCidade, total()) : null;
   const qrPixUrl = pixPayload ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data=${encodeURIComponent(pixPayload)}` : "";
@@ -294,11 +305,11 @@ async function concluir() {
       if (credencial) linksIngressos.push({ nome:p.nome, telefone:p.tel, codigo:codigoRecuperacao, token:credencial.token, url:`${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
       participantes.push({
         nome:p.nome,telefone:p.tel,email:p.email,obs:p.obs,tamanhoCamisa:p.tamanhoCamisa,
-        ingressoId:p.ing.id,ingressoIndex:p.ing.ingressoIndex,
+        ingressoId:p.ing.id,ingressoIndex:p.ing.ingressoIndex,quantidadeOpcao:p.ing.pedidoQuantidade||1,
         ...(credencial?{ticketId:credencial.ticketId,ticketTokenHash:credencial.hash,recoveryCodeHash}:{})
       });
     }
-    const produtosSelecionados=produtos.map((p,i)=>({id:p.id,quantidade:qtdProdutos[i]||0})).filter(p=>p.quantidade>0);
+    const produtosSelecionados=[];
     const resposta=await fetch("/.netlify/functions/criar-inscricao-evento",{
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({eventoId,participantes,produtos:produtosSelecionados,valorTotal})

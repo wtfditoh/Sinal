@@ -34,13 +34,20 @@ exports.handler=async event=>{
    for(let i=0;i<attendees.length;i++){
     const a=attendees[i],ticket=(String(a.ingressoId)==="pedido-produtos"?{id:"pedido-produtos",nome:"Somente produtos",preco:0,tipo:"produto"}:null)||tickets.find((t,j)=>String(t.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];
     if(!ticket)throw new HttpErro(400,"Uma opção de inscrição não existe mais. Atualize a página.");
-    const price=Math.max(0,Number(ticket.preco)||0);total+=price;
+    const quantidadeOpcao=ticket.tipo==="produto"?Math.max(1,Math.min(10,Number(a.quantidadeOpcao)||1)):1;
+    const price=Math.max(0,Number(ticket.preco)||0)*quantidadeOpcao;total+=price;
     const ticketKey=String(ticket.id||`legacy-ticket-${Number(a.ingressoIndex)||0}`);
     if(ticket.tipo!=="produto")ticketCounts.set(ticketKey,(ticketCounts.get(ticketKey)||0)+1);
     const lines=[];
-    if(ticket.tipo==="produto"&&(attendees.length!==1||extras.length===0))throw new HttpErro(400,"Para comprar somente produtos, selecione apenas a opção “Somente produtos” e adicione os itens desejados.");
-    for(const inc of (Array.isArray(ticket.itensInclusos)?ticket.itensInclusos:[])){
-     const prod=pById.get(String(inc.produtoId));const q=Math.max(1,Math.min(99,Number(inc.quantidade)||1));
+    const inclusos=Array.isArray(ticket.itensInclusos)?ticket.itensInclusos:[];
+    if(ticket.tipo==="produto"&&(attendees.length!==1||inclusos.length===0))throw new HttpErro(400,"Esta opção de produto precisa ter ao menos um item vinculado e deve ser comprada separadamente.");
+    if(ticket.tipo==="produto"&&ticket.vagas!=null&&quantidadeOpcao>Number(ticket.vagas))throw new HttpErro(409,"A quantidade solicitada ultrapassa o limite desta opção.");
+    if(ticket.tipo==="combo"&&inclusos.length===0)throw new HttpErro(400,"Este combo está sem produtos vinculados. Atualize o evento ou escolha outra opção.");
+    const incluiCamisa=inclusos.some(inc=>/camis(a|eta)/i.test(clean(pById.get(String(inc.produtoId))?.nome)));
+    const legadoCamisa=!!ev.camisa&&ticket.tipo!=="produto"&&!products.some(p=>/camis(a|eta)/i.test(clean(p.nome)));
+    if((incluiCamisa||legadoCamisa)&&Array.isArray(ev.tamanhosCamisa)&&ev.tamanhosCamisa.length&&!ev.tamanhosCamisa.includes(clean(a.tamanhoCamisa)))throw new HttpErro(400,"Selecione um tamanho de camisa disponível.");
+    for(const inc of inclusos){
+     const prod=pById.get(String(inc.produtoId));const q=Math.max(1,Math.min(99,Number(inc.quantidade)||1))*(ticket.tipo==="produto"?quantidadeOpcao:1);
      if(!prod)throw new HttpErro(409,`O produto incluído em ${ticket.nome||"um combo"} não está mais disponível.`);
      lines.push({produtoId:String(prod.id),nome:clean(prod.nome),quantidade:q,retirado:0});
      stockUse.set(String(prod.id),(stockUse.get(String(prod.id))||0)+q);
@@ -87,7 +94,7 @@ exports.handler=async event=>{
      nome:clean(a.nome),telefone:clean(a.telefone),telefoneNormalizado:clean(a.telefone).replace(/\D/g,"").replace(/^55(?=\d{10,11})/,""),
      acompanhantes:0,obs:clean(a.obs)||null,email:clean(a.email)||null,tamanhoCamisa:clean(a.tamanhoCamisa)||null,
      ingresso:clean(ticket.nome)||"Inscrição",ingressoId:String(ticket.id||`legacy-ticket-${Number(a.ingressoIndex)||0}`),permiteEntrada:ticket.tipo!=="produto",
-     valor:Math.max(0,Number(ticket.preco)||0)+(i===0?extraTotal:0),status:total>0?"aguardando pagamento":"confirmado",
+     valor:Math.max(0,Number(ticket.preco)||0)*(ticket.tipo==="produto"?Math.max(1,Math.min(10,Number(a.quantidadeOpcao)||1)):1)+(i===0?extraTotal:0),status:total>0?"aguardando pagamento":"confirmado",
      pedido,itensEntregas:lines,criadoEm:new Date()
     };
     if(ev.controleEntrada){
@@ -98,7 +105,7 @@ exports.handler=async event=>{
    }
    if(stockUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size?{produtos:products}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
    if(participantesAcesso>0)tx.set(countRef,{n:nAtual+participantesAcesso});
-   return{total,participantes:attendees.length};
+   return{total,participantes:participantesAcesso};
   });
   return{statusCode:200,headers,body:JSON.stringify({ok:true,pedido,total:resultado.total,participantes:resultado.participantes})};
  }catch(e){

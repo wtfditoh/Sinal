@@ -46,7 +46,8 @@ exports.handler=async event=>{
    if(modo==="camisa"){
     if(!base.tamanhoCamisa)throw new HttpErro(409,"Esta inscrição não possui tamanho de camisa registrado.");
     if(p.camisaRetiradaEm)throw new HttpErro(409,`Camisa já retirada por ${p.nome||"participante"}`);
-    tx.update(inRef,{camisaRetiradaEm:agora,camisaRetiradaPor:"leitor-evento"});
+    const itensAtualizados=base.produtos.map(x=>/camis(a|eta)/i.test(String(x.nome||""))?{...x,retirado:Number(x.quantidade||0),retiradoEm:agora}:x);
+    tx.update(inRef,{camisaRetiradaEm:agora,camisaRetiradaPor:"leitor-evento",...(itensAtualizados.some((x,i)=>x!==base.produtos[i])?{itensEntregas:itensAtualizados}:{})});
     return{nome:base.nome,detalhe:`Retirada da camisa tamanho ${base.tamanhoCamisa} registrada.`};
    }
    if(!base.produtos.length)throw new HttpErro(409,"Este ingresso não possui produtos vinculados para retirada.");

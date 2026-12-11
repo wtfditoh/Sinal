@@ -144,7 +144,7 @@ function ativarInscricoes(container) {
       const box = document.getElementById("lista-" + btn.dataset.lista);
       if (box.style.display !== "none") { box.style.display = "none"; return; }
       const snap = await getDocs(collection(db, "eventos", btn.dataset.lista, "inscricoes"));
-      const itens = snap.docs.map((d) => d.data()).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+      const itens = snap.docs.map((d) => d.data()).filter(i=>i.permiteEntrada!==false).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       box.innerHTML = itens.length ? itens.map((i) => {
         const tel = String(i.telefone || "").replace(/\D/g, "");
         const total = 1 + (i.acompanhantes || 0);

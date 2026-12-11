@@ -1,5 +1,6 @@
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = value => Number(value || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const num = value => Number(String(value ?? 0).replace(",",".")) || 0;
 const defaults = {tickets:[],schedule:[],faq:[],products:[]};
 const state = {};
 function uid(){return globalThis.crypto?.randomUUID?.() || `item-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;}
@@ -11,11 +12,11 @@ function rowCard(scope,kind,item,index){
  const remove=`<button type="button" class="evb-remove" data-remove="${index}" aria-label="Remover">Remover</button>`;
  if(kind==="tickets") return `<article class="evb-card" data-row="${index}">
   <div class="evb-card-head"><b>Opção de inscrição ${index+1}</b>${remove}</div>
-  <div class="evb-grid">${field("Nome da opção","nome",item.nome)}${field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field("Limite de unidades","vagas",item.vagas ?? "","number","Sem limite")}</div>
+  <div class="evb-grid">${field("Nome da opção","nome",item.nome)}${item.tipo==="produto"?`<div class="evb-field"><span>Preço desta opção</span><b data-product-price>${brl((item.itensInclusos||[]).reduce((sum,inc)=>{const prod=(state[scope]?.products||[]).find(p=>String(p.id)===String(inc.produtoId));return sum+(num(prod?.preco))*Math.max(1,Number(inc.quantidade)||1);},0))}</b><small>Calculado pelo preço dos produtos vinculados.</small></div>`:field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field(item.tipo==="produto"?"Limite por pedido":"Limite de inscrições","vagas",item.vagas ?? "","number","Sem limite")}</div>
   <label class="evb-field"><span>Descrição</span><input data-key="descricao" value="${esc(item.descricao||"")}" placeholder="Ex.: Acesso ao evento com camiseta oficial"></label>
-  <label class="evb-field"><span>Tipo de opção</span><select data-key="tipo"><option value="acesso" ${(!item.tipo||item.tipo==="acesso")?"selected":""}>Ingresso com acesso</option><option value="combo" ${item.tipo==="combo"?"selected":""}>Combo / kit com produtos</option><option value="produto" ${item.tipo==="produto"?"selected":""}>Compra de produtos (sem entrada)</option></select></label>
-  ${item.tipo==="combo"?`<div class="evb-includes"><b>Produtos incluídos no kit</b>${(state[scope]?.products||[]).length?(state[scope].products.map(prod=>{const inc=(item.itensInclusos||[]).find(x=>x.produtoId===prod.id);return `<label><input type="checkbox" data-include="${esc(prod.id)}" ${inc?"checked":""} ${prod.estoque===0&&!inc?"disabled":""}><span>${esc(prod.nome)}${prod.estoque===0?" · sem estoque":""}</span><input aria-label="Quantidade de ${esc(prod.nome)}" type="number" min="1" max="99" data-include-q="${esc(prod.id)}" value="${inc?.quantidade||1}" ${inc?"":"disabled"}></label>`;}).join("")):'<small>Cadastre produtos acima para montar o kit.</small>'}</div>`:""}
-  <small class="evb-hint">Ingressos criam um QR Code por participante. Combos também liberam os produtos selecionados.</small>
+  <label class="evb-field"><span>Tipo de opção</span><select data-key="tipo"><option value="acesso" ${(!item.tipo||item.tipo==="acesso")?"selected":""}>Inscrição (com entrada)</option><option value="produto" ${item.tipo==="produto"?"selected":""}>Só produto (sem inscrição/entrada)</option><option value="combo" ${item.tipo==="combo"?"selected":""}>Combo (inscrição + produto)</option></select></label>
+  ${["combo","produto"].includes(item.tipo)?`<div class="evb-includes"><b>${item.tipo==="produto"?"Produto(s) desta opção":"Produtos incluídos no combo"}</b>${(state[scope]?.products||[]).length?(state[scope].products.map(prod=>{const inc=(item.itensInclusos||[]).find(x=>x.produtoId===prod.id);return `<label><input type="checkbox" data-include="${esc(prod.id)}" ${inc?"checked":""} ${prod.estoque===0&&!inc?"disabled":""}><span>${esc(prod.nome)}${prod.estoque===0?" · sem estoque":""}</span><input aria-label="Quantidade de ${esc(prod.nome)}" type="number" min="1" max="99" data-include-q="${esc(prod.id)}" value="${inc?.quantidade||1}" ${inc?"":"disabled"}></label>`;}).join("")):'<small>Cadastre o produto na seção Produtos do evento para vinculá-lo a esta opção.</small>'}</div>`:""}
+  <small class="evb-hint">${item.tipo==="produto"?"Gera comprovante de retirada, mas não reserva vaga nem conta como participante.":item.tipo==="combo"?"Gera ingresso com acesso e vincula os produtos ao mesmo QR Code.":"Gera ingresso e conta uma vaga/participante."}</small>
  </article>`;
  if(kind==="schedule") return `<article class="evb-card" data-row="${index}">
   <div class="evb-card-head"><b>Atividade ${index+1}</b>${remove}</div>
@@ -31,7 +32,7 @@ function rowCard(scope,kind,item,index){
   <div class="evb-card-head"><b>Produto ${index+1}</b>${remove}</div>
   <div class="evb-grid">${field("Nome do produto","nome",item.nome)}${field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field("Estoque","estoque",item.estoque ?? "","number","Sem limite")}</div>
   ${field("Descrição (opcional)","descricao",item.descricao)}
-  <small class="evb-hint">O controle de venda e retirada deste produto será vinculado à inscrição do evento.</small>
+  <small class="evb-hint">Vincule este produto a uma opção “Só produto” ou a um combo para controlar venda, estoque e retirada.</small>
  </article>`;
 }
 function normalize(kind,items){
@@ -48,7 +49,7 @@ function mount(scope,kind,items){
   card.querySelectorAll("[data-key]").forEach(input=>input.addEventListener("input",()=>{
    const key=input.dataset.key; arr[idx][key]=input.value;
    if(kind==="products")mount(scope,"tickets");
-   if(key==="tipo"){if(input.value!=="combo")arr[idx].itensInclusos=[];mount(scope,kind);}
+   if(key==="tipo"){if(!["combo","produto"].includes(input.value))arr[idx].itensInclusos=[];mount(scope,kind);}
   }));
   card.querySelectorAll("[data-include]").forEach(input=>input.addEventListener("change",()=>{
    const id=input.dataset.include, list=arr[idx].itensInclusos||[];
@@ -60,6 +61,10 @@ function mount(scope,kind,items){
   card.querySelectorAll("[data-include-q]").forEach(input=>input.addEventListener("input",()=>{
    const item=(arr[idx].itensInclusos||[]).find(x=>x.produtoId===input.dataset.includeQ);
    if(item)item.quantidade=Math.max(1,Math.min(99,Number(input.value)||1));
+   if(arr[idx].tipo==="produto"){
+    const total=(arr[idx].itensInclusos||[]).reduce((sum,inc)=>{const prod=(state[scope].products||[]).find(p=>String(p.id)===String(inc.produtoId));return sum+(num(prod?.preco))*Math.max(1,Number(inc.quantidade)||1);},0);
+    const price=card.querySelector("[data-product-price]");if(price)price.textContent=brl(total);
+   }
   }));
  });
 }
@@ -105,7 +110,7 @@ function add(scope,kind){
 function get(scope){
  init(scope);
  const s=state[scope];
- const tickets=s.tickets.map(({_id,...x})=>({...x,id:x.id||uid(),itensInclusos:Array.isArray(x.itensInclusos)?x.itensInclusos.map(y=>({produtoId:y.produtoId,quantidade:Math.max(1,Number(y.quantidade)||1)})):[],nome:String(x.nome||"").trim(),preco:x.tipo==="produto"?0:(Number(String(x.preco??0).replace(",","."))||0),vagas:x.vagas===""||x.vagas==null?null:Math.max(0,Number(x.vagas)||0),tipo:["acesso","produto","combo"].includes(String(x.tipo).toLowerCase())?String(x.tipo).toLowerCase():"acesso"})).filter(x=>x.nome);
+ const tickets=s.tickets.map(({_id,...x})=>({...x,id:x.id||uid(),itensInclusos:Array.isArray(x.itensInclusos)?x.itensInclusos.map(y=>({produtoId:y.produtoId,quantidade:Math.max(1,Number(y.quantidade)||1)})):[],nome:String(x.nome||"").trim(),preco:x.tipo==="produto"?s.products.reduce((sum,p)=>{const inc=(x.itensInclusos||[]).find(y=>String(y.produtoId)===String(p.id));return sum+(inc?(num(p.preco))*Math.max(1,Number(inc.quantidade)||1):0);},0):(Number(String(x.preco??0).replace(",","."))||0),vagas:x.vagas===""||x.vagas==null?null:Math.max(0,Number(x.vagas)||0),tipo:["acesso","produto","combo"].includes(String(x.tipo).toLowerCase())?String(x.tipo).toLowerCase():"acesso"})).filter(x=>x.nome);
  const schedule=s.schedule.map(({_id,...x})=>({dia:String(x.dia||"").trim(),hora:String(x.hora||"").trim(),titulo:String(x.titulo||"").trim()})).filter(x=>x.titulo);
  const faq=s.faq.map(({_id,...x})=>({p:String(x.p||"").trim(),r:String(x.r||"").trim()})).filter(x=>x.p&&x.r);
  const products=s.products.map(({_id,...x})=>({...x,id:x.id||uid(),nome:String(x.nome||"").trim(),preco:Number(String(x.preco??0).replace(",","."))||0,estoque:x.estoque===""||x.estoque==null?null:Math.max(0,Number(x.estoque)||0),descricao:String(x.descricao||"").trim()})).filter(x=>x.nome);
