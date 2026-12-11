@@ -1,27 +1,134 @@
-.f-preto{background:#000}.f-branco{background:#fff}
+.f-preto{background:#000}
+.f-branco{background:#fff}
 .f-noite{background:linear-gradient(160deg,#080d25,#211747 55%,#090d20)}
 .f-vinho{background:linear-gradient(145deg,#210611,#68152f 58%,#16040e)}
 .f-mar{background:linear-gradient(160deg,#03202d,#075b64 55%,#02151f)}
-/* Aurora: cortinas luminosas em camadas, com movimento independente. */
-.f-aurora{background:radial-gradient(ellipse at 50% 110%,#071b35 0%,#050817 68%)}
-.f-aurora::before,.f-aurora::after{content:"";position:absolute;inset:-35%;pointer-events:none;filter:blur(22px);opacity:.9}
-.f-aurora::before{background:conic-gradient(from 210deg at 50% 50%,transparent 0 18%,#14a88a88 24%,#3c55d988 34%,#9c45c988 43%,transparent 54% 100%);animation:aurora-danca 13s ease-in-out infinite alternate}
-.f-aurora::after{background:radial-gradient(ellipse at 30% 35%,#18d6a455,transparent 42%),radial-gradient(ellipse at 70% 42%,#7555ff66,transparent 44%);animation:aurora-brilho 8s ease-in-out infinite alternate}
-/* Fogo: base escura, labaredas ascendentes e pulsação quente. */
-.f-fogo{background:radial-gradient(ellipse at 50% 105%,#ff8a18 0%,#8e2508 28%,#260706 62%,#080303 100%);overflow:hidden}
-.f-fogo::before{content:"";position:absolute;inset:-18% -30%;background:radial-gradient(ellipse at 18% 100%,#ffdf5a 0 5%,#ff6a0a 17%,transparent 43%),radial-gradient(ellipse at 42% 105%,#ffd45b 0 7%,#e93608 22%,transparent 48%),radial-gradient(ellipse at 68% 102%,#ffb52e 0 6%,#c51c08 23%,transparent 47%),radial-gradient(ellipse at 90% 105%,#ffe17a 0 4%,#f04a09 20%,transparent 45%);filter:blur(15px);transform-origin:bottom;animation:chamas-sobem 2.8s ease-in-out infinite alternate}
-.f-fogo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#ff9d1822,transparent 55%);animation:fogo-pulsa 1.4s ease-in-out infinite alternate}
-/* Céu: estrelas cintilantes e nuvens que atravessam a tela. */
+.f-dourado{background:radial-gradient(circle at 25% 20%,#5a4116 0%,#261808 48%,#0d0804 100%)}
+.f-esmeralda{background:linear-gradient(155deg,#041c17 0%,#0b4a3c 52%,#041310 100%)}
+.f-crepusculo{background:linear-gradient(170deg,#120b2e 0%,#4d1d4d 45%,#9c3d38 82%,#261019 100%)}
+.f-deserto{background:linear-gradient(165deg,#1d120b 0%,#5c351e 50%,#21130b 100%)}
+
+/* Aurora: véus boreais fluidos com profundidade e ondas suaves */
+.f-aurora{background:radial-gradient(ellipse at 50% 115%,#0a2342 0%,#050918 65%,#02040a 100%);overflow:hidden}
+.f-aurora::before,.f-aurora::after{content:"";position:absolute;inset:-40%;pointer-events:none;mix-blend-mode:screen}
+.f-aurora::before{
+  background:
+    radial-gradient(ellipse 65% 28% at 28% 42%,#15e6b488 0%,transparent 70%),
+    radial-gradient(ellipse 70% 30% at 68% 36%,#4f6bff88 0%,transparent 72%),
+    radial-gradient(ellipse 60% 26% at 52% 55%,#b84dff77 0%,transparent 70%);
+  filter:blur(26px);
+  animation:aurora-veu 14s ease-in-out infinite alternate
+}
+.f-aurora::after{
+  background:
+    conic-gradient(from 195deg at 45% 48%,transparent 0 14%,#19f0bd66 22%,#3d7aff66 31%,#a64dff55 40%,transparent 52% 100%);
+  filter:blur(32px);
+  animation:aurora-onda 19s ease-in-out infinite alternate
+}
+
+/* Fogo: brasa profunda na base, labaredas orgânicas e centelhas subindo */
+.f-fogo{background:radial-gradient(ellipse at 50% 108%,#3b0904 0%,#180302 52%,#060101 100%);overflow:hidden}
+.f-fogo::before{
+  content:"";position:absolute;inset:-25% -20% -10%;pointer-events:none;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse 22% 48% at 18% 98%,#ffae34bb 0%,#e63e0088 38%,transparent 72%),
+    radial-gradient(ellipse 28% 58% at 38% 102%,#ffd25acc 0%,#ff550099 42%,transparent 75%),
+    radial-gradient(ellipse 26% 54% at 62% 100%,#ffbe3bbb 0%,#d9320088 40%,transparent 74%),
+    radial-gradient(ellipse 24% 46% at 83% 98%,#ff9e2cbb 0%,#c9280088 38%,transparent 72%);
+  filter:blur(22px);
+  transform-origin:50% 100%;
+  animation:fogo-chama 4.2s ease-in-out infinite alternate
+}
+.f-fogo::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(2px 2px at 16% 82%,#ffd97d 95%,transparent),
+    radial-gradient(1.5px 1.5px at 31% 74%,#ff9d3b 95%,transparent),
+    radial-gradient(2px 2px at 47% 88%,#ffe49e 95%,transparent),
+    radial-gradient(1.5px 1.5px at 64% 79%,#ffae42 95%,transparent),
+    radial-gradient(2px 2px at 79% 85%,#ffd269 95%,transparent),
+    radial-gradient(1.5px 1.5px at 88% 72%,#ff8c24 95%,transparent),
+    linear-gradient(0deg,#ff6a002b 0%,transparent 48%);
+  animation:fogo-centelhas 5.5s linear infinite
+}
+
+/* Céu: estrelas cintilantes e nuvens que atravessam a tela */
 .f-ceu{background:linear-gradient(180deg,#020817 0%,#102c55 58%,#4b6792 100%);overflow:hidden}
 .f-ceu::before{content:"";position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),radial-gradient(1px 1px at 34% 12%,#fff 98%,transparent),radial-gradient(2px 2px at 57% 24%,#fff 98%,transparent),radial-gradient(1px 1px at 78% 14%,#fff 98%,transparent),radial-gradient(2px 2px at 91% 35%,#fff 98%,transparent),radial-gradient(1px 1px at 23% 42%,#fff 98%,transparent),radial-gradient(1px 1px at 68% 48%,#fff 98%,transparent);background-size:100% 100%;animation:estrelas 3s ease-in-out infinite alternate}
 .f-ceu::after{content:"";position:absolute;left:-45%;top:25%;width:190%;height:42%;background:radial-gradient(ellipse at 30% 50%,#b7d7f044 0 12%,transparent 42%),radial-gradient(ellipse at 70% 45%,#d5e8ff33 0 14%,transparent 45%);filter:blur(18px);animation:nuvens 28s linear infinite alternate}
-@keyframes aurora-danca{0%{transform:translate(-8%,8%) rotate(-8deg) scale(.9)}100%{transform:translate(9%,-7%) rotate(12deg) scale(1.15)}}
-@keyframes aurora-brilho{0%{opacity:.45;transform:translateX(-5%)}100%{opacity:1;transform:translateX(7%)}}
-@keyframes chamas-sobem{0%{transform:translateY(8%) scaleX(.94) skewX(-3deg);filter:blur(17px)}100%{transform:translateY(-5%) scaleX(1.08) skewX(3deg);filter:blur(11px)}}
-@keyframes fogo-pulsa{0%{opacity:.25}100%{opacity:.75}}
+
+/* Oceano: ondas profundas e reflexos de luz na água */
+.f-oceano{background:linear-gradient(180deg,#02101d 0%,#06354d 52%,#0a586e 100%);overflow:hidden}
+.f-oceano::before{
+  content:"";position:absolute;inset:-25%;pointer-events:none;mix-blend-mode:screen;
+  background:
+    radial-gradient(ellipse 65% 22% at 30% 35%,#38d6f544 0%,transparent 70%),
+    radial-gradient(ellipse 70% 24% at 70% 62%,#1aa6d944 0%,transparent 72%);
+  filter:blur(24px);
+  animation:oceano-luz 11s ease-in-out infinite alternate
+}
+.f-oceano::after{
+  content:"";position:absolute;left:-20%;right:-20%;bottom:-15%;height:55%;pointer-events:none;
+  background:radial-gradient(ellipse 60% 35% at 50% 60%,#4ee2ff26 0%,transparent 75%);
+  filter:blur(18px);
+  animation:oceano-mare 7s ease-in-out infinite alternate
+}
+
+/* Glória: feixes dourados suaves irradiando do alto */
+.f-gloria{background:radial-gradient(ellipse at 50% -10%,#5c4214 0%,#1f1407 52%,#090603 100%);overflow:hidden}
+.f-gloria::before{
+  content:"";position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:screen;
+  background:conic-gradient(from 165deg at 50% 0%,transparent 0 12%,#ffd97d44 17%,transparent 22% 27%,#ffbe4238 32%,transparent 38% 44%,#ffe7a344 49%,transparent 55% 100%);
+  filter:blur(20px);
+  transform-origin:50% 0%;
+  animation:gloria-raios 12s ease-in-out infinite alternate
+}
+.f-gloria::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 15%,#ffd56b33 0%,transparent 55%);
+  animation:gloria-pulso 6s ease-in-out infinite alternate
+}
+
+/* Nebulosa: cosmos profundo com poeira estelar em movimento lento */
+.f-nebulosa{background:radial-gradient(ellipse at 30% 25%,#1b1038 0%,#090617 58%,#030208 100%);overflow:hidden}
+.f-nebulosa::before{
+  content:"";position:absolute;inset:-35%;pointer-events:none;mix-blend-mode:screen;
+  background:
+    radial-gradient(circle at 35% 40%,#8c4dff55 0%,transparent 48%),
+    radial-gradient(circle at 68% 58%,#ff4da644 0%,transparent 46%),
+    radial-gradient(circle at 52% 28%,#3b82f644 0%,transparent 45%);
+  filter:blur(28px);
+  animation:nebulosa-gira 22s ease-in-out infinite alternate
+}
+.f-nebulosa::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 15% 22%,#fff 95%,transparent),
+    radial-gradient(1px 1px at 42% 16%,#fff 95%,transparent),
+    radial-gradient(2px 2px at 73% 29%,#fff 95%,transparent),
+    radial-gradient(1px 1px at 26% 68%,#fff 95%,transparent),
+    radial-gradient(1.5px 1.5px at 84% 74%,#fff 95%,transparent),
+    radial-gradient(1px 1px at 59% 83%,#fff 95%,transparent);
+  animation:estrelas 4s ease-in-out infinite alternate
+}
+
+@keyframes aurora-veu{0%{transform:translate(-6%,5%) scale(.95) skewX(-6deg)}100%{transform:translate(7%,-6%) scale(1.08) skewX(6deg)}}
+@keyframes aurora-onda{0%{transform:rotate(-8deg) scale(1)}100%{transform:rotate(10deg) scale(1.12)}}
+@keyframes fogo-chama{0%{transform:translateY(4%) scaleX(.96) scaleY(.95) skewX(-2deg);opacity:.85}50%{transform:translateY(-2%) scaleX(1.03) scaleY(1.04) skewX(1.5deg);opacity:1}100%{transform:translateY(-5%) scaleX(.98) scaleY(1.07) skewX(-1.5deg);opacity:.9}}
+@keyframes fogo-centelhas{0%{transform:translateY(6%);opacity:.45}50%{opacity:.95}100%{transform:translateY(-14%);opacity:.35}}
 @keyframes estrelas{0%{opacity:.45}100%{opacity:1}}
 @keyframes nuvens{0%{transform:translateX(-8%) translateY(5%)}100%{transform:translateX(8%) translateY(-5%)}}
-@media(prefers-reduced-motion:reduce){.f-aurora::before,.f-aurora::after,.f-fogo::before,.f-fogo::after,.f-ceu::before,.f-ceu::after{animation:none!important}}
-\n#fundo,#previa-fundo{isolation:isolate}\n#fundo::before,#fundo::after,#previa-fundo::before,#previa-fundo::after{z-index:0}\n
+@keyframes oceano-luz{0%{transform:translate(-5%,-3%) scale(.96)}100%{transform:translate(6%,4%) scale(1.06)}}
+@keyframes oceano-mare{0%{transform:translateY(4%) scaleX(.95)}100%{transform:translateY(-4%) scaleX(1.05)}}
+@keyframes gloria-raios{0%{transform:rotate(-5deg) scale(.98);opacity:.75}100%{transform:rotate(5deg) scale(1.05);opacity:1}}
+@keyframes gloria-pulso{0%{opacity:.5}100%{opacity:.95}}
+@keyframes nebulosa-gira{0%{transform:translate(-5%,4%) rotate(-6deg) scale(.96)}100%{transform:translate(6%,-5%) rotate(7deg) scale(1.08)}}
+
+@media(prefers-reduced-motion:reduce){
+  .f-aurora::before,.f-aurora::after,.f-fogo::before,.f-fogo::after,.f-ceu::before,.f-ceu::after,.f-oceano::before,.f-oceano::after,.f-gloria::before,.f-gloria::after,.f-nebulosa::before,.f-nebulosa::after{animation:none!important}
+}
+
+#fundo,#previa-fundo{isolation:isolate}
+#fundo::before,#fundo::after,#previa-fundo::before,#previa-fundo::after{z-index:0}
 #previa-fundo{z-index:0}#previa-palco{z-index:1}
 .mini{position:relative;overflow:hidden;isolation:isolate}.mini::before,.mini::after{z-index:-1}

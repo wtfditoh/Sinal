@@ -4,7 +4,23 @@ import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12
 import { mudar } from "./controle.js";
 
 const $ = (id) => document.getElementById(id);
-const NOMES = { preto: "Preto", branco: "Branco", noite: "Noite", vinho: "Vinho", mar: "Mar", aurora: "Aurora (animado)", fogo: "Fogo (animado)", ceu: "Céu (animado)" };
+const NOMES = {
+  preto: "Preto",
+  branco: "Branco",
+  noite: "Noite",
+  vinho: "Vinho",
+  mar: "Mar",
+  dourado: "Dourado",
+  esmeralda: "Esmeralda",
+  crepusculo: "Crepúsculo",
+  deserto: "Deserto",
+  aurora: "Aurora (animado)",
+  fogo: "Fogo (animado)",
+  ceu: "Céu (animado)",
+  oceano: "Oceano (animado)",
+  gloria: "Glória (animado)",
+  nebulosa: "Nebulosa (animado)",
+};
 const mini = (nome, classe, onclick) => Object.assign(document.createElement("button"), { textContent: nome, className: `mini ${classe}`, onclick });
 
 $("prontos").replaceChildren(...Object.entries(NOMES).map(([id, nome]) =>
