@@ -2,7 +2,9 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Controle do telão</title>
 <meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="ui.css" rel="stylesheet"><link href="fundos.css" rel="stylesheet">
+<link href="ui.css" rel="stylesheet">
+<link href="fundos.css" rel="stylesheet">
+<link href="controle-visual.css" rel="stylesheet">
 <style>
 .bloco{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px;margin-bottom:16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .bloco h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em}
@@ -31,10 +33,23 @@
 body[data-aba=biblia] [data-so]:not([data-so~=biblia]),body[data-aba=louvor] [data-so]:not([data-so~=louvor]),body[data-aba=aviso] [data-so]:not([data-so~=aviso]),body[data-aba=culto] [data-so]:not([data-so~=culto]),body[data-aba=fundo] [data-so]:not([data-so~=fundo]){display:none!important}
 #opcoes{max-height:55vh;overflow:auto}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px}
-.grade.livros{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.grade.livros{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grade .item{margin:0;text-align:center;font-weight:700}
 .fixo{display:grid;gap:8px}
-.mini{min-height:64px;border:1.5px solid var(--line);border-radius:var(--r-md);color:#fff;font-weight:700;text-shadow:0 1px 3px #000}.mini.f-branco{color:#111;text-shadow:none}
+.mini{min-height:68px;height:68px;border:1.5px solid var(--line);border-radius:var(--r-md);color:#fff;font-weight:700;text-shadow:0 1px 3px #000;display:flex;align-items:center;justify-content:center;text-align:center}.mini.f-branco{color:#111;text-shadow:none}
+
+/* Ajustes específicos por aba para ficar mais intuitiva na operação ao vivo */
+.aba-dica{font-size:12px;color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+body[data-aba=biblia] #passo{font-size:16px;font-weight:800;color:var(--ink)}
+body[data-aba=biblia] #opcoes{border-top:1px solid var(--line);padding-top:10px}
+body[data-aba=biblia] #acoes{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px}
+body[data-aba=louvor] #busca{background:var(--bg);border-color:color-mix(in srgb,var(--violet-2) 35%,var(--line))}
+body[data-aba=louvor] #vNome{font-size:19px}
+body[data-aba=aviso] textarea#letra{min-height:130px}
+body[data-aba=culto] #nomeSeq{font-weight:600}
+body[data-aba=fundo] label.sub{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px}
+body[data-aba=fundo] input[type=color]{width:52px;min-height:38px;padding:2px;border-radius:10px;cursor:pointer}
+body[data-aba=fundo] input[type=checkbox]{width:20px;height:20px;accent-color:var(--violet)}
 </style></head><body data-aba="biblia">
 <div class="app-shell">
 <div class="topbar"><div class="brand"><a class="icon-btn" href="equipe.html" aria-label="Voltar" style="display:grid;place-items:center">‹</a><div class="brand-name">SINAL</div></div><a class="btn" href="telao.html" target="_blank">Abrir telão</a></div>
@@ -50,28 +65,37 @@ body[data-aba=biblia] [data-so]:not([data-so~=biblia]),body[data-aba=louvor] [da
 
 <div class="seg" role="group" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvores</button><button class="seg-btn" data-ir="aviso">Avisos</button><button class="seg-btn" data-ir="culto">Culto</button><button class="seg-btn" data-ir="fundo">Fundos</button></div>
 
-<section class="bloco" data-so="biblia"><select id="versao" aria-label="Tradução"><option value="">Almeida (uso livre)</option></select>
+<section class="bloco" data-so="biblia">
+<div class="aba-dica">1. Escolha livro → 2. Capítulo → 3. Toque nos versículos para enviar ou adicionar à sequência.</div>
+<select id="versao" aria-label="Tradução">
+  <option value="aar" selected>Almeida Revista e Atualizada (AAR)</option>
+  <option value="">Almeida (uso livre)</option>
+</select>
 <div class="linha" style="align-items:center;justify-content:space-between"><h2 id="passo"></h2><button class="btn" id="voltar">Voltar</button></div>
 <div id="opcoes"></div>
 <div id="acoes" class="fixo"><div class="sub" id="contagem"></div><button class="btn btn-primary" id="enviarVersos">Enviar ao telão</button><button class="btn" id="somarVersos">Adicionar à sequência</button></div>
 <div id="caps" class="dupla"><button class="btn" id="capAnt">Capítulo anterior</button><button class="btn" id="capSeg">Próximo capítulo</button></div></section>
 
 <div data-so="louvor">
-<section class="bloco" id="l-lista"><button class="btn btn-primary" id="novoLouvor">+ Novo louvor</button><input id="busca" type="search" placeholder="Buscar por nome, cantor ou trecho"><div id="louvores"></div><details><summary>Importar vários (TXT ou CSV)</summary><input id="arquivo" type="file" accept=".txt,.csv"></details></section>
-<section class="bloco" id="l-ver" hidden><button class="btn" id="fechar">‹ Todos os louvores</button><h2 id="vNome"></h2><button class="btn btn-primary" id="projetar">Projetar do começo</button><div class="sub">Ou toque no trecho que quer no telão.</div><div id="vSlides"></div><button class="btn" id="somarLouvor">Adicionar à sequência</button><div class="dupla"><button class="btn" id="editar">Editar</button><button class="btn" id="favorito"></button></div></section>
-<section class="bloco" id="l-editar" hidden><input id="lNome" placeholder="Nome do louvor"><input id="lArtista" placeholder="Cantor ou grupo"><button class="btn" id="procurar">Procurar a letra na internet</button><textarea id="lLetra" rows="12" placeholder="Cole a letra aqui"></textarea><div class="sub" id="conta"></div><button class="btn btn-primary" id="salvar">Salvar</button><button class="btn" id="cancelar">Cancelar</button><button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button></section>
+<section class="bloco" id="l-lista">
+<div class="aba-dica">Busque por título, cantor ou trecho da letra — ou crie um novo louvor para projetar.</div>
+<button class="btn btn-primary" id="novoLouvor">+ Novo louvor</button><input id="busca" type="search" placeholder="Buscar por nome, cantor ou trecho"><div id="louvores"></div><details><summary>Importar vários (TXT ou CSV)</summary><input id="arquivo" type="file" accept=".txt,.csv"></details></section>
+<section class="bloco" id="l-ver" hidden><button class="btn" id="fechar">‹ Todos os louvores</button><h2 id="vNome"></h2><button class="btn btn-primary" id="projetar">Projetar do começo</button><div class="sub">Toque direto na estrofe ou refrão que deseja jogar no telão.</div><div id="vSlides"></div><button class="btn" id="somarLouvor">Adicionar à sequência</button><div class="dupla"><button class="btn" id="editar">Editar</button><button class="btn" id="favorito"></button></div></section>
+<section class="bloco" id="l-editar" hidden><input id="lNome" placeholder="Nome do louvor"><input id="lArtista" placeholder="Cantor ou grupo"><button class="btn" id="procurar">Procurar a letra na internet</button><textarea id="lLetra" rows="12" placeholder="Cole a letra aqui (separe estrofes com linha em branco)"></textarea><div class="sub" id="conta"></div><button class="btn btn-primary" id="salvar">Salvar</button><button class="btn" id="cancelar">Cancelar</button><button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button></section>
 </div>
 
-<section class="bloco" data-so="aviso"><h2>Salvos</h2><div id="midias"></div></section>
+<section class="bloco" data-so="aviso"><h2>Salvos</h2><div class="aba-dica">Toque em um aviso ou mídia salva para carregar ou projetar rápido.</div><div id="midias"></div></section>
 
-<section class="bloco" data-so="culto"><h2>Sequência do culto</h2><select id="abrirSeq" aria-label="Sequências salvas"></select>
+<section class="bloco" data-so="culto"><h2>Sequência do culto</h2>
+<div class="aba-dica">Monte a ordem do culto com louvores, passagens e avisos para avançar sem correria.</div>
+<select id="abrirSeq" aria-label="Sequências salvas"></select>
 <input id="nomeSeq" placeholder="Nome (ex.: Domingo à noite)"><div id="itens"></div>
 <button class="btn btn-primary" id="salvarSeq">Salvar sequência</button>
 <div class="dupla"><button class="btn" id="duplicar" hidden>Duplicar</button><button class="btn btn-excluir" id="excluirSeq" hidden>Excluir</button></div></section>
 
 <section class="bloco" data-so="aviso"><h2>Conteúdo</h2>
 <input id="titulo" placeholder="Título ou referência">
-<input id="categoria" data-so="aviso" placeholder="Categoria">
+<input id="categoria" data-so="aviso" placeholder="Categoria (ex.: Avisos, Oferta, Jovens)">
 <textarea id="letra" rows="8" placeholder="Uma linha em branco separa os slides"></textarea>
 <input id="imagem" data-so="aviso" type="url" placeholder="Link de imagem https://">
 <label class="sub" data-so="aviso">Ou envie uma imagem (até 4 MB)<input id="arquivo-img" type="file" accept="image/*"></label>
@@ -83,7 +107,7 @@ body[data-aba=biblia] [data-so]:not([data-so~=biblia]),body[data-aba=louvor] [da
 
 <section class="bloco" data-so="culto"><h2>Histórico da equipe</h2><div id="hist"></div></section>
 <div data-so="fundo">
-<section class="bloco"><h2>Fundos prontos</h2><div id="prontos" class="grade livros"></div><button class="btn" id="semFundo">Remover fundo</button></section>
+<section class="bloco"><h2>Fundos prontos</h2><div class="aba-dica">Escolha um fundo sólido, gradiente ou animado para o telão.</div><div id="prontos" class="grade livros"></div><button class="btn" id="semFundo">Remover fundo</button></section>
 <section class="bloco"><h2>Cartazes dos eventos (desfocados)</h2><div id="cartazesEv" class="grade livros"></div></section>
 <section class="bloco"><h2>Seu fundo</h2><input id="linkFundo" type="url" placeholder="Link https:// de imagem ou vídeo .mp4"><button class="btn" id="usarLink">Usar este link</button></section>
 <section class="bloco"><h2>Texto</h2><label class="sub">Cor do texto <input id="cor" type="color" value="#ffffff"></label>

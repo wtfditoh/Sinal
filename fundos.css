@@ -1,12 +1,12 @@
-.f-preto{background:#050508 !important}
-.f-branco{background:#f8fafc !important;color:#111111 !important}
-.f-noite{background:radial-gradient(circle at 75% 18%,#3b2687 0%,#13183b 54%,#060814 100%) !important}
-.f-vinho{background:linear-gradient(145deg,#240612 0%,#7a1433 55%,#17030b 100%) !important}
-.f-mar{background:linear-gradient(130deg,#021d2b 0%,#065c73 50%,#0c9488 100%) !important}
-.f-dourado{background:radial-gradient(circle at 50% 25%,#a16c14 0%,#472b07 54%,#0d0702 100%) !important}
-.f-esmeralda{background:linear-gradient(155deg,#031913 0%,#094f3c 54%,#12785b 100%) !important}
-.f-crepusculo{background:linear-gradient(170deg,#1a0b3a 0%,#6a1e5a 46%,#c74a38 84%,#ee9648 100%) !important}
-.f-deserto{background:linear-gradient(150deg,#2c1609 0%,#7a3e18 55%,#b56927 100%) !important}
+.f-preto{background:#050508}
+.f-branco{background:#f8fafc;color:#111111}
+.f-noite{background:radial-gradient(circle at 75% 18%,#3b2687 0%,#13183b 54%,#060814 100%)}
+.f-vinho{background:linear-gradient(145deg,#240612 0%,#7a1433 55%,#17030b 100%)}
+.f-mar{background:linear-gradient(130deg,#021d2b 0%,#065c73 50%,#0c9488 100%)}
+.f-dourado{background:radial-gradient(circle at 50% 25%,#a16c14 0%,#472b07 54%,#0d0702 100%)}
+.f-esmeralda{background:linear-gradient(155deg,#031913 0%,#094f3c 54%,#12785b 100%)}
+.f-crepusculo{background:linear-gradient(170deg,#1a0b3a 0%,#6a1e5a 46%,#c74a38 84%,#ee9648 100%)}
+.f-deserto{background:linear-gradient(150deg,#2c1609 0%,#7a3e18 55%,#b56927 100%)}
 
 .f-fogo,.f-aurora,.f-ceu,.f-oceano,.f-gloria,.f-nebulosa{background:#05060c;overflow:hidden}
 
@@ -14,96 +14,45 @@
 #fundo::before,#fundo::after,#previa-fundo::before,#previa-fundo::after{z-index:0}
 #previa-fundo{z-index:0}#previa-palco{z-index:1}
 
-#prontos.grade.livros{
-  display:grid !important;
-  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-  gap:10px !important;
-}
-
-#prontos .mini,
-.mini{
-  position:relative !important;
-  overflow:hidden !important;
-  isolation:isolate !important;
-  display:grid !important;
-  place-items:center !important;
-  width:100% !important;
-  min-width:0 !important;
-  height:68px !important;
-  min-height:68px !important;
-  max-height:68px !important;
-  padding:8px 10px !important;
-  margin:0 !important;
-  border-radius:12px !important;
-  border:1px solid rgba(255,255,255,.18) !important;
-  color:#ffffff !important;
-  font-weight:700 !important;
-  font-size:13px !important;
-  line-height:1.2 !important;
-  text-align:center !important;
-  text-shadow:0 1px 4px rgba(0,0,0,.9) !important;
-  box-sizing:border-box !important;
-}
-
-#prontos .mini.f-branco,
-.mini.f-branco{
-  color:#111111 !important;
-  text-shadow:none !important;
-  border-color:rgba(0,0,0,.16) !important;
-}
-
-.mini canvas.fx-anim{display:none !important}
-
-#prontos .mini.f-aurora,
 .mini.f-aurora{
   background:
-    radial-gradient(ellipse at 25% 40%,rgba(22,245,185,.48),transparent 62%),
-    radial-gradient(ellipse at 75% 55%,rgba(90,130,255,.48),transparent 62%),
-    linear-gradient(160deg,#030816,#091e3a 60%,#040914) !important;
-  background-size:180% 180% !important;
-  animation:mini-aurora 7s ease-in-out infinite alternate !important;
+    radial-gradient(ellipse at 25% 40%,rgba(22,245,185,.45),transparent 62%),
+    radial-gradient(ellipse at 75% 55%,rgba(90,130,255,.45),transparent 62%),
+    linear-gradient(160deg,#030816,#091e3a 60%,#040914);
+  background-size:180% 180%;
+  animation:mini-aurora 7s ease-in-out infinite alternate;
 }
-
-#prontos .mini.f-fogo,
 .mini.f-fogo{
   background:
-    radial-gradient(ellipse at 30% 100%,rgba(255,180,40,.58),transparent 60%),
-    radial-gradient(ellipse at 72% 100%,rgba(255,75,15,.52),transparent 64%),
-    linear-gradient(0deg,#4d0c02,#190403 55%,#060102) !important;
-  background-size:160% 140% !important;
-  animation:mini-fogo 3.2s ease-in-out infinite alternate !important;
+    radial-gradient(ellipse at 30% 100%,rgba(255,180,40,.55),transparent 60%),
+    radial-gradient(ellipse at 72% 100%,rgba(255,75,15,.5),transparent 64%),
+    linear-gradient(0deg,#4d0c02,#190403 55%,#060102);
+  background-size:160% 140%;
+  animation:mini-fogo 3.2s ease-in-out infinite alternate;
 }
-
-#prontos .mini.f-ceu,
 .mini.f-ceu{
-  background:linear-gradient(180deg,#030a1c 0%,#123161 60%,#3b5c8a 100%) !important;
+  background:linear-gradient(180deg,#030a1c 0%,#123161 60%,#3b5c8a 100%);
 }
-
-#prontos .mini.f-oceano,
 .mini.f-oceano{
   background:
-    radial-gradient(ellipse at 40% 35%,rgba(85,230,255,.35),transparent 65%),
-    linear-gradient(180deg,#021224,#07415c 55%,#0c6c82) !important;
-  background-size:170% 150% !important;
-  animation:mini-mar 6s ease-in-out infinite alternate !important;
+    radial-gradient(ellipse at 40% 35%,rgba(85,230,255,.32),transparent 65%),
+    linear-gradient(180deg,#021224,#07415c 55%,#0c6c82);
+  background-size:170% 150%;
+  animation:mini-mar 6s ease-in-out infinite alternate;
 }
-
-#prontos .mini.f-gloria,
 .mini.f-gloria{
   background:
-    radial-gradient(ellipse 85% 65% at 50% 12%,rgba(255,222,125,.45),rgba(255,175,55,.16) 52%,transparent 78%),
-    radial-gradient(circle at 50% 25%,rgba(255,235,170,.18),transparent 65%),
-    linear-gradient(180deg,#241706 0%,#110b04 58%,#060402 100%) !important;
+    radial-gradient(ellipse 85% 65% at 50% 12%,rgba(255,222,125,.42),rgba(255,175,55,.14) 52%,transparent 78%),
+    radial-gradient(circle at 50% 25%,rgba(255,235,170,.16),transparent 65%),
+    linear-gradient(180deg,#241706 0%,#110b04 58%,#060402 100%);
 }
-
-#prontos .mini.f-nebulosa,
 .mini.f-nebulosa{
   background:
-    radial-gradient(circle at 30% 35%,rgba(155,80,255,.42),transparent 60%),
-    radial-gradient(circle at 75% 65%,rgba(255,80,165,.34),transparent 62%),
-    linear-gradient(160deg,#0c0720,#05030e) !important;
-  background-size:180% 180% !important;
-  animation:mini-aurora 9s ease-in-out infinite alternate !important;
+    radial-gradient(circle at 30% 35%,rgba(155,80,255,.4),transparent 60%),
+    radial-gradient(circle at 75% 65%,rgba(255,80,165,.32),transparent 62%),
+    linear-gradient(160deg,#0c0720,#05030e);
+  background-size:180% 180%;
+  animation:mini-aurora 9s ease-in-out infinite alternate;
 }
 
 @keyframes mini-aurora{
