@@ -96,136 +96,120 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
 @media(max-width:480px){.tk-heading{gap:7px}.tk-heading .tk-type{font-size:10px;padding:4px 8px}}
 
 
-/* Redesign mobile dos cards de inscrição: título e selo empilhados,
-   preço e quantidade em uma coluna compacta e alinhada. Desktop preservado. */
+/* Mobile v2: grade real para eliminar o espaço vazio e alinhar preço/quantidade. */
 @media (max-width: 600px) {
   .tk {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 116px;
+    grid-template-columns: minmax(0, 1fr) 142px;
+    grid-template-rows: auto auto auto;
     align-items: start;
-    gap: 10px;
+    align-content: start;
+    column-gap: 12px;
+    row-gap: 0;
     padding: 16px;
-    border-radius: 20px;
-    margin-bottom: 10px;
   }
 
-  .tk-info {
-    min-width: 0;
-    align-self: start;
-  }
+  /* Os elementos internos passam a ocupar linhas próprias do card. */
+  .tk-info { display: contents; }
 
   .tk-heading {
+    grid-column: 1;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 7px;
-    margin: 0;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    margin: 0 0 10px;
   }
 
   .tk-heading h3,
   .tk h3 {
     margin: 0;
-    font-size: 17px;
-    line-height: 1.28;
+    font-size: 18px;
+    line-height: 1.22;
     font-weight: 800;
-    letter-spacing: -.025em;
-    overflow-wrap: anywhere;
   }
 
   .tk-heading .tk-type {
-    display: inline-flex;
     flex: 0 0 auto;
-    width: fit-content;
-    max-width: 100%;
-    padding: 5px 9px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.2;
+    padding: 5px 9px;
     white-space: normal;
   }
 
   .tk-side {
-    width: 116px;
-    min-width: 116px;
-    align-self: start;
-    align-items: stretch;
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     justify-content: flex-start;
-    gap: 12px;
-    padding-top: 1px;
+    align-self: start;
+    justify-self: end;
+    width: 142px;
+    min-width: 0;
+    gap: 10px;
+    margin: 0;
   }
 
   .tk .pr {
     width: 100%;
+    margin: 0;
     text-align: right;
-    font-size: 22px;
+    font-size: 24px;
     line-height: 1.15;
     white-space: nowrap;
   }
 
-  .tk .pr small {
-    font-size: 11px;
-  }
+  .tk .pr small { font-size: 12px; }
 
   .tk .qty {
-    align-self: stretch;
-    justify-content: space-between;
-    gap: 3px;
-    padding: 3px;
+    align-self: flex-end;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px;
+    margin: 0;
+  }
+
+  .tk .qty button {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+  }
+
+  .tk .qty b { min-width: 20px; }
+
+  .tk-includes {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0 0 8px;
     min-width: 0;
   }
 
-  .tk .qty button {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
-    font-size: 18px;
-  }
-
-  .tk .qty b {
-    min-width: 16px;
-    font-size: 14px;
-  }
-
-  .tk-includes {
-    gap: 6px;
-    margin-top: 10px;
-  }
-
-  .tk-includes > span,
-  .tk-includes em {
-    font-size: 10px;
-  }
-
-  .tk-includes em {
-    padding: 5px 8px;
-    border-radius: 10px;
-  }
-
   .tk-description {
-    margin-top: 8px;
-    font-size: 12px;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+    font-size: 13px;
     line-height: 1.4;
+  }
+
+  .tk-info > .vg {
+    grid-column: 1 / -1;
+    margin-top: 8px;
   }
 }
 
-@media (max-width: 370px) {
+@media (max-width: 380px) {
   .tk {
-    grid-template-columns: minmax(0, 1fr) 108px;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 126px;
+    column-gap: 8px;
     padding: 14px;
   }
-
-  .tk-side {
-    width: 108px;
-    min-width: 108px;
-  }
-
-  .tk .pr {
-    font-size: 20px;
-  }
-
-  .tk .qty button {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
-  }
+  .tk-side { width: 126px; }
+  .tk .pr { font-size: 22px; }
+  .tk .qty button { width: 31px; height: 31px; flex-basis: 31px; }
 }
