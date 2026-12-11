@@ -85,3 +85,12 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
   .qty button{width:40px;height:40px}
   .qty b{min-width:24px}
 }
+
+
+/* Cabeçalho compacto: título e modalidade lado a lado. */
+.tk-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;margin-bottom:8px}
+.tk-heading h3{margin:0;min-width:0}
+.tk-heading .tk-type{flex:0 0 auto}
+.tk-info{align-self:center}
+.tk-side{align-self:stretch}
+@media(max-width:480px){.tk-heading{gap:7px}.tk-heading .tk-type{font-size:10px;padding:4px 8px}}
