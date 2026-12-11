@@ -213,3 +213,27 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
   .tk .pr { font-size: 22px; }
   .tk .qty button { width: 31px; height: 31px; flex-basis: 31px; }
 }
+
+
+/* Mobile v3: centraliza o preço em relação à largura real do seletor.
+   Os dois elementos passam a compartilhar exatamente a mesma coluna. */
+@media (max-width: 600px) {
+  .tk-side {
+    width: max-content;
+    min-width: 0;
+    align-items: stretch;
+    justify-self: end;
+  }
+
+  .tk .pr {
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .tk .qty {
+    width: 100%;
+    align-self: stretch;
+    justify-content: space-between;
+  }
+}
