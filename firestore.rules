@@ -55,11 +55,12 @@ service cloud.firestore {
             || getAfter(/databases/$(database)/documents/eventos/$(id)/contagem/total).data.n <= get(/databases/$(database)/documents/eventos/$(id)).data.vagas);
     }
     // Modo TV: o telão lê sem login; só a equipe controla.
-    match /telao/{id}    { allow read: if true; allow write: if editor(); }
-    match /louvores/{id} { allow read: if ativo(); allow write: if editor(); }
-    match /playlists/{id} { allow read: if ativo(); allow write: if editor(); }
-    match /telaoMidia/{id} { allow read: if ativo(); allow write: if editor(); }
-    match /cultos/{id}   { allow read: if true; allow write: if editor(); }
+    match /telao/{id}          { allow read: if true; allow write: if editor(); }
+    match /telaoHistorico/{id} { allow read, write: if editor(); }
+    match /louvores/{id}       { allow read: if ativo(); allow write: if editor(); }
+    match /playlists/{id}      { allow read: if ativo(); allow write: if editor(); }
+    match /telaoMidia/{id}     { allow read: if ativo(); allow write: if editor(); }
+    match /cultos/{id}         { allow read: if true; allow write: if editor(); }
 
     // Senhas das contas: só quem edita (não visitante). Ideal futuro: gerenciador de senhas.
     match /senhas/{id} { allow read, write: if editor(); }
