@@ -10,6 +10,39 @@ let atual = { v: 0, slides: [], idx: 0 }, uid, fila = Promise.resolve();
 const botao = (texto, onclick) => Object.assign(document.createElement("button"), { className: "item", textContent: texto, onclick });
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : "");
 
+function desenharPrevia(slide, oculto) {
+  const box = $("previa"), fundo = $("previa-fundo"), palco = $("previa-palco");
+  const texto = $("previa-texto"), img = $("previa-img"), rodape = $("previa-rodape");
+  box.classList.toggle("oculto", !!oculto);
+  box.style.color = atual.cor || "#ffffff";
+  palco.style.textAlign = atual.alinhar || "center";
+  palco.style.justifyContent = "center";
+  texto.style.fontSize = `${Math.max(8, box.clientWidth * 0.062 * (atual.escala || 1))}px`;
+  texto.replaceChildren();
+  const span = document.createElement("span");
+  span.textContent = slide?.texto || "";
+  span.style.background = (slide?.texto && atual.caixa) || "transparent";
+  texto.append(span);
+  img.hidden = !slide?.imagem;
+  if (slide?.imagem) img.src = slide.imagem; else img.removeAttribute("src");
+  const [ref, direitos] = (slide && !atual.semRef ? atual.titulo || "" : "").split(" | ");
+  rodape.textContent = [ref, direitos].filter(Boolean).join(" · ");
+  const f = oculto ? "" : atual.fundo || "";
+  const chave = f + !!atual.desfoque;
+  if (box.dataset.fundo !== chave) {
+    box.dataset.fundo = chave;
+    fundo.className = ""; fundo.style.backgroundImage = ""; fundo.replaceChildren();
+    if (f.startsWith("p:")) fundo.className = "f-" + f.slice(2);
+    else if (/^https:\\/\\/.+\\.(mp4|webm)(\\?|$)/i.test(f)) {
+      const video = Object.assign(document.createElement("video"), { src:f, autoplay:true, muted:true, loop:true, playsInline:true });
+      fundo.append(video);
+    } else if (f.startsWith("https://")) {
+      fundo.className = atual.desfoque ? "foto desfoque" : "foto";
+      fundo.style.backgroundImage = `linear-gradient(#0008,#0008), url(${JSON.stringify(f)})`;
+    }
+  }
+}
+
 function desenhar() {
   const { slides = [], idx = 0, oculto, titulo } = atual;
   $("agora").textContent = slides.length ? `${titulo || "Sem título"} (${idx + 1} de ${slides.length})${oculto ? ", tela preta" : ""}` : "Nada em exibição";
@@ -19,7 +52,7 @@ function desenhar() {
     return b;
   }));
   const s = oculto ? null : slides[idx];
-  $("previa").textContent = s ? nome(s) : oculto ? "Tela preta" : "";
+  desenharPrevia(s, oculto);
   $("prox").textContent = slides[idx + 1] ? "A seguir:\n" + nome(slides[idx + 1]) : "";
   $("preto").textContent = oculto ? "Retomar" : "Tela preta";
 }
