@@ -54,7 +54,7 @@ function preencher() {
   const sigla = siglas[$("versao").value] || "Almeida";
   $("novo").click();
   if (!nums.length) return ($("contagem").textContent = "Toque nos versículos que quer mostrar");
-  $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla}) ${direitos}`.trim();
+  $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla})${direitos ? " | " + direitos : ""}`;
   $("letra").value = versos.filter((v) => marcados.has(v.n)).map((v) => `${v.n} ${v.t}`).join("\n\n");
   $("contagem").textContent = `${PT[livro]} ${cap}:${ref}`;
 }

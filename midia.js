@@ -22,7 +22,7 @@ function desenhar() {
     const linha = el("div", { className: "linha" });
     linha.append(
       el("button", { className: "item", textContent: `${m.nome}${m.categoria ? `\n${m.categoria}` : ""}`, onclick: () => usar(m) }),
-      ...(m.url ? [el("button", { textContent: "Fundo", onclick: () => mudar({ fundo: m.url }) })] : []),
+      ...(m.url ? [el("button", { textContent: "Fundo", onclick: () => mudar({ fundo: m.url, desfoque: false, cor: "#ffffff" }) })] : []),
       el("button", { textContent: "✕", ariaLabel: "Excluir", onclick: () => confirm(`Excluir "${m.nome}"?`) && deleteDoc(doc(col, m.id)).catch(() => alert("Não foi possível excluir.")) }),
     );
     return linha;
@@ -51,6 +51,7 @@ $("salvarMidia").onclick = async () => {
 
 $("semFundo").onclick = () => mudar({ fundo: "" });
 $("escala").onchange = (e) => mudar({ escala: Number(e.target.value) });
+$("transicao").onchange = (e) => mudar({ transicao: e.target.value });
 $("alinhar").onchange = (e) => mudar({ alinhar: e.target.value });
 
 onAuthStateChanged(auth, (u) => {
@@ -61,6 +62,7 @@ onAuthStateChanged(auth, (u) => {
   });
   onSnapshot(doc(db, "telao", "estado"), (s) => {
     $("escala").value = s.data()?.escala || 1;
+    $("transicao").value = s.data()?.transicao || "";
     $("alinhar").value = s.data()?.alinhar || "center";
   });
 });

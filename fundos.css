@@ -1,0 +1,9 @@
+.f-preto{background:#000}.f-branco{background:#fff}
+.f-noite{background:linear-gradient(160deg,#0b1030,#2a1a5e)}
+.f-vinho{background:linear-gradient(160deg,#2b0713,#6b1730)}
+.f-mar{background:linear-gradient(160deg,#032a35,#0b6e6a)}
+.f-aurora,.f-fogo,.f-ceu{background-size:300% 300%;animation:mover 18s ease-in-out infinite alternate}
+.f-aurora{background-image:linear-gradient(120deg,#12063b,#3d2bb5,#0e8f7a,#12063b)}
+.f-fogo{background-image:linear-gradient(120deg,#200303,#8f1d0e,#c2620a,#200303)}
+.f-ceu{background-image:linear-gradient(120deg,#071a3d,#1f5fae,#6a4bb8,#071a3d)}
+@keyframes mover{from{background-position:0 0}to{background-position:100% 100%}}

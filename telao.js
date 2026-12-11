@@ -11,25 +11,45 @@ function ajustar() {
   while (p.scrollHeight > p.clientHeight && px > 18) t.style.fontSize = (px -= 2) + "px";
 }
 
+let fundoAtual;
+function pintar() {
+  const f = atual.oculto ? "" : atual.fundo || "";
+  const chave = f + !!atual.desfoque;
+  if (chave === fundoAtual) return; // não reinicia o vídeo a cada slide
+  fundoAtual = chave;
+  const el = $("fundo");
+  el.className = ""; el.style.backgroundImage = ""; el.replaceChildren();
+  if (f.startsWith("p:")) el.className = "f-" + f.slice(2);
+  else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) el.append(Object.assign(document.createElement("video"), { src: f, autoplay: true, muted: true, loop: true, playsInline: true }));
+  else if (f.startsWith("https://")) {
+    el.className = atual.desfoque ? "foto desfoque" : "foto";
+    el.style.backgroundImage = `linear-gradient(#0008,#0008), url(${JSON.stringify(f)})`;
+  }
+}
+
 function desenhar() {
   const s = atual.oculto ? null : atual.slides?.[atual.idx];
   const url = s?.imagem || "";
   $("img").hidden = !url;
   if (url) $("img").src = url; else $("img").removeAttribute("src");
-  $("texto").textContent = s?.texto || "";
-  $("rodape").textContent = s ? atual.titulo || "" : "";
+  const span = Object.assign(document.createElement("span"), { textContent: s?.texto || "" });
+  span.style.background = (s?.texto && atual.caixa) || "transparent";
+  $("texto").replaceChildren(span);
   $("texto").style.textAlign = atual.alinhar || "center";
-  // véu escuro sobre o fundo para manter o texto legível; a tela preta esconde o fundo
-  const fundo = !atual.oculto && atual.fundo?.startsWith("https://") ? atual.fundo : "";
-  document.body.style.background = fundo ? `linear-gradient(#0009,#0009), url(${JSON.stringify(fundo)}) center/cover #000` : "#000";
+  document.body.style.color = atual.oculto ? "#fff" : atual.cor || "#fff";
+  const [ref, direitos] = (s && !atual.semRef ? atual.titulo || "" : "").split(" | ");
+  $("rodape").textContent = ref || "";
+  if (direitos) $("rodape").append(Object.assign(document.createElement("small"), { textContent: direitos }));
+  pintar();
   ajustar();
 }
 
 onSnapshot(doc(db, "telao", "estado"), (snap) => {
   atual = snap.data() || {};
-  $("palco").classList.add("some");
+  const corte = atual.transicao === "corte";
+  if (!corte) $("palco").classList.add("some");
   clearTimeout(timer);
-  timer = setTimeout(() => { desenhar(); $("palco").classList.remove("some"); }, 200);
+  timer = setTimeout(() => { desenhar(); $("palco").classList.remove("some"); }, corte ? 0 : 200);
 }, (e) => console.error("Telão sem acesso:", e));
 
 addEventListener("resize", ajustar);
