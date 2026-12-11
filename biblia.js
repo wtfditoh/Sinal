@@ -4,7 +4,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/f
 
 const $ = (id) => document.getElementById(id);
 const PT = "Gênesis,Êxodo,Levítico,Números,Deuteronômio,Josué,Juízes,Rute,1 Samuel,2 Samuel,1 Reis,2 Reis,1 Crônicas,2 Crônicas,Esdras,Neemias,Ester,Jó,Salmos,Provérbios,Eclesiastes,Cantares,Isaías,Jeremias,Lamentações,Ezequiel,Daniel,Oséias,Joel,Amós,Obadias,Jonas,Miquéias,Naum,Habacuque,Sofonias,Ageu,Zacarias,Malaquias,Mateus,Marcos,Lucas,João,Atos,Romanos,1 Coríntios,2 Coríntios,Gálatas,Efésios,Filipenses,Colossenses,1 Tessalonicenses,2 Tessalonicenses,1 Timóteo,2 Timóteo,Tito,Filemom,Hebreus,Tiago,1 Pedro,2 Pedro,1 João,2 João,3 João,Judas,Apocalipse".split(",");
-const EN = "Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(",");
+const EN = "Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossenses,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(",");
 const USFM = "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
 const ATALHOS_LIVROS = ["Salmos", "João", "Mateus", "Romanos", "Efésios", "Filipenses"];
 let siglas = {};
@@ -40,16 +40,19 @@ function barraAtalhosLivros() {
 }
 
 function mostrar(titulo, itens, grade) {
-  $("passo").textContent = titulo;
-  $("opcoes").className = grade || "";
-  if (livro === null && itens.length) {
-    $("opcoes").replaceChildren(barraAtalhosLivros(), ...itens);
-  } else {
-    $("opcoes").replaceChildren(...itens);
+  if ($("passo")) $("passo").textContent = titulo;
+  if ($("opcoes")) {
+    $("opcoes").className = grade || "";
+    if (livro === null && itens.length) {
+      $("opcoes").replaceChildren(barraAtalhosLivros(), ...itens);
+    } else {
+      $("opcoes").replaceChildren(...itens);
+    }
+    $("opcoes").scrollTop = 0;
   }
-  $("opcoes").scrollTop = 0;
-  $("voltar").hidden = livro === null;
-  $("acoes").hidden = $("caps").hidden = cap === null;
+  if ($("voltar")) $("voltar").hidden = livro === null;
+  if ($("acoes")) $("acoes").hidden = cap === null;
+  if ($("caps")) $("caps").hidden = cap === null;
 }
 
 function livros() {
@@ -63,7 +66,7 @@ function capitulos(i) {
 }
 
 function atualizarBotoesVersos() {
-  const botoes = $("opcoes").querySelectorAll("button.item");
+  const botoes = $("opcoes") ? $("opcoes").querySelectorAll("button.item") : [];
   botoes.forEach((b, idx) => {
     const v = versos[idx];
     if (v) b.setAttribute("aria-current", marcados.has(v.n));
@@ -78,22 +81,23 @@ function preencher() {
     if (f && n === f[1] + 1) f[1] = n; else faixas.push([n, n]);
   }
   const ref = faixas.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(", ");
-  const sigla = siglas[$("versao").value] || ($("versao").value === "aar" ? "AAR" : "Almeida");
-  $("novo").click();
+  const sel = $("versao");
+  const valVersao = sel ? sel.value : "";
+  const sigla = siglas[valVersao] || (valVersao === "aar" ? "AAR" : "Almeida");
+  if ($("novo")) $("novo").click();
   if (!nums.length) {
-    $("contagem").textContent = "Toque nos versículos que quer projetar";
+    if ($("contagem")) $("contagem").textContent = "Toque nos versículos que quer projetar";
     return;
   }
-  $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla})${direitos ? " | " + direitos : ""}`;
-  $("letra").value = versos.filter((v) => marcados.has(v.n)).map((v) => `${v.n} ${v.t}`).join("
-
-");
-  $("contagem").textContent = `Selecionados: ${PT[livro]} ${cap}:${ref} (${nums.length} versículo${nums.length > 1 ? "s" : ""})`;
+  if ($("titulo")) $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla})${direitos ? " | " + direitos : ""}`;
+  if ($("letra")) $("letra").value = versos.filter((v) => marcados.has(v.n)).map((v) => `${v.n} ${v.t}`).join("\n\n");
+  if ($("contagem")) $("contagem").textContent = `Selecionados: ${PT[livro]} ${cap}:${ref} (${nums.length} versículo${nums.length > 1 ? "s" : ""})`;
 }
 
 async function abrir(n) {
   cap = n; versos = []; marcados.clear(); preencher();
-  const meu = ++pedido, versao = $("versao").value;
+  const meu = ++pedido;
+  const versao = $("versao") ? $("versao").value : "";
   mostrar(`${PT[livro]} ${cap}: carregando…`, []);
   try {
     let lista, aviso = "";
@@ -143,7 +147,7 @@ async function abrir(n) {
           botao("Tentar de novo", () => abrir(n)),
           botao("Usar Almeida livre", () => {
             usuarioSelecionouVersao = true;
-            $("versao").value = "";
+            if ($("versao")) $("versao").value = "";
             abrir(n);
           })
         ]
@@ -153,15 +157,18 @@ async function abrir(n) {
 }
 
 const usar = (id) => (marcados.size ? $(id).click() : alert("Toque em pelo menos um versículo."));
-$("enviarVersos").onclick = () => usar("enviar");
-$("somarVersos").onclick = () => usar("adicionar");
-$("voltar").onclick = () => (cap === null ? livros() : capitulos(livro));
-$("capAnt").onclick = () => cap > 1 && abrir(cap - 1);
-$("capSeg").onclick = () => cap < CAPS[livro] && abrir(cap + 1);
-$("versao").onchange = () => {
-  usuarioSelecionouVersao = true;
-  if (cap) abrir(cap);
-};
+if ($("enviarVersos")) $("enviarVersos").onclick = () => usar("enviar");
+if ($("somarVersos")) $("somarVersos").onclick = () => usar("adicionar");
+if ($("voltar")) $("voltar").onclick = () => (cap === null ? livros() : capitulos(livro));
+if ($("capAnt")) $("capAnt").onclick = () => cap > 1 && abrir(cap - 1);
+if ($("capSeg")) $("capSeg").onclick = () => cap < CAPS[livro] && abrir(cap + 1);
+if ($("versao")) {
+  $("versao").onchange = () => {
+    usuarioSelecionouVersao = true;
+    if (cap) abrir(cap);
+  };
+}
+
 livros();
 
 onAuthStateChanged(auth, async (u) => {
@@ -171,16 +178,19 @@ onAuthStateChanged(auth, async (u) => {
     let idAar = "";
     for (const v of versoes || []) {
       siglas[v.id] = v.sigla;
-      const jaExiste = [...$("versao").options].some((o) => o.value === v.id);
-      if (!jaExiste) {
-        $("versao").add(new Option(`${v.sigla}: ${v.nome}`, v.id));
+      const sel = $("versao");
+      if (sel) {
+        const jaExiste = [...sel.options].some((o) => o.value === v.id);
+        if (!jaExiste) {
+          sel.add(new Option(`${v.sigla}: ${v.nome}`, v.id));
+        }
       }
       const rotulo = `${v.sigla || ""} ${v.nome || ""}`.toLowerCase();
       if (!idAar && (rotulo.includes("aar") || rotulo.includes("revista e atualizada"))) {
         idAar = v.id;
       }
     }
-    if (idAar && !usuarioSelecionouVersao) {
+    if (idAar && !usuarioSelecionouVersao && $("versao")) {
       $("versao").value = idAar;
       if (cap) abrir(cap);
     }
