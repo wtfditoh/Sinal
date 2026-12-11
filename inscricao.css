@@ -94,3 +94,59 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
 .tk-info{align-self:center}
 .tk-side{align-self:stretch}
 @media(max-width:480px){.tk-heading{gap:7px}.tk-heading .tk-type{font-size:10px;padding:4px 8px}}
+
+
+/* Refinamento mobile: títulos uniformes e coluna de preço/quantidade fixa.
+   Desktop permanece com o layout anterior. */
+@media (max-width: 600px) {
+  .tk {
+    grid-template-columns: minmax(0, 1fr) 124px;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+  .tk-info { align-self: center; min-width: 0; }
+  .tk-heading { align-items: flex-start; gap: 7px; margin-bottom: 8px; }
+  .tk-heading h3,
+  .tk h3 {
+    font-size: 18px;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+  .tk-heading .tk-type {
+    flex: 0 0 auto;
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 5px 8px;
+  }
+  .tk-side {
+    width: 124px;
+    min-width: 124px;
+    align-self: stretch;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .tk .pr {
+    width: 100%;
+    text-align: right;
+    font-size: 23px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .tk .qty {
+    align-self: flex-end;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px;
+  }
+  .tk .qty button { width: 34px; height: 34px; flex: 0 0 34px; }
+  .tk .qty b { min-width: 20px; }
+}
+@media (max-width: 360px) {
+  .tk { grid-template-columns: minmax(0, 1fr) 116px; gap: 9px; padding: 14px; }
+  .tk-side { width: 116px; min-width: 116px; }
+  .tk .qty button { width: 32px; height: 32px; flex-basis: 32px; }
+  .tk .pr { font-size: 21px; }
+}
