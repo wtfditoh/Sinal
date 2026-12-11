@@ -40,7 +40,7 @@ exports.handler=async event=>{
     if(ticket.tipo!=="produto")ticketCounts.set(ticketKey,(ticketCounts.get(ticketKey)||0)+1);
     const lines=[];
     const inclusos=Array.isArray(ticket.itensInclusos)?ticket.itensInclusos:[];
-    if(ticket.tipo==="produto"&&(attendees.length!==1||inclusos.length===0))throw new HttpErro(400,"Esta opção de produto precisa ter ao menos um item vinculado e deve ser comprada separadamente.");
+    if(ticket.tipo==="produto"&&inclusos.length===0)throw new HttpErro(400,"Esta opção de produto precisa ter ao menos um item vinculado.");
     if(ticket.tipo==="produto"&&ticket.vagas!=null&&quantidadeOpcao>Number(ticket.vagas))throw new HttpErro(409,"A quantidade solicitada ultrapassa o limite desta opção.");
     if(ticket.tipo==="combo"&&inclusos.length===0)throw new HttpErro(400,"Este combo está sem produtos vinculados. Atualize o evento ou escolha outra opção.");
     const incluiCamisa=inclusos.some(inc=>/camis(a|eta)/i.test(clean(pById.get(String(inc.produtoId))?.nome)));

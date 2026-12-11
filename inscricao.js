@@ -44,6 +44,7 @@ const pad = (n) => String(n).padStart(2, "0");
 const fmtCal = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
 const total = () => ingressos.reduce((s, t, i) => s + t.preco * qtd[i], 0);
 const pessoas = () => qtd.reduce((a, b, i) => a + (ingressos[i]?.tipo === "produto" ? 0 : b), 0);
+const totalRegistrosPedido = () => qtd.reduce((a,b,i) => a + (ingressos[i]?.tipo === "produto" ? (b > 0 ? 1 : 0) : b), 0);
 function normalizarTelefone(valor) {
   let d = String(valor || "").replace(/\D/g, "");
   if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
@@ -121,24 +122,23 @@ function desenhar() {
     $("topCta").hidden = false;
     $("listaIngressos").innerHTML = ingressos.map((t, i) => {
       const inclusos=(t.itensInclusos||[]).map(x=>{const p=produtos.find(y=>String(y.id)===String(x.produtoId));return p?`${Math.max(1,Number(x.quantidade)||1)}x ${p.nome}`:null;}).filter(Boolean);
-      const tipoLabel=t.tipo==="produto"?"Sem entrada":t.tipo==="combo"?"Acesso + produtos":"Com acesso";
+      const tipoLabel=t.tipo==="produto"?"Retirada no evento":t.tipo==="combo"?"Entrada + itens inclusos":"Acesso ao evento";
       const estoqueOpcao=(t.itensInclusos||[]).length?Math.min(MAX,...(t.itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));})):MAX;
       const configInvalida=["produto","combo"].includes(t.tipo)&&!inclusos.length;
       const semEstoque=(t.itensInclusos||[]).length>0&&estoqueOpcao<=0;
-      return `<div class="tk"><div><h3>${esc(t.nome)}</h3><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><small class="product-description">${tipoLabel}</small>${inclusos.length?`<small class="product-description">Inclui: ${esc(inclusos.join(" · "))}</small>`:""}${t.descricao?`<small class="product-description">${esc(t.descricao)}</small>`:""}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Menos">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Mais" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div>`;
+      return `<article class="tk"><div class="tk-info"><h3>${esc(t.nome)}</h3><div class="tk-price-row"><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><span class="tk-type ${t.tipo==="produto"?"is-product":t.tipo==="combo"?"is-combo":""}">${tipoLabel}</span></div>${inclusos.length?`<div class="tk-includes"><span>Inclui</span>${inclusos.map(x=>`<em>${esc(x)}</em>`).join("")}</div>`:""}${t.descricao?`<p class="tk-description">${esc(t.descricao)}</p>`:""}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(t.nome)}">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(t.nome)}" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></article>`;
     }).join("");
     $("listaIngressos").addEventListener("click", (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
       const i = +b.dataset.q, d = +b.dataset.d, novo = qtd[i] + d;
       const isProduto = ingressos[i]?.tipo === "produto";
-      const outraOpcaoSelecionada = qtd.some((v,j)=>j!==i&&v>0);
       const limitesEstoque=(ingressos[i].itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));});
       const limiteProduto = Math.min(MAX, isProduto&&ingressos[i].vagas!=null?Math.max(0,Number(ingressos[i].vagas)):MAX, ...limitesEstoque);
       if (novo < 0 || (ingressos[i].vagas != null && ingressos[i].tipo!=="produto" && novo > ingressos[i].vagas) ||
           (d > 0 && ["produto","combo"].includes(ingressos[i]?.tipo) && (!(ingressos[i].itensInclusos||[]).length || novo > limiteProduto)) ||
-          (d > 0 && isProduto && (novo > limiteProduto || outraOpcaoSelecionada)) ||
-          (d > 0 && !isProduto && qtd.some((v,j)=>v>0&&ingressos[j]?.tipo==="produto")) ||
-          (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres))) return;
+          (d > 0 && isProduto && novo > limiteProduto) ||
+          (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres)) ||
+          (d > 0 && totalRegistrosPedido() + (isProduto ? (qtd[i] === 0 ? 1 : 0) : 1) > MAX)) return;
       qtd[i] = novo; $("q" + i).textContent = novo; barra();
     });
     $("barra").hidden = false;
@@ -169,9 +169,10 @@ function ir(p) {
   barra(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function barra() {
-  const n = pessoas(), somenteProdutos=qtd.some((v,i)=>v>0&&ingressos[i]?.tipo==="produto"), selecionadas=qtd.reduce((a,b)=>a+b,0);
+  const n = pessoas(), temProduto=qtd.some((v,i)=>v>0&&ingressos[i]?.tipo==="produto"), somenteProdutos=temProduto&&n===0, selecionadas=qtd.reduce((a,b)=>a+b,0);
   const unidadesProduto=qtd.reduce((sum,v,i)=>sum+(ingressos[i]?.tipo==="produto"?v:0),0);
-  $("barQtd").textContent = somenteProdutos ? `Pedido de produto · ${unidadesProduto} unidade(s)` : `${n} ${n === 1 ? "participante" : "participantes"}`; $("barTotal").textContent = brl(total());
+  const resumoQtd=somenteProdutos?`Retirada · ${unidadesProduto} unidade(s)`:temProduto?`${n} participante(s) + ${unidadesProduto} produto(s)`:`${n} ${n === 1 ? "participante" : "participantes"}`;
+  $("barQtd").textContent = resumoQtd; $("barTotal").textContent = brl(total());
   $("barra").hidden = !aberto || passo === "pagamento";
   $("barBtn").disabled = selecionadas === 0; $("barBtn").textContent = passo === "ingressos" ? "Continuar →" : (total() > 0 ? "Pagamento →" : "Concluir →");
 }
@@ -192,8 +193,9 @@ function montarForm() {
   const legadoCamisa=!!ev.camisa&&!produtos.some(p=>/camis(a|eta)/i.test(p.nome||""))&&lista.some(t=>t.tipo!=="produto");
   const ofereceCamisa = tamanhos.length > 0 && (temProdutoCamisa||legadoCamisa);
   if(somenteProdutos){$("identificacao").querySelector("h2").textContent="Dados para retirada";$("identificacao").querySelector(".sub").textContent="Informe quem será responsável por retirar os produtos.";}
+  else if(lista.some(t=>t.tipo==="produto")){$("identificacao").querySelector("h2").textContent="Identificação do pedido";$("identificacao").querySelector(".sub").textContent="Preencha os participantes e os dados de quem ficará responsável pelas retiradas.";}
   else{$("identificacao").querySelector("h2").textContent="Identificação";$("identificacao").querySelector(".sub").textContent="Preencha os dados de cada participante.";}
-  $("participantes").innerHTML = lista.map((t, n) => `<div class="part"><h3>${n + 1}. ${esc(t.nome)}</h3>
+  $("participantes").innerHTML = lista.map((t, n) => `<div class="part"><h3>${n + 1}. ${esc(t.nome)}${t.tipo==="produto"?` <small>· ${t.pedidoQuantidade} unidade(s) para retirada</small>`:""}</h3>
 <label>Nome completo</label><input data-f="nome" autocomplete="${n ? "off" : "name"}" maxlength="80" required/>
 <label>WhatsApp</label><input data-f="tel" inputmode="tel" autocomplete="${n ? "off" : "tel"}" maxlength="20" placeholder="(84) 90000-0000" required/>
 <label>E-mail <small>(opcional)</small></label><input data-f="email" type="email" maxlength="120" />
