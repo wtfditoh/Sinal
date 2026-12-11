@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js";
 import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
 
 const $ = (id) => document.getElementById(id);
 let atual = {}, timer;
@@ -15,13 +16,16 @@ let fundoAtual;
 function pintar() {
   const f = atual.oculto ? "" : atual.fundo || "";
   const chave = f + !!atual.desfoque;
-  if (chave === fundoAtual) return; // não reinicia o vídeo a cada slide
+  if (chave === fundoAtual) return; // não reinicia o vídeo ou animação a cada slide
   fundoAtual = chave;
   const el = $("fundo");
+  pararAnimacaoFundo(el);
   el.className = ""; el.style.backgroundImage = ""; el.replaceChildren();
-  if (f.startsWith("p:")) el.className = "f-" + f.slice(2);
-  else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) el.append(Object.assign(document.createElement("video"), { src: f, autoplay: true, muted: true, loop: true, playsInline: true }));
-  else if (f.startsWith("https://")) {
+  if (f.startsWith("p:")) {
+    aplicarFundoPronto(el, f.slice(2));
+  } else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) {
+    el.append(Object.assign(document.createElement("video"), { src: f, autoplay: true, muted: true, loop: true, playsInline: true }));
+  } else if (f.startsWith("https://")) {
     el.className = atual.desfoque ? "foto desfoque" : "foto";
     el.style.backgroundImage = `linear-gradient(#0008,#0008), url(${JSON.stringify(f)})`;
   }
@@ -54,7 +58,6 @@ onSnapshot(doc(db, "telao", "estado"), (snap) => {
 
 addEventListener("resize", ajustar);
 $("cheia").onclick = () => document.documentElement.requestFullscreen();
-// impede a tela de apagar durante o culto
 const acordar = () => navigator.wakeLock?.request("screen").catch(() => {});
 acordar();
 document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && acordar());

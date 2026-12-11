@@ -12,6 +12,7 @@ import {
   orderBy,
   limit,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
 
 const $ = (id) => document.getElementById(id);
 const ref = doc(db, "telao", "estado");
@@ -60,12 +61,13 @@ function desenharPrevia(slide, oculto) {
   const chave = f + !!atual.desfoque;
   if (box.dataset.fundo !== chave) {
     box.dataset.fundo = chave;
+    pararAnimacaoFundo(fundo);
     fundo.className = "";
     fundo.style.backgroundImage = "";
     fundo.replaceChildren();
 
     if (f.startsWith("p:")) {
-      fundo.className = "f-" + f.slice(2);
+      aplicarFundoPronto(fundo, f.slice(2));
     } else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) {
       const video = Object.assign(document.createElement("video"), {
         src: f,
