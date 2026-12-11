@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Controle do telão</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f8;--card:#fff;--txt:#12151c;--sub:#5b6278;--linha:#dde0e8;--amb:#FFB020}
+@media(prefers-color-scheme:dark){:root{--bg:#08090d;--card:#12151c;--txt:#f0f1f4;--sub:#8b92a8;--linha:#1e2330}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font:16px Inter,system-ui,sans-serif;padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
+main{max-width:1000px;margin:auto;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+header{max-width:1000px;margin:0 auto 16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a{color:inherit}
+section{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:16px;display:grid;gap:10px}
+h1,h2{font-size:18px}
+.linha{display:flex;gap:6px}.linha button{width:auto}.linha .item{flex:1}
+input,textarea,select,button{font:inherit;color:inherit;border:1px solid var(--linha);border-radius:8px;padding:12px;background:var(--bg);width:100%}
+button{cursor:pointer;font-weight:600}
+.amb{background:var(--amb);border-color:var(--amb);color:#12151c}
+.item{text-align:left;font-weight:400;white-space:pre-wrap}
+.item[aria-current=true]{border:2px solid var(--amb)}
+.sub{color:var(--sub);white-space:pre-wrap;font-size:14px}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--linha);padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px}
+</style></head><body>
+<header><h1>Controle do telão</h1><span id="status" role="status">Conectando…</span><a href="telao.html" target="_blank">Abrir telão</a><a href="site-editar.html">Editar página pública</a></header>
+<main>
+<section><h2>Bíblia</h2>
+<select id="versao" aria-label="Tradução"><option value="">Almeida (uso livre)</option></select>
+<input id="ref" list="livros" placeholder="João 3:16-18">
+<datalist id="livros"></datalist>
+<button id="buscarRef">Buscar passagem</button>
+<button id="capAnt">Capítulo anterior</button>
+<button id="capSeg">Próximo capítulo</button>
+<h2>Preparar conteúdo</h2>
+<input id="titulo" placeholder="Título ou referência (ex.: João 3:16 · NAA)">
+<input id="artista" placeholder="Cantor ou grupo (louvor)">
+<input id="categoria" placeholder="Categoria (louvor)">
+<textarea id="letra" rows="9" placeholder="Cole a letra, o versículo ou o aviso. Uma linha em branco separa os slides."></textarea>
+<input id="imagem" type="url" placeholder="Link de imagem https:// (opcional)">
+<label class="sub">Enviar imagem do aparelho (até 4 MB)<input id="arquivo-img" type="file" accept="image/*"></label>
+<div id="envio" class="sub" role="status"></div>
+<button id="salvarMidia">Salvar como aviso ou mídia</button>
+<button id="enviar" class="amb">Enviar ao telão</button>
+<button id="salvar">Salvar louvor</button>
+<button id="novo">Limpar formulário</button>
+<button id="excluir" hidden>Excluir louvor</button>
+<button id="adicionar">Adicionar à sequência</button>
+<h2>Enviados neste aparelho</h2><div id="hist"></div></section>
+<section><h2>No telão</h2><b id="agora">Nada em exibição</b><div id="slides"></div><div id="prox" class="sub"></div></section>
+<section><h2>Louvores</h2>
+<input id="busca" type="search" placeholder="Buscar por nome, cantor ou categoria">
+<div id="louvores"></div>
+<label class="sub">Importar TXT: título na primeira linha, --- entre louvores
+<input id="arquivo" type="file" accept=".txt,text/plain"></label></section>
+<section><h2>Sequência do culto</h2>
+<select id="abrirSeq" aria-label="Sequências salvas"></select>
+<input id="nomeSeq" placeholder="Nome (ex.: Domingo à noite)">
+<div id="itens"></div>
+<button id="salvarSeq">Salvar sequência</button>
+<button id="duplicar" hidden>Duplicar sequência</button>
+<button id="excluirSeq" hidden>Excluir sequência</button></section>
+<section><h2>Avisos e mídia</h2><div id="midias"></div>
+<h2>Aparência do telão</h2>
+<button id="semFundo">Remover fundo</button>
+<select id="escala" aria-label="Tamanho do texto"><option value="0.75">Texto menor</option><option value="1">Texto normal</option><option value="1.25">Texto maior</option></select>
+<select id="alinhar" aria-label="Alinhamento"><option value="center">Centralizado</option><option value="left">À esquerda</option></select></section>
+</main>
+<nav><button id="ant">Anterior</button><button id="preto">Tela preta</button><button id="seg" class="amb">Próximo</button></nav>
+<script type="module" src="controle.js"></script>
+<script type="module" src="louvores.js"></script>
+<script type="module" src="biblia.js"></script>
+<script type="module" src="playlists.js"></script>
+<script type="module" src="midia.js"></script>
+</body></html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SINAL — Editar página pública</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui,sans-serif;max-width:640px;margin:auto;padding:20px}label{display:block;margin:16px 0;font-weight:600}textarea,button{width:100%;font:inherit;padding:10px;margin-top:6px;box-sizing:border-box}</style></head><body>
+<h1>Página pública</h1><p><a href="agenda.html" target="_blank">Ver página</a></p>
+<label>Boas-vindas<textarea id="boasVindas" rows="2"></textarea></label>
+<label>Cultos (um por linha: Dia | Horário | Nome | Detalhes e ministério)<textarea id="semana" rows="6"></textarea></label>
+<label>Avisos (um por linha)<textarea id="avisos" rows="4"></textarea></label>
+<label>Endereço<textarea id="endereco" rows="2"></textarea></label>
+<label>Links (um por linha: Nome | https://...)<textarea id="links" rows="3"></textarea></label>
+<button id="salvar" disabled>Salvar página</button>
+<script type="module">
+import { auth, db } from "./firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const campos = ["boasVindas", "semana", "avisos", "endereco", "links"], $ = (id) => document.getElementById(id);
+const ref = doc(db, "configuracoes", "publica");
+onAuthStateChanged(auth, async (u) => {
+  if (!u) return location.replace("index.html");
+  if ((await getDoc(doc(db, "usuarios", u.uid))).data()?.papel !== "admin") return location.replace("inicio.html");
+  try {
+    const p = (await getDoc(ref)).data() || {};
+    campos.forEach((c) => ($(c).value = p[c] || ""));
+    $("salvar").disabled = false;
+  } catch { alert("Não foi possível carregar. Recarregue a página."); }
+});
+$("salvar").onclick = async () => {
+  try { await setDoc(ref, Object.fromEntries(campos.map((c) => [c, $(c).value.trim()]))); alert("Página salva."); }
+  catch { alert("Não foi possível salvar."); }
+};
+</script></body></html>
