@@ -62,3 +62,15 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
 
 /* Opções de inscrição e produtos: hierarquia visual mais limpa */
 @media(max-width:480px){.tk{padding:15px;gap:9px}.tk h3{font-size:15px}.tk .pr{font-size:22px}.qty{gap:3px;padding:3px}.qty button{width:34px;height:34px}.qty b{min-width:20px}}
+
+/* Cartões de opções: preço em destaque acima do seletor de quantidade */
+.tk{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.tk-info{width:100%;flex:none}
+.tk h3{margin-bottom:7px}
+.tk-price-row{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.tk .pr{font-size:27px;line-height:1.15;letter-spacing:-.035em}
+.tk-type{font-size:10px;padding:4px 8px}
+.tk-includes{margin-top:10px}
+.tk-description{margin-top:8px}
+.qty{align-self:flex-end;width:max-content}
+@media(max-width:480px){.tk{padding:16px;gap:13px}.tk .pr{font-size:26px}.qty{gap:4px;padding:4px}.qty button{width:38px;height:38px}}
