@@ -178,7 +178,6 @@ function desenharOceano(ctx, w, h, t) {
 }
 
 function desenharGloria(ctx, w, h, t, pts) {
-  // Fundo quente e profundo sem barras/riscos duros
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, "#241606");
   bg.addColorStop(0.45, "#110a04");
@@ -189,7 +188,6 @@ function desenharGloria(ctx, w, h, t, pts) {
   ctx.save();
   ctx.globalCompositeOperation = "screen";
 
-  // Halo de luz dourada suave e orgânico respirando no alto/centro
   const hx = w * (0.5 + Math.sin(t * 0.45) * 0.06);
   const hy = h * (0.22 + Math.cos(t * 0.35) * 0.04);
   const raioPrincipal = Math.max(w, h) * (0.68 + 0.05 * Math.sin(t * 0.9));
@@ -201,7 +199,6 @@ function desenharGloria(ctx, w, h, t, pts) {
   ctx.fillStyle = halo;
   ctx.fillRect(0, 0, w, h);
 
-  // Segunda névoa luminosa deslocando suavemente
   const mx = w * (0.5 + Math.cos(t * 0.32) * 0.14);
   const my = h * (0.45 + Math.sin(t * 0.28) * 0.08);
   const mGrad = ctx.createRadialGradient(mx, my, 6, mx, my, Math.max(w, h) * 0.48);
@@ -210,10 +207,9 @@ function desenharGloria(ctx, w, h, t, pts) {
   ctx.fillStyle = mGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Partículas de luz/poeira dourada flutuando suavemente
   for (let i = 0; i < Math.min(pts.length, 32); i++) {
     const p = pts[i];
-    const px = ((p.x + Math.sin(t * 0.4 + p.fase) * 0.03) % 1 + 1) % 1 * w;
+    const px = (((p.x + Math.sin(t * 0.4 + p.fase) * 0.03) % 1) + 1) % 1 * w;
     const py = (((p.y - t * p.v * 0.35) % 1) + 1) % 1 * h;
     const alfa = (0.2 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.8 + p.fase))) * (1 - Math.abs(py / h - 0.35) * 0.5);
     const r = p.r * 1.35;
@@ -264,6 +260,47 @@ function desenharNebulosa(ctx, w, h, t, pts) {
   }
 }
 
+export function corrigirGradeFundos() {
+  const prontos = document.getElementById("prontos");
+  if (prontos) {
+    prontos.style.setProperty("display", "grid", "important");
+    prontos.style.setProperty("grid-template-columns", "repeat(2, minmax(0, 1fr))", "important");
+    prontos.style.setProperty("gap", "10px", "important");
+    prontos.style.setProperty("align-items", "stretch", "important");
+  }
+  document.querySelectorAll("#prontos .mini, .mini").forEach((el) => {
+    el.style.setProperty("height", "68px", "important");
+    el.style.setProperty("min-height", "68px", "important");
+    el.style.setProperty("max-height", "68px", "important");
+    el.style.setProperty("display", "flex", "important");
+    el.style.setProperty("align-items", "center", "important");
+    el.style.setProperty("justify-content", "center", "important");
+    el.style.setProperty("padding", "8px 10px", "important");
+    el.style.setProperty("border-radius", "12px", "important");
+    el.style.setProperty("font-size", "13px", "important");
+    el.style.setProperty("line-height", "1.2", "important");
+    el.style.setProperty("color", el.classList.contains("f-branco") ? "#111111" : "#ffffff", "important");
+    el.querySelectorAll("canvas.fx-anim").forEach((c) => c.remove());
+  });
+}
+
+if (typeof document !== "undefined") {
+  const rodarCorrecao = () => {
+    corrigirGradeFundos();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", rodarCorrecao, { once: true });
+  } else {
+    rodarCorrecao();
+  }
+  if (typeof MutationObserver !== "undefined" && document.documentElement) {
+    const mo = new MutationObserver(() => {
+      corrigirGradeFundos();
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  }
+}
+
 export function pararAnimacaoFundo(container) {
   if (!container) return;
   const ctrl = controladores.get(container);
@@ -284,7 +321,10 @@ export function aplicarFundoPronto(container, id) {
   if (!id) return;
   container.className = "f-" + id;
 
-  if (container.classList.contains("mini") || container.tagName === "BUTTON") return;
+  if (container.classList.contains("mini") || container.tagName === "BUTTON") {
+    corrigirGradeFundos();
+    return;
+  }
 
   if (!ANIMADOS.has(id)) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
