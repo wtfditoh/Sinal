@@ -19,55 +19,84 @@ async function servidor(corpo) {
 }
 
 const limpar = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, "");
-const NOMES = PT.map(limpar);
 
-async function buscar() {
-  const m = $("ref").value.trim().match(/^(.+?)\s*(\d+)(?:\s*[:.]\s*(\d+(?:\s*-\s*\d+)?))?$/);
-  if (!m) return alert("Escreva assim: João 3:16, João 3:16-18 ou Salmos 23");
-  const q = limpar(m[1]);
-  let i = NOMES.indexOf(q);
-  if (i < 0) i = NOMES.findIndex((n) => n.startsWith(q));
-  if (i < 0) return alert("Livro não encontrado.");
-  const versos = m[3]?.replace(/\s/g, "");
-  const consulta = `${EN[i]} ${m[2]}${versos ? ":" + versos : ""}`;
-  $("buscarRef").disabled = true;
+const CAPS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+let livro = null, cap = null, versos = [], direitos = "", pedido = 0;
+const marcados = new Set();
+const botao = (texto, onclick, classe = "item") => Object.assign(document.createElement("button"), { textContent: texto, onclick, className: classe });
+
+function mostrar(titulo, itens, grade) {
+  $("passo").textContent = titulo;
+  $("opcoes").className = grade || "";
+  $("opcoes").replaceChildren(...itens);
+  $("opcoes").scrollTop = 0;
+  $("voltar").hidden = livro === null;
+  $("acoes").hidden = $("caps").hidden = cap === null;
+}
+function livros() {
+  livro = cap = null; pedido++;
+  mostrar("Escolha o livro", PT.map((nome, i) => botao(nome, () => capitulos(i))), "grade livros");
+}
+function capitulos(i) {
+  livro = i; cap = null; pedido++;
+  mostrar(`${PT[i]}: escolha o capítulo`, Array.from({ length: CAPS[i] }, (_, n) => botao(n + 1, () => abrir(n + 1))), "grade");
+}
+
+// Mantém o título e o texto prontos para "Enviar" e "Adicionar à sequência".
+function preencher() {
+  const nums = [...marcados].sort((a, b) => a - b);
+  const faixas = [];
+  for (const n of nums) {
+    const f = faixas.at(-1);
+    if (f && n === f[1] + 1) f[1] = n; else faixas.push([n, n]);
+  }
+  const ref = faixas.map(([a, b]) => (a === b ? a : `${a}-${b}`)).join(", ");
+  const sigla = siglas[$("versao").value] || "Almeida";
+  $("novo").click();
+  if (!nums.length) return ($("contagem").textContent = "Toque nos versículos que quer mostrar");
+  $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla}) ${direitos}`.trim();
+  $("letra").value = versos.filter((v) => marcados.has(v.n)).map((v) => `${v.n} ${v.t}`).join("\n\n");
+  $("contagem").textContent = `${PT[livro]} ${cap}:${ref}`;
+}
+
+async function abrir(n) {
+  cap = n; versos = []; marcados.clear(); preencher();
+  const meu = ++pedido, versao = $("versao").value;
+  mostrar(`${PT[livro]} ${cap}: carregando…`, []);
   try {
-    const versao = $("versao").value;
-    let slides, sigla = "Almeida", direitos = "";
+    let lista, aviso = "";
     if (versao) {
-      const [a, b] = (versos || "").split("-");
-      const base = `${USFM[i]}.${m[2]}`;
-      const passagem = a ? `${base}.${a}${b ? `-${base}.${b}` : ""}` : base;
-      const d = await servidor({ versao, passagem });
-      sigla = siglas[versao];
-      direitos = d.direitos;
-      slides = d.texto.split(/(?=\[\d+\])/).map((t) => t.replace(/\[(\d+)\]/, "$1 ").replace(/\s+/g, " ").trim()).filter(Boolean);
+      const d = await servidor({ versao, passagem: `${USFM[livro]}.${cap}` });
+      aviso = d.direitos.replace(/\s+/g, " ").trim();
+      lista = [...d.texto.matchAll(/\[(\d+)\]([^\[]*)/g)].map((m) => ({ n: +m[1], t: m[2].replace(/\s+/g, " ").trim() }));
     } else {
-      const r = await fetch(`https://bible-api.com/${encodeURIComponent(consulta)}?translation=almeida&single_chapter_book_matching=indifferent`);
+      const r = await fetch(`https://bible-api.com/${encodeURIComponent(`${EN[livro]} ${cap}`)}?translation=almeida&single_chapter_book_matching=indifferent`);
       if (!r.ok) throw new Error(r.status);
-      slides = (await r.json()).verses.map((v) => `${v.verse} ${v.text.replace(/\s+/g, " ").trim()}`);
+      lista = (await r.json()).verses.map((v) => ({ n: v.verse, t: v.text.replace(/\s+/g, " ").trim() }));
     }
-    $("novo").click(); // sai da edição de um louvor antes de preencher
-    $("titulo").value = `${PT[i]} ${m[2]}${versos ? ":" + versos : ""} (${sigla})${direitos ? " " + direitos.replace(/\s+/g, " ").trim() : ""}`;
-    $("letra").value = slides.join("\n\n");
+    if (meu !== pedido) return; // a pessoa já escolheu outra coisa
+    versos = lista; direitos = aviso;
+    mostrar(`${PT[livro]} ${cap}`, versos.map((v) => {
+      const b = botao(`${v.n}  ${v.t}`, () => {
+        marcados.has(v.n) ? marcados.delete(v.n) : marcados.add(v.n);
+        b.setAttribute("aria-current", marcados.has(v.n));
+        preencher();
+      });
+      return b;
+    }));
   } catch {
-    alert("Não foi possível buscar. Confira a referência e a internet.");
-  } finally { $("buscarRef").disabled = false; }
+    if (meu === pedido) mostrar("Não carregou. Confira a internet.", [botao("Tentar de novo", () => abrir(n))]);
+  }
 }
 
-function capitulo(n) {
-  const m = $("ref").value.trim().match(/^(.+?)\s*(\d+)(?:\s*[:.].*)?$/);
-  if (!m || +m[2] + n < 1) return;
-  $("ref").value = `${m[1]} ${+m[2] + n}`;
-  buscar();
-}
-
-$("livros").replaceChildren(...PT.map((l) => new Option(l)));
-$("buscarRef").onclick = buscar;
-$("ref").onkeydown = (e) => e.key === "Enter" && buscar();
-$("capAnt").onclick = () => capitulo(-1);
-$("capSeg").onclick = () => capitulo(1);
-$("versao").onchange = () => $("ref").value.trim() && buscar();
+const usar = (id) => (marcados.size ? $(id).click() : alert("Toque em pelo menos um versículo."));
+$("enviarVersos").onclick = () => usar("enviar");
+$("somarVersos").onclick = () => usar("adicionar");
+$("voltar").onclick = () => (cap === null ? livros() : capitulos(livro));
+$("capAnt").onclick = () => cap > 1 && abrir(cap - 1);
+$("capSeg").onclick = () => cap < CAPS[livro] && abrir(cap + 1);
+$("versao").onchange = () => cap && abrir(cap);
+livros();
 
 onAuthStateChanged(auth, async (u) => {
   if (!u) return;

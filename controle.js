@@ -1,10 +1,11 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, onSnapshot, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, getDoc, onSnapshot, runTransaction, serverTimestamp, collection, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
 const ref = doc(db, "telao", "estado");
-let atual = { v: 0, slides: [], idx: 0 }, ocupado = false, uid;
+const hist = collection(db, "telaoHistorico");
+let atual = { v: 0, slides: [], idx: 0 }, uid, fila = Promise.resolve();
 
 const botao = (texto, onclick) => Object.assign(document.createElement("button"), { className: "item", textContent: texto, onclick });
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : "");
@@ -17,14 +18,20 @@ function desenhar() {
     b.setAttribute("aria-current", i === idx);
     return b;
   }));
+  const s = oculto ? null : slides[idx];
+  $("previa").textContent = s ? nome(s) : oculto ? "Tela preta" : "";
   $("prox").textContent = slides[idx + 1] ? "A seguir:\n" + nome(slides[idx + 1]) : "";
   $("preto").textContent = oculto ? "Retomar" : "Tela preta";
 }
 
 // Só grava se ninguém mudou o telão desde o que este operador está vendo.
-export async function mudar(dados) {
-  if (ocupado) return false;
-  ocupado = true;
+// Toques rápidos entram numa fila em vez de serem ignorados.
+export function mudar(dados) {
+  return (fila = fila.then(() => gravar(typeof dados === "function" ? dados() : dados)));
+}
+
+async function gravar(dados) {
+  if (!dados) return false;
   try {
     const novo = await runTransaction(db, async (t) => {
       const d = (await t.get(ref)).data() || { v: 0 };
@@ -34,17 +41,18 @@ export async function mudar(dados) {
       return n;
     });
     atual = novo; desenhar();
+    if (dados.slides) addDoc(hist, { titulo: dados.titulo || "", slides: dados.slides, em: serverTimestamp() }).catch(() => {});
     return true;
   } catch (e) {
     alert(e.message === "conflito" ? "Outro operador acabou de mudar o telão. Confira e tente de novo." : "Não foi possível enviar. Verifique a conexão e sua permissão.");
     return false;
-  } finally { ocupado = false; }
+  }
 }
 
-const passo = (n) => {
+const passo = (n) => mudar(() => {
   const i = atual.idx + n;
-  if (i >= 0 && i < (atual.slides?.length || 0)) mudar({ idx: i, oculto: false });
-};
+  return i >= 0 && i < (atual.slides?.length || 0) ? { idx: i, oculto: false } : null;
+});
 $("ant").onclick = () => passo(-1);
 $("seg").onclick = () => passo(1);
 $("preto").onclick = () => mudar({ oculto: !atual.oculto });
@@ -53,11 +61,6 @@ addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") passo(1);
   if (e.key === "ArrowLeft") passo(-1);
 });
-
-const ler = () => { try { return JSON.parse(localStorage.getItem("telaoHist")) || []; } catch { return []; } };
-function historico() {
-  $("hist").replaceChildren(...ler().map((h) => botao(h.titulo || nome(h.slides[0]), () => mudar({ ...h, idx: 0, oculto: false }))));
-}
 
 export function montar() {
   const titulo = $("titulo").value.trim(), url = $("imagem").value.trim();
@@ -72,9 +75,7 @@ $("enviar").onclick = async () => {
   const item = montar();
   if (!item) return;
   const { titulo, slides } = item;
-  if (!(await mudar({ titulo, slides, idx: 0, oculto: false }))) return;
-  try { localStorage.setItem("telaoHist", JSON.stringify([{ titulo, slides }, ...ler()].slice(0, 10))); } catch {}
-  historico();
+  await mudar({ titulo, slides, idx: 0, oculto: false });
 };
 
 onAuthStateChanged(auth, async (u) => {
@@ -82,7 +83,12 @@ onAuthStateChanged(auth, async (u) => {
   uid = u.uid;
   const p = (await getDoc(doc(db, "usuarios", uid))).data();
   if (!p || p.bloqueado || p.papel === "visitante") return location.replace("inicio.html");
-  historico();
+  onSnapshot(query(hist, orderBy("em", "desc"), limit(20)), (snap) => {
+    $("hist").replaceChildren(...snap.docs.map((d) => {
+      const { titulo, slides } = d.data();
+      return botao(titulo || nome(slides[0]), () => mudar({ titulo, slides, idx: 0, oculto: false }));
+    }));
+  });
   onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
     atual = snap.data() || { v: 0, slides: [], idx: 0 };
     $("status").textContent = snap.metadata.fromCache ? "Sem conexão" : "Conectado";
