@@ -10,8 +10,8 @@
 
 .f-fogo,.f-aurora,.f-ceu,.f-oceano,.f-gloria,.f-nebulosa{background:#05060c;overflow:hidden}
 
-#fundo,#previa-fundo{isolation:isolate}
+#fundo,#previa-fundo{isolation:isolate;overflow:hidden}
 #fundo::before,#fundo::after,#previa-fundo::before,#previa-fundo::after{z-index:0}
 #previa-fundo{z-index:0}#previa-palco{z-index:1}
-.mini{position:relative;overflow:hidden;isolation:isolate}
-.mini canvas.fx-anim{z-index:0}
+.mini{position:relative;overflow:hidden;isolation:isolate;height:72px;max-height:72px;display:flex;align-items:center;justify-content:center}
+.mini canvas.fx-anim{z-index:0;width:100%!important;height:100%!important}

@@ -24,7 +24,6 @@ function desenharFogo(ctx, w, h, t, pts) {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
 
-  // Camada de labaredas orgânicas com várias frequências para não parecer borracha estática
   const chamas = 10;
   for (let i = 0; i < chamas; i++) {
     const frac = (i + 0.5) / chamas;
@@ -51,14 +50,12 @@ function desenharFogo(ctx, w, h, t, pts) {
     ctx.restore();
   }
 
-  // Brasa pulsante na base
   const brasa = ctx.createRadialGradient(w * 0.5, h + h * 0.05, 4, w * 0.5, h, w * 0.65);
   brasa.addColorStop(0, `rgba(255, 165, 40, ${0.28 + 0.08 * Math.sin(t * 5)})`);
   brasa.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = brasa;
   ctx.fillRect(0, 0, w, h);
 
-  // Centelhas e fagulhas subindo com deriva lateral
   for (const p of pts) {
     p.y -= p.v * 1.65;
     p.x += Math.sin(t * 3.4 + p.fase) * 0.0022 + p.drift;
@@ -269,9 +266,14 @@ export function aplicarFundoPronto(container, id) {
   if (!ANIMADOS.has(id)) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
+  const computedPos = getComputedStyle(container).position;
+  if (computedPos === "static") {
+    container.style.position = "relative";
+  }
+
   const cv = document.createElement("canvas");
   cv.className = "fx-anim";
-  cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block";
+  cv.style.cssText = "position:absolute;top:0;left:0;width:100%;height:100%;max-width:100%;max-height:100%;z-index:0;pointer-events:none;display:block";
   container.prepend(cv);
 
   const ctx = cv.getContext("2d");
@@ -283,8 +285,12 @@ export function aplicarFundoPronto(container, id) {
 
   const redimensionar = () => {
     const rect = container.getBoundingClientRect();
-    w = cv.width = Math.max(1, Math.floor(rect.width));
-    h = cv.height = Math.max(1, Math.floor(rect.height));
+    const nw = Math.max(1, Math.min(2000, Math.floor(rect.width)));
+    const nh = Math.max(1, Math.min(2000, Math.floor(rect.height)));
+    if (nw !== w || nh !== h) {
+      w = cv.width = nw;
+      h = cv.height = nh;
+    }
   };
 
   redimensionar();
