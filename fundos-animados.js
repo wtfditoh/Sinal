@@ -177,34 +177,55 @@ function desenharOceano(ctx, w, h, t) {
   ctx.restore();
 }
 
-function desenharGloria(ctx, w, h, t) {
-  const bg = ctx.createRadialGradient(w * 0.5, 0, 6, w * 0.5, h * 0.25, Math.max(w, h) * 0.9);
-  bg.addColorStop(0, "#6e4d14");
-  bg.addColorStop(0.5, "#1f1406");
-  bg.addColorStop(1, "#070503");
+function desenharGloria(ctx, w, h, t, pts) {
+  // Fundo quente e profundo sem barras/riscos duros
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#241606");
+  bg.addColorStop(0.45, "#110a04");
+  bg.addColorStop(1, "#050302");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.globalCompositeOperation = "screen";
-  for (let i = -3; i <= 3; i++) {
-    const ang = i * 0.2 + Math.sin(t * 0.85 + i * 1.1) * 0.065;
-    ctx.save();
-    ctx.translate(w * 0.5, -6);
-    ctx.rotate(ang);
-    const rg = ctx.createLinearGradient(0, 0, 0, h * 1.15);
-    rg.addColorStop(0, "rgba(255, 218, 115, 0.28)");
-    rg.addColorStop(1, "rgba(255, 218, 115, 0)");
-    ctx.fillStyle = rg;
+
+  // Halo de luz dourada suave e orgânico respirando no alto/centro
+  const hx = w * (0.5 + Math.sin(t * 0.45) * 0.06);
+  const hy = h * (0.22 + Math.cos(t * 0.35) * 0.04);
+  const raioPrincipal = Math.max(w, h) * (0.68 + 0.05 * Math.sin(t * 0.9));
+  const halo = ctx.createRadialGradient(hx, hy, 4, hx, hy, raioPrincipal);
+  halo.addColorStop(0, "rgba(255, 224, 130, 0.34)");
+  halo.addColorStop(0.38, "rgba(235, 165, 52, 0.15)");
+  halo.addColorStop(0.75, "rgba(160, 95, 18, 0.05)");
+  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
+  // Segunda névoa luminosa deslocando suavemente
+  const mx = w * (0.5 + Math.cos(t * 0.32) * 0.14);
+  const my = h * (0.45 + Math.sin(t * 0.28) * 0.08);
+  const mGrad = ctx.createRadialGradient(mx, my, 6, mx, my, Math.max(w, h) * 0.48);
+  mGrad.addColorStop(0, "rgba(255, 200, 95, 0.16)");
+  mGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = mGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Partículas de luz/poeira dourada flutuando suavemente
+  for (let i = 0; i < Math.min(pts.length, 32); i++) {
+    const p = pts[i];
+    const px = ((p.x + Math.sin(t * 0.4 + p.fase) * 0.03) % 1 + 1) % 1 * w;
+    const py = (((p.y - t * p.v * 0.35) % 1) + 1) % 1 * h;
+    const alfa = (0.2 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.8 + p.fase))) * (1 - Math.abs(py / h - 0.35) * 0.5);
+    const r = p.r * 1.35;
+    const pg = ctx.createRadialGradient(px, py, 0.5, px, py, r * 2.4);
+    pg.addColorStop(0, `rgba(255, 236, 168, ${Math.max(0, alfa)})`);
+    pg.addColorStop(1, "rgba(255, 195, 80, 0)");
+    ctx.fillStyle = pg;
     ctx.beginPath();
-    ctx.moveTo(-12, 0);
-    ctx.lineTo(12, 0);
-    ctx.lineTo(w * 0.22, h * 1.15);
-    ctx.lineTo(-w * 0.22, h * 1.15);
-    ctx.closePath();
+    ctx.arc(px, py, r * 2.4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
   }
+
   ctx.restore();
 }
 
@@ -263,7 +284,6 @@ export function aplicarFundoPronto(container, id) {
   if (!id) return;
   container.className = "f-" + id;
 
-  // Nunca cria <canvas> dentro de botões .mini (evita glitches de tamanho em abas/telas móveis)
   if (container.classList.contains("mini") || container.tagName === "BUTTON") return;
 
   if (!ANIMADOS.has(id)) return;
@@ -305,7 +325,7 @@ export function aplicarFundoPronto(container, id) {
       else if (id === "aurora") desenharAurora(ctx, w, h, t);
       else if (id === "ceu") desenharCeu(ctx, w, h, t, pts);
       else if (id === "oceano") desenharOceano(ctx, w, h, t);
-      else if (id === "gloria") desenharGloria(ctx, w, h, t);
+      else if (id === "gloria") desenharGloria(ctx, w, h, t, pts);
       else if (id === "nebulosa") desenharNebulosa(ctx, w, h, t, pts);
     }
     rafId = requestAnimationFrame(loop);
