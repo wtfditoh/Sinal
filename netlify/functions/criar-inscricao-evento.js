@@ -96,7 +96,7 @@ exports.handler=async event=>{
     }
     tx.create(refs[i],data);
    }
-   if(stockUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size?{produtos}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
+   if(stockUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size?{produtos:products}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
    if(participantesAcesso>0)tx.set(countRef,{n:nAtual+participantesAcesso});
    return{total,participantes:attendees.length};
   });
