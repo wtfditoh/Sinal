@@ -14,6 +14,7 @@ function usar(m) {
   $("titulo").value = m.nome;
   $("letra").value = m.texto || "";
   $("imagem").value = m.url || "";
+  $("form-aviso").open = true;
   $("titulo").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -22,6 +23,7 @@ function desenhar() {
     const linha = el("div", { className: "linha" });
     linha.append(
       el("button", { className: "item", textContent: `${m.nome}${m.categoria ? `\n${m.categoria}` : ""}`, onclick: () => usar(m) }),
+      el("button", { className: "vai", textContent: "▶", ariaLabel: "Projetar", onclick: () => mudar({ titulo: m.nome, slides: [...(m.url ? [{ imagem: m.url }] : []), ...(m.texto || "").split(/\n\s*\n/).filter(Boolean).map((texto) => ({ texto }))], idx: 0, oculto: false }) }),
       ...(m.url ? [el("button", { textContent: "Fundo", onclick: () => mudar({ fundo: m.url, desfoque: false, cor: "#ffffff" }) })] : []),
       el("button", { textContent: "✕", ariaLabel: "Excluir", onclick: () => confirm(`Excluir "${m.nome}"?`) && deleteDoc(doc(col, m.id)).catch(() => alert("Não foi possível excluir.")) }),
     );

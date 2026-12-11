@@ -1,10 +1,12 @@
 // Texto: João Ferreira de Almeida (domínio público), servido por bible-api.com e /.netlify/functions/biblia.
 import { auth } from "./firebase-config.js";
+import { mudar } from "./controle.js";
+import { somar } from "./playlists.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const $ = (id) => document.getElementById(id);
 const PT = "Gênesis,Êxodo,Levítico,Números,Deuteronômio,Josué,Juízes,Rute,1 Samuel,2 Samuel,1 Reis,2 Reis,1 Crônicas,2 Crônicas,Esdras,Neemias,Ester,Jó,Salmos,Provérbios,Eclesiastes,Cantares,Isaías,Jeremias,Lamentações,Ezequiel,Daniel,Oséias,Joel,Amós,Obadias,Jonas,Miquéias,Naum,Habacuque,Sofonias,Ageu,Zacarias,Malaquias,Mateus,Marcos,Lucas,João,Atos,Romanos,1 Coríntios,2 Coríntios,Gálatas,Efésios,Filipenses,Colossenses,1 Tessalonicenses,2 Tessalonicenses,1 Timóteo,2 Timóteo,Tito,Filemom,Hebreus,Tiago,1 Pedro,2 Pedro,1 João,2 João,3 João,Judas,Apocalipse".split(",");
-const EN = "Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossenses,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(",");
+const EN = "Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation".split(",");
 const USFM = "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(" ");
 const ATALHOS_LIVROS = ["Salmos", "João", "Mateus", "Romanos", "Efésios", "Filipenses"];
 let siglas = {};
@@ -23,16 +25,16 @@ async function servidor(corpo) {
 const CAPS = [50,40,27,36,34,24,21,4,31,24,22,25,29,36,10,13,10,42,150,31,12,8,66,52,5,48,12,14,3,9,1,4,7,3,3,3,2,14,4,28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
 let livro = null, cap = null, versos = [], direitos = "", pedido = 0;
 const marcados = new Set();
+let selecao = null;
 const botao = (texto, onclick, classe = "item") => Object.assign(document.createElement("button"), { textContent: texto, onclick, className: classe });
 
 function barraAtalhosLivros() {
   const wrap = document.createElement("div");
-  wrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px";
+  wrap.className = "chips";
   for (const nome of ATALHOS_LIVROS) {
     const idx = PT.indexOf(nome);
     if (idx >= 0) {
       const b = botao(nome, () => capitulos(idx), "btn");
-      b.style.cssText = "min-height:34px;padding:0 12px;font-size:12px";
       wrap.append(b);
     }
   }
@@ -84,13 +86,15 @@ function preencher() {
   const sel = $("versao");
   const valVersao = sel ? sel.value : "";
   const sigla = siglas[valVersao] || (valVersao === "aar" ? "AAR" : "Almeida");
-  if ($("novo")) $("novo").click();
+  selecao = null;
   if (!nums.length) {
     if ($("contagem")) $("contagem").textContent = "Toque nos versículos que quer projetar";
     return;
   }
-  if ($("titulo")) $("titulo").value = `${PT[livro]} ${cap}:${ref} (${sigla})${direitos ? " | " + direitos : ""}`;
-  if ($("letra")) $("letra").value = versos.filter((v) => marcados.has(v.n)).map((v) => `${v.n} ${v.t}`).join("\n\n");
+  selecao = {
+    titulo: `${PT[livro]} ${cap}:${ref} (${sigla})${direitos ? " | " + direitos : ""}`,
+    slides: versos.filter((v) => marcados.has(v.n)).map((v) => ({ texto: `${v.n} ${v.t}` })),
+  };
   if ($("contagem")) $("contagem").textContent = `Selecionados: ${PT[livro]} ${cap}:${ref} (${nums.length} versículo${nums.length > 1 ? "s" : ""})`;
 }
 
@@ -114,19 +118,17 @@ async function abrir(n) {
     versos = lista; direitos = aviso;
 
     const barraSelecao = document.createElement("div");
-    barraSelecao.style.cssText = "display:flex;gap:8px;margin-bottom:10px";
+    barraSelecao.className = "dupla";
     const btnTodos = botao("Selecionar capítulo", () => {
       versos.forEach((v) => marcados.add(v.n));
       atualizarBotoesVersos();
       preencher();
     }, "btn");
-    btnTodos.style.cssText = "min-height:36px;padding:0 12px;font-size:12px;flex:1";
     const btnLimpar = botao("Limpar", () => {
       marcados.clear();
       atualizarBotoesVersos();
       preencher();
     }, "btn");
-    btnLimpar.style.cssText = "min-height:36px;padding:0 12px;font-size:12px";
     barraSelecao.append(btnTodos, btnLimpar);
 
     const listaBotoes = versos.map((v) => {
@@ -156,9 +158,28 @@ async function abrir(n) {
   }
 }
 
-const usar = (id) => (marcados.size ? $(id).click() : alert("Toque em pelo menos um versículo."));
-if ($("enviarVersos")) $("enviarVersos").onclick = () => usar("enviar");
-if ($("somarVersos")) $("somarVersos").onclick = () => usar("adicionar");
+const usar = (acao) => (selecao ? acao(selecao) : alert("Toque em pelo menos um versículo."));
+$("enviarVersos").onclick = () => usar((s) => mudar({ ...s, idx: 0, oculto: false }));
+$("somarVersos").onclick = () => usar(somar);
+
+// "joao 3 16", "Jo 3:16-18", "sl 23"
+const simples = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s/g, "");
+const CURTOS = { jo: "João", sl: "Salmos", mt: "Mateus", mc: "Marcos", lc: "Lucas", rm: "Romanos", pv: "Provérbios", gn: "Gênesis", ap: "Apocalipse" };
+$("ref").onkeydown = async (e) => {
+  if (e.key !== "Enter") return;
+  const m = e.target.value.trim().match(/^(.+?)\s*(\d+)(?:\s*[:.,\s]\s*(\d+)(?:\s*-\s*(\d+))?)?$/);
+  const nome = m && simples(CURTOS[simples(m[1])] || m[1]);
+  let i = PT.findIndex((p) => simples(p) === nome);
+  if (m && i < 0) i = PT.findIndex((p) => simples(p).startsWith(nome));
+  if (i < 0 || +m[2] < 1 || +m[2] > CAPS[i]) return alert("Não achei essa referência. Ex.: João 3 16");
+  livro = i;
+  e.target.blur();
+  await abrir(+m[2]);
+  if (!m[3] || livro !== i) return;
+  versos.forEach((v) => v.n >= +m[3] && v.n <= +(m[4] || m[3]) && marcados.add(v.n));
+  atualizarBotoesVersos();
+  preencher();
+};
 if ($("voltar")) $("voltar").onclick = () => (cap === null ? livros() : capitulos(livro));
 if ($("capAnt")) $("capAnt").onclick = () => cap > 1 && abrir(cap - 1);
 if ($("capSeg")) $("capSeg").onclick = () => cap < CAPS[livro] && abrir(cap + 1);

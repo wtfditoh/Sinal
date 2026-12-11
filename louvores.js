@@ -2,6 +2,7 @@ import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { mudar } from "./controle.js";
+import { somar } from "./playlists.js";
 
 const $ = (id) => document.getElementById(id);
 const col = collection(db, "louvores");
@@ -30,7 +31,14 @@ function desenhar() {
   const q = limpar($("busca").value);
   const achados = lista.filter((l) => limpar(`${l.titulo} ${l.artista || ""} ${l.letra}`).includes(q))
     .sort((a, b) => !!b.favorito - !!a.favorito || a.titulo.localeCompare(b.titulo, "pt-BR"));
-  $("louvores").replaceChildren(...achados.map((l) => el("button", { className: "item", textContent: `${l.favorito ? "★ " : ""}${l.titulo}${l.artista ? "\n" + l.artista : ""}`, onclick: () => ver(l) })));
+  $("louvores").replaceChildren(...achados.map((l) => {
+    const linha = el("div", { className: "linha" });
+    linha.append(
+      el("button", { className: "item", textContent: `${l.favorito ? "★ " : ""}${l.titulo}${l.artista ? "\n" + l.artista : ""}`, onclick: () => ver(l) }),
+      el("button", { className: "vai", textContent: "▶", ariaLabel: `Projetar ${l.titulo}`, onclick: () => mudar({ titulo: l.titulo, slides: slidesDe(l.letra).map((texto) => ({ texto })), idx: 0, oculto: false }) }),
+    );
+    return linha;
+  }));
   if (!achados.length) $("louvores").textContent = "Nenhum louvor. Toque em Novo louvor.";
 }
 
@@ -75,12 +83,7 @@ $("favorito").onclick = () => {
   updateDoc(doc(col, aberto.id), { favorito: !aberto.favorito }).catch(falhou);
   ver({ ...aberto, favorito: !aberto.favorito });
 };
-const preparar = () => {
-  $("titulo").value = aberto.titulo;
-  $("letra").value = slidesDe(aberto.letra).join("\n\n");
-  $("imagem").value = "";
-};
-$("somarLouvor").onclick = () => { preparar(); $("adicionar").click(); alert("Adicionado à sequência do culto."); };
+$("somarLouvor").onclick = () => somar({ titulo: aberto.titulo, slides: slidesDe(aberto.letra).map((texto) => ({ texto })) });
 $("projetar").onclick = () => mudar({ titulo: aberto.titulo, slides: slidesDe(aberto.letra).map((texto) => ({ texto })), idx: 0, oculto: false });
 $("procurar").onclick = () => window.open("https://www.google.com/search?q=" + encodeURIComponent(`letra ${$("lNome").value} ${$("lArtista").value}`), "_blank");
 

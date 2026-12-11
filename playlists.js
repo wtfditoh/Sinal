@@ -14,6 +14,7 @@ function desenhar() {
     linha.append(
       el("button", { className: "item", textContent: `${i + 1}. ${item.titulo || item.slides[0].texto || "Imagem"}`, onclick: () => mudar({ ...item, idx: 0, oculto: false }) }),
       el("button", { textContent: "↑", ariaLabel: "Subir", disabled: !i, onclick: () => { [itens[i - 1], itens[i]] = [itens[i], itens[i - 1]]; desenhar(); } }),
+      el("button", { textContent: "↓", ariaLabel: "Descer", disabled: i === itens.length - 1, onclick: () => { [itens[i + 1], itens[i]] = [itens[i], itens[i + 1]]; desenhar(); } }),
       el("button", { textContent: "✕", ariaLabel: "Remover", onclick: () => { itens.splice(i, 1); desenhar(); } }),
     );
     return linha;
@@ -21,10 +22,12 @@ function desenhar() {
   $("excluirSeq").hidden = $("duplicar").hidden = !aberta;
 }
 
-$("adicionar").onclick = () => {
-  const item = montar();
-  if (item) { itens.push(item); desenhar(); }
-};
+export function somar(item) {
+  if (!item) return;
+  itens.push(item); desenhar();
+  alert("Adicionado ao roteiro. Salve na aba Roteiro.");
+}
+$("adicionar").onclick = () => somar(montar());
 
 async function salvar(comoNova) {
   const nome = $("nomeSeq").value.trim();

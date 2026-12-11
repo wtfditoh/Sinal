@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>SINAL — Controle do telão</title>
+  <title>SINAL — Controle</title>
   <meta name="theme-color" content="#5B3DF5">
   <link rel="icon" href="icon-192.png">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -11,133 +11,31 @@
   <link href="fundos.css" rel="stylesheet">
   <link href="controle-visual.css" rel="stylesheet">
 </head>
-<body data-aba="biblia">
-  <a class="skip-link" href="#main-controle">Ir para o controle</a>
-
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <a class="icon-btn" href="equipe.html" aria-label="Voltar" style="display:grid;place-items:center">‹</a>
-        <div class="brand-name">SINAL</div>
-      </div>
-      <div class="topbar-acoes">
-        <a class="btn" href="site-editar.html">Página</a>
-        <a class="btn btn-primary" href="telao.html" target="_blank">Abrir telão</a>
-      </div>
-    </header>
-
-    <main id="main-controle">
-      <section class="page-heading controle-cabecalho">
-        <div>
-          <span class="controle-badge">AO VIVO • PROJEÇÃO</span>
-          <h1>Controle do telão</h1>
-          <p id="status" role="status">Conectando…</p>
-        </div>
-      </section>
-
-      <!-- Monitor ao vivo / Prévia rápida -->
-      <section class="bloco controle-monitor" aria-label="Monitor ao vivo">
-        <div class="monitor-topo">
-          <span class="monitor-pill"><i class="monitor-ponto"></i> TELÃO</span>
-          <h2 id="agora">Nada em exibição</h2>
-        </div>
-
-        <div id="previa" aria-label="Prévia fiel da projeção">
-          <div id="previa-fundo"></div>
-          <div id="previa-palco">
-            <img id="previa-img" alt="" hidden>
-            <div id="previa-texto"></div>
-            <div id="previa-rodape"></div>
-          </div>
-        </div>
-
-        <div class="trio controle-comandos">
-          <button class="btn" id="ant">‹ Anterior</button>
-          <button class="btn btn-alerta" id="preto">Tela preta</button>
-          <button class="btn btn-primary" id="seg">Próximo ›</button>
-        </div>
-
-        <div id="prox" class="sub controle-prox"></div>
-
-        <details class="controle-gaveta">
-          <summary>Todos os slides da exibição atual</summary>
-          <div id="slides"></div>
-        </details>
-      </section>
-
-      <!-- Seletor de abas -->
-      <nav class="seg controle-abas" role="group" aria-label="Seções do controle">
-        <button class="seg-btn ativo" data-ir="biblia">Bíblia</button>
-        <button class="seg-btn" data-ir="louvor">Louvores</button>
-        <button class="seg-btn" data-ir="aviso">Avisos</button>
-        <button class="seg-btn" data-ir="culto">Culto</button>
-        <button class="seg-btn" data-ir="fundo">Fundos</button>
-      </nav>
-
-      <!-- ABA 1: BÍBLIA -->
-      <section class="bloco controle-secao" data-so="biblia">
-        <div class="secao-cabecalho">
-          <h2>Bíblia na projeção</h2>
-          <span class="secao-passo" id="passo"></span>
-        </div>
-        <div class="aba-dica">Toque no livro, depois no capítulo e marque os versículos para enviar ou adicionar à sequência.</div>
-
-        <div class="campo-grupo">
-          <label class="rotulo-campo" for="versao">Tradução</label>
-          <select id="versao" aria-label="Tradução">
-            <option value="aar" selected>Almeida Revista e Atualizada (AAR)</option>
-            <option value="">Almeida (uso livre)</option>
-          </select>
-        </div>
-
-        <div class="linha controle-navegacao-biblia">
-          <button class="btn" id="voltar">‹ Voltar etapa</button>
-        </div>
-
-        <div id="opcoes"></div>
-
-        <div id="acoes" class="fixo controle-acoes-biblia">
-          <div class="sub controle-contagem" id="contagem"></div>
-          <button class="btn btn-primary" id="enviarVersos">Enviar ao telão</button>
-          <button class="btn" id="somarVersos">Adicionar à sequência</button>
-        </div>
-
-        <div id="caps" class="dupla">
-          <button class="btn" id="capAnt">‹ Capítulo anterior</button>
-          <button class="btn" id="capSeg">Próximo capítulo ›</button>
-        </div>
-      </section>
-
-      <!-- ABA 2: LOUVORES -->
-      <div data-so="louvor">
-        <section class="bloco controle-secao" id="l-lista">
-          <div class="secao-cabecalho">
-            <h2>Repertório de louvores</h2>
-          </div>
-          <div class="aba-dica">Busque por nome, cantor ou trecho — ou abra um louvor e toque direto na estrofe.</div>
-          <button class="btn btn-primary" id="novoLouvor">+ Novo louvor</button>
-          <input id="busca" type="search" placeholder="Buscar por nome, cantor ou trecho">
-          <div id="louvores"></div>
-          <details class="controle-gaveta">
-            <summary>Importar vários (TXT ou CSV)</summary>
-            <input id="arquivo" type="file" accept=".txt,.csv">
-          </details>
-        </section>
-
-        <section class="bloco controle-secao" id="l-ver" hidden>
-          <button class="btn" id="fechar">‹ Todos os louvores</button>
-          <h2 id="vNome"></h2>
-          <button class="btn btn-primary" id="projetar">Projetar do começo</button>
-          <div class="sub">Toque direto na estrofe ou refrão que deseja mostrar agora.</div>
-          <div id="vSlides"></div>
-          <button class="btn" id="somarLouvor">Adicionar à sequência</button>
-          <div class="dupla">
-            <button class="btn" id="editar">Editar</button>
-            <button class="btn" id="favorito"></button>
-          </div>
-        </section>
-
-        <section class="bloco controle-secao" id="l-editar" hidden>
+<body class="page-controle" data-aba="biblia">
+<a class="skip-link" href="#main-controle">Ir para o controle</a>
+<div class="app-shell">
+<header class="topbar"><div class="brand"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><div class="brand-name">SINAL</div></div>
+<a class="btn" href="site-editar.html">Página</a><a class="btn btn-primary" href="telao.html" target="_blank">Abrir telão</a></header>
+<main id="main-controle">
+<section class="page-heading"><div><h1>Controle</h1><p id="status" role="status">Conectando…</p></div></section>
+<div id="previa" aria-label="Prévia do telão"><div id="previa-fundo"></div><div id="previa-palco"><img id="previa-img" alt="" hidden><div id="previa-texto"></div><div id="previa-rodape"></div></div></div>
+<div id="slides" aria-label="Slides: toque para projetar"></div>
+<nav class="seg" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvor</button><button class="seg-btn" data-ir="aviso">Avisos</button><button class="seg-btn" data-ir="culto">Roteiro</button><button class="seg-btn" data-ir="fundo">Visual</button></nav>
+<section data-so="biblia">
+<input id="ref" type="search" enterkeyhint="go" placeholder="Ir direto: João 3 16" aria-label="Buscar referência">
+<div class="linha"><button class="btn" id="voltar">‹ Voltar</button><select id="versao" aria-label="Tradução"><option value="">Almeida (uso livre)</option></select></div>
+<h2 class="x-titulo" id="passo"></h2><div id="opcoes"></div>
+<div id="caps" class="dupla"><button class="btn" id="capAnt">‹ Capítulo</button><button class="btn" id="capSeg">Capítulo ›</button></div>
+<div id="acoes" class="x-card"><div id="contagem"></div><div class="dupla"><button class="btn" id="somarVersos">+ Roteiro</button><button class="btn btn-primary" id="enviarVersos">Projetar</button></div></div>
+</section>
+<div data-so="louvor">
+<section id="l-lista"><input id="busca" type="search" placeholder="Nome, cantor ou trecho" aria-label="Buscar louvor"><div id="louvores"></div>
+<button class="btn" id="novoLouvor">+ Novo louvor</button>
+<details><summary>Importar vários (TXT ou CSV)</summary><input id="arquivo" type="file" accept=".txt,.csv"></details></section>
+<section id="l-ver" hidden><button class="btn" id="fechar">‹ Louvores</button><h2 class="x-titulo" id="vNome"></h2>
+<div class="dupla"><button class="btn" id="somarLouvor">+ Roteiro</button><button class="btn btn-primary" id="projetar">Projetar</button></div>
+<div id="vSlides"></div><div class="dupla"><button class="btn" id="editar">Editar</button><button class="btn" id="favorito"></button></div></section>
+<section class="bloco controle-secao" id="l-editar" hidden>
           <h2>Editar louvor</h2>
           <input id="lNome" placeholder="Nome do louvor">
           <input id="lArtista" placeholder="Cantor ou grupo">
@@ -150,58 +48,16 @@
         </section>
       </div>
 
-      <!-- ABA 3: AVISOS E MÍDIAS -->
-      <section class="bloco controle-secao" data-so="aviso">
-        <div class="secao-cabecalho">
-          <h2>Avisos e mídias salvos</h2>
-        </div>
-        <div class="aba-dica">Toque em um item salvo para abrir ou projetar rapidamente.</div>
-        <div id="midias"></div>
-      </section>
-
-      <section class="bloco controle-secao" data-so="aviso">
-        <div class="secao-cabecalho">
-          <h2>Novo slide, aviso ou imagem</h2>
-        </div>
-        <input id="titulo" placeholder="Título ou referência">
-        <input id="categoria" data-so="aviso" placeholder="Categoria (ex.: Avisos, Oferta, Jovens)">
-        <textarea id="letra" rows="8" placeholder="Uma linha em branco separa os slides"></textarea>
-        <input id="imagem" data-so="aviso" type="url" placeholder="Link de imagem https://">
-        <label class="sub controle-upload" data-so="aviso">
-          <span>Ou envie uma imagem (até 4 MB)</span>
-          <input id="arquivo-img" type="file" accept="image/*">
-        </label>
-        <div id="envio" class="sub" role="status" data-so="aviso"></div>
-        <button class="btn btn-primary" id="enviar">Enviar ao telão</button>
-        <button class="btn" id="adicionar">Adicionar à sequência do culto</button>
-        <button class="btn" id="salvarMidia" data-so="aviso">Salvar aviso ou mídia</button>
-        <button class="btn" id="novo">Limpar campos</button>
-      </section>
-
-      <!-- ABA 4: CULTO (SEQUÊNCIA E HISTÓRICO) -->
-      <section class="bloco controle-secao" data-so="culto">
-        <div class="secao-cabecalho">
-          <h2>Sequência do culto</h2>
-        </div>
-        <div class="aba-dica">Organize a ordem da celebração para avançar com segurança ao vivo.</div>
-        <select id="abrirSeq" aria-label="Sequências salvas"></select>
-        <input id="nomeSeq" placeholder="Nome (ex.: Domingo à noite)">
-        <div id="itens"></div>
-        <button class="btn btn-primary" id="salvarSeq">Salvar sequência</button>
-        <div class="dupla">
-          <button class="btn" id="duplicar" hidden>Duplicar</button>
-          <button class="btn btn-excluir" id="excluirSeq" hidden>Excluir</button>
-        </div>
-      </section>
-
-      <section class="bloco controle-secao" data-so="culto">
-        <div class="secao-cabecalho">
-          <h2>Histórico da equipe</h2>
-        </div>
-        <div id="hist"></div>
-      </section>
-
-      <!-- ABA 5: FUNDOS E ESTILO DO TEXTO -->
+      <section data-so="aviso"><div id="midias"></div>
+<details id="form-aviso"><summary>Novo aviso ou imagem</summary>
+<input id="titulo" placeholder="Título"><textarea id="letra" rows="5" placeholder="Texto (linha em branco separa os slides)"></textarea>
+<label class="rotulo">Enviar imagem (até 4 MB)<input id="arquivo-img" type="file" accept="image/*"></label>
+<input id="imagem" type="url" placeholder="ou cole o link https://"><input id="categoria" placeholder="Categoria"><div id="envio" role="status"></div>
+<button class="btn btn-primary" id="enviar">Projetar</button><div class="dupla"><button class="btn" id="adicionar">+ Roteiro</button><button class="btn" id="salvarMidia">Salvar</button></div><button class="btn" id="novo">Limpar</button></details></section>
+<section data-so="culto"><select id="abrirSeq" aria-label="Roteiros salvos"></select><input id="nomeSeq" placeholder="Nome (ex.: Domingo à noite)">
+<div id="itens"></div><button class="btn btn-primary" id="salvarSeq">Salvar roteiro</button><div class="dupla"><button class="btn" id="duplicar" hidden>Duplicar</button><button class="btn btn-excluir" id="excluirSeq" hidden>Excluir</button></div>
+<details><summary>Já projetados</summary><div id="hist"></div></details></section>
+<!-- ABA 5: FUNDOS E ESTILO DO TEXTO -->
       <div data-so="fundo">
         <section class="bloco controle-secao">
           <div class="secao-cabecalho">
@@ -262,13 +118,15 @@
         </section>
       </div>
     </main>
-  </div>
-
+<div id="barra"><div class="info"><b id="agora">Nada em exibição</b><span id="prox"></span></div>
+<div class="botoes"><button class="btn" id="ant" aria-label="Slide anterior">‹</button><button class="btn" id="preto">Tela preta</button><button class="btn btn-primary" id="seg">Próximo ›</button></div></div>
+<div id="toast" role="alert" hidden></div>
+</div>
   <script>
     document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => {
       document.body.dataset.aba = b.dataset.ir;
       document.querySelectorAll("[data-ir]").forEach((x) => x.classList.toggle("ativo", x === b));
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.querySelector(".seg").scrollIntoView({ behavior: "smooth" });
     }));
   </script>
   <script type="module" src="controle.js"></script>

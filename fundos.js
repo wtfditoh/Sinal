@@ -68,7 +68,7 @@ function criarMini(id, nome, onclick) {
 
 if ($("prontos")) {
   $("prontos").style.display = "grid";
-  $("prontos").style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+  $("prontos").style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
   $("prontos").style.gap = "10px";
   $("prontos").replaceChildren(
     ...Object.entries(NOMES).map(([id, nome]) =>

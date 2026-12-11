@@ -28,6 +28,10 @@ const botao = (texto, onclick) =>
     onclick,
   });
 
+// Avisos sem travar a tela durante o culto.
+let tToast;
+window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
+
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : "");
 
 function desenharPrevia(slide, oculto) {
@@ -42,7 +46,6 @@ function desenharPrevia(slide, oculto) {
   box.style.color = atual.cor || "#ffffff";
   palco.style.textAlign = atual.alinhar || "center";
   palco.style.justifyContent = "center";
-  texto.style.fontSize = `${Math.max(8, box.clientWidth * 0.062 * (atual.escala || 1))}px`;
 
   texto.replaceChildren();
   const span = document.createElement("span");
@@ -56,6 +59,10 @@ function desenharPrevia(slide, oculto) {
 
   const [refTitulo, direitos] = (slide && !atual.semRef ? atual.titulo || "" : "").split(" | ");
   rodape.textContent = [refTitulo, direitos].filter(Boolean).join(" · ");
+
+  let px = box.clientHeight * 0.11 * (atual.escala || 1);
+  texto.style.fontSize = px + "px";
+  while (palco.scrollHeight > palco.clientHeight && px > 6) texto.style.fontSize = --px + "px";
 
   const f = oculto ? "" : atual.fundo || "";
   const chave = f + !!atual.desfoque;
@@ -87,7 +94,7 @@ function desenharPrevia(slide, oculto) {
 function desenhar() {
   const { slides = [], idx = 0, oculto, titulo } = atual;
   $("agora").textContent = slides.length
-    ? `${titulo || "Sem título"} (${idx + 1} de ${slides.length})${oculto ? ", tela preta" : ""}`
+    ? `${idx + 1}/${slides.length} · ${titulo?.split(" | ")[0] || "Sem título"}${oculto ? " (tela preta)" : ""}`
     : "Nada em exibição";
 
   $("slides").replaceChildren(
@@ -100,7 +107,10 @@ function desenhar() {
 
   const s = oculto ? null : slides[idx];
   desenharPrevia(s, oculto);
-  $("prox").textContent = slides[idx + 1] ? "A seguir:\n" + nome(slides[idx + 1]) : "";
+  $("prox").textContent = slides[idx + 1] ? "A seguir: " + nome(slides[idx + 1]) : "";
+  const ativo = $("slides").children[idx];
+  if (ativo) $("slides").scrollLeft = ativo.offsetLeft - $("slides").offsetLeft - 40;
+  $("preto").setAttribute("aria-pressed", !!oculto);
   $("preto").textContent = oculto ? "Retomar" : "Tela preta";
 }
 
@@ -154,7 +164,7 @@ $("seg").onclick = () => passo(1);
 $("preto").onclick = () => mudar({ oculto: !atual.oculto });
 
 addEventListener("keydown", (e) => {
-  if (e.target.matches("input,textarea")) return;
+  if (e.target.matches("input,textarea,select")) return;
   if (e.key === "ArrowRight") passo(1);
   if (e.key === "ArrowLeft") passo(-1);
 });
@@ -199,6 +209,7 @@ function iniciarListeners() {
       (snap) => {
         atual = snap.exists() ? snap.data() : { v: 0, slides: [], idx: 0 };
         $("status").textContent = snap.metadata.fromCache ? "Sem conexão (cache)" : "Conectado";
+        $("status").toggleAttribute("data-off", snap.metadata.fromCache);
         desenhar();
       },
       (err) => {
