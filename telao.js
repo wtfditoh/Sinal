@@ -39,7 +39,7 @@ function desenhar() {
   document.body.style.color = atual.oculto ? "#fff" : atual.cor || "#fff";
   const [ref, direitos] = (s && !atual.semRef ? atual.titulo || "" : "").split(" | ");
   $("rodape").textContent = ref || "";
-  if (direitos) $("rodape").append(Object.assign(document.createElement("small"), { textContent: direitos }));
+  if (direitos) $("rodape").append(Object.assign(document.createElement("small"), { textContent: direitos.match(/[^.]*©.*$/)?.[0].trim() || direitos }));
   pintar();
   ajustar();
 }
