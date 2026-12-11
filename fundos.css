@@ -10,8 +10,77 @@
 
 .f-fogo,.f-aurora,.f-ceu,.f-oceano,.f-gloria,.f-nebulosa{background:#05060c;overflow:hidden}
 
-#fundo,#previa-fundo{isolation:isolate;overflow:hidden}
+#fundo,#previa-fundo{isolation:isolate;overflow:hidden;position:absolute;inset:0}
 #fundo::before,#fundo::after,#previa-fundo::before,#previa-fundo::after{z-index:0}
 #previa-fundo{z-index:0}#previa-palco{z-index:1}
-.mini{position:relative;overflow:hidden;isolation:isolate;height:72px;max-height:72px;display:flex;align-items:center;justify-content:center}
-.mini canvas.fx-anim{z-index:0;width:100%!important;height:100%!important}
+
+.mini{
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  min-height:64px;
+  height:68px;
+  max-height:72px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#fff;
+  font-weight:700;
+  text-shadow:0 1px 4px rgba(0,0,0,.85);
+}
+.mini.f-branco{color:#111;text-shadow:none}
+.mini canvas.fx-anim{display:none!important}
+
+/* Movimento suave e limpo nas miniaturas (.mini) via background-position / gradiente sem riscos esticados */
+.mini.f-aurora{
+  background:
+    radial-gradient(ellipse at 25% 40%,rgba(22,245,185,.45),transparent 60%),
+    radial-gradient(ellipse at 75% 55%,rgba(90,130,255,.45),transparent 60%),
+    linear-gradient(160deg,#030816,#091e3a 60%,#040914);
+  background-size:180% 180%;
+  animation:mini-aurora 7s ease-in-out infinite alternate;
+}
+.mini.f-fogo{
+  background:
+    radial-gradient(ellipse at 30% 100%,rgba(255,180,40,.55),transparent 58%),
+    radial-gradient(ellipse at 72% 100%,rgba(255,75,15,.5),transparent 62%),
+    linear-gradient(0deg,#4d0c02,#190403 55%,#060102);
+  background-size:160% 140%;
+  animation:mini-fogo 3.2s ease-in-out infinite alternate;
+}
+.mini.f-ceu{
+  background:linear-gradient(180deg,#030a1c 0%,#123161 60%,#3b5c8a 100%);
+}
+.mini.f-oceano{
+  background:
+    radial-gradient(ellipse at 40% 35%,rgba(85,230,255,.32),transparent 65%),
+    linear-gradient(180deg,#021224,#07415c 55%,#0c6c82);
+  background-size:170% 150%;
+  animation:mini-mar 6s ease-in-out infinite alternate;
+}
+.mini.f-gloria{
+  background:
+    radial-gradient(circle at 50% 0%,rgba(255,215,110,.45),transparent 65%),
+    linear-gradient(180deg,#2b1c07,#120c04 60%,#060402);
+}
+.mini.f-nebulosa{
+  background:
+    radial-gradient(circle at 30% 35%,rgba(155,80,255,.4),transparent 58%),
+    radial-gradient(circle at 75% 65%,rgba(255,80,165,.32),transparent 60%),
+    linear-gradient(160deg,#0c0720,#05030e);
+  background-size:180% 180%;
+  animation:mini-aurora 9s ease-in-out infinite alternate;
+}
+
+@keyframes mini-aurora{
+  0%{background-position:0% 20%}
+  100%{background-position:100% 80%}
+}
+@keyframes mini-fogo{
+  0%{background-position:20% 100%}
+  100%{background-position:80% 85%}
+}
+@keyframes mini-mar{
+  0%{background-position:15% 50%}
+  100%{background-position:85% 50%}
+}

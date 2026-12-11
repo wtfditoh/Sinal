@@ -263,17 +263,15 @@ export function aplicarFundoPronto(container, id) {
   if (!id) return;
   container.className = "f-" + id;
 
+  // Nunca cria <canvas> dentro de botões .mini (evita glitches de tamanho em abas/telas móveis)
+  if (container.classList.contains("mini") || container.tagName === "BUTTON") return;
+
   if (!ANIMADOS.has(id)) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-  const computedPos = getComputedStyle(container).position;
-  if (computedPos === "static") {
-    container.style.position = "relative";
-  }
-
   const cv = document.createElement("canvas");
   cv.className = "fx-anim";
-  cv.style.cssText = "position:absolute;top:0;left:0;width:100%;height:100%;max-width:100%;max-height:100%;z-index:0;pointer-events:none;display:block";
+  cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block";
   container.prepend(cv);
 
   const ctx = cv.getContext("2d");
@@ -285,8 +283,9 @@ export function aplicarFundoPronto(container, id) {
 
   const redimensionar = () => {
     const rect = container.getBoundingClientRect();
-    const nw = Math.max(1, Math.min(2000, Math.floor(rect.width)));
-    const nh = Math.max(1, Math.min(2000, Math.floor(rect.height)));
+    if (rect.width < 4 || rect.height < 4) return;
+    const nw = Math.min(2000, Math.floor(rect.width));
+    const nh = Math.min(2000, Math.floor(rect.height));
     if (nw !== w || nh !== h) {
       w = cv.width = nw;
       h = cv.height = nh;
@@ -299,8 +298,9 @@ export function aplicarFundoPronto(container, id) {
 
   const loop = () => {
     if (!ativo) return;
+    if (w < 4 || h < 4) redimensionar();
     t += 0.016;
-    if (w > 1 && h > 1) {
+    if (w >= 4 && h >= 4) {
       if (id === "fogo") desenharFogo(ctx, w, h, t, pts);
       else if (id === "aurora") desenharAurora(ctx, w, h, t);
       else if (id === "ceu") desenharCeu(ctx, w, h, t, pts);
