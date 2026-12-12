@@ -1,20 +1,19 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Programação da igreja</title>
-<meta name="description" content="Cultos, eventos e avisos da igreja"><link rel="icon" href="icon-192.png">
-<style>
-:root{color-scheme:light dark;--bg:#f4f5f8;--card:#fff;--txt:#12151c;--sub:#5b6278;--amb:#9a6400}
-@media(prefers-color-scheme:dark){:root{--bg:#08090d;--card:#12151c;--txt:#f0f1f4;--sub:#8b92a8;--amb:#FFB020}}
-*{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--txt);font:16px/1.5 Inter,system-ui,sans-serif;padding:32px 20px 64px}
-main{max-width:720px;margin:auto;display:grid;gap:36px}
-h1{font-size:34px;line-height:1.15}h2{font-size:21px;margin-bottom:12px;color:var(--amb)}
-article{background:var(--card);border-radius:12px;padding:16px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
-article img{display:block;width:100%;border-radius:8px;margin-top:12px}
-article p{color:var(--sub)}a{color:var(--amb);font-weight:600}
-</style></head><body><main>
-<header><h1 id="nomeIgreja">Nossa igreja</h1><p id="boasVindas"></p></header>
-<section id="secAvisos" hidden><h2>Avisos</h2><div id="avisos"></div></section>
-<section id="secSemana" hidden><h2>Cultos da semana</h2><div id="semana"></div></section>
-<section><h2>Próximos eventos</h2><div id="eventos">Carregando…</div></section>
-<section id="secVisita" hidden><h2>Visite a gente</h2><div id="visita"></div></section>
-</main><script type="module" src="agenda-inline-1.js"></script></body></html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Programação da igreja</title><meta name="description" content="Cultos, eventos e avisos da igreja">
+<meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="ui.css" rel="stylesheet"><link href="agenda.css" rel="stylesheet"></head>
+<body class="page-agenda">
+<header id="hero"><div class="hero-in">
+<p class="selo" id="selo">Seja bem-vindo</p><h1 id="nomeIgreja">Nossa igreja</h1><p id="boasVindas"></p>
+<div class="proximo" id="proximo" hidden><span>Próximo culto</span><b id="proxNome"></b><small id="proxQuando"></small></div>
+<div class="acoes" id="acoes"></div></div></header>
+<main>
+<section id="secAvisos" hidden><h2>Avisos</h2><div id="avisos" class="avisos"></div></section>
+<section id="secSemana" hidden><h2>Cultos da semana</h2><div id="semana" class="x-card"></div></section>
+<section><h2>Próximos eventos</h2><div id="eventos" class="eventos"><div class="skeleton skeleton-culto"></div></div></section>
+<section id="secVisita" hidden><h2>Visite a gente</h2><div id="visita" class="x-card"></div></section>
+</main>
+<footer>Feito com SINAL</footer>
+<script type="module" src="agenda-inline-1.js"></script></body></html>
