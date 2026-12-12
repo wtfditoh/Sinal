@@ -264,8 +264,8 @@ export function corrigirGradeFundos() {
   const prontos = document.getElementById("prontos");
   if (prontos) {
     prontos.style.setProperty("display", "grid", "important");
-    prontos.style.setProperty("grid-template-columns", "repeat(2, minmax(0, 1fr))", "important");
-    prontos.style.setProperty("gap", "10px", "important");
+    prontos.style.setProperty("grid-template-columns", "repeat(3, minmax(0, 1fr))", "important");
+    prontos.style.setProperty("gap", "8px", "important");
     prontos.style.setProperty("align-items", "stretch", "important");
   }
   document.querySelectorAll("#prontos .mini, .mini").forEach((el) => {

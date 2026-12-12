@@ -110,8 +110,10 @@ function desenhar() {
   $("prox").textContent = slides[idx + 1] ? "A seguir: " + nome(slides[idx + 1]) : "";
   const ativo = $("slides").children[idx];
   if (ativo) $("slides").scrollLeft = ativo.offsetLeft - $("slides").offsetLeft - 40;
+  document.dispatchEvent(new CustomEvent("telao", { detail: atual }));
   $("preto").setAttribute("aria-pressed", !!oculto);
   $("preto").textContent = oculto ? "Retomar" : "Tela preta";
+  $("prox").textContent = slides[idx + 1] ? "A seguir: " + nome(slides[idx + 1]) : "";
 }
 
 export function mudar(dados) {
@@ -158,6 +160,14 @@ const passo = (n) =>
     const i = (atual.idx || 0) + n;
     return i >= 0 && i < (atual.slides?.length || 0) ? { idx: i, oculto: false } : null;
   });
+
+$("expandir").onclick = () => {
+  const aberto = $("topo").classList.toggle("aberto");
+  $("slides").hidden = !aberto;
+  $("expandir").setAttribute("aria-expanded", aberto);
+  desenhar();
+};
+new ResizeObserver(() => desenhar()).observe($("previa"));
 
 $("ant").onclick = () => passo(-1);
 $("seg").onclick = () => passo(1);
@@ -208,7 +218,7 @@ function iniciarListeners() {
       { includeMetadataChanges: true },
       (snap) => {
         atual = snap.exists() ? snap.data() : { v: 0, slides: [], idx: 0 };
-        $("status").textContent = snap.metadata.fromCache ? "Sem conexão (cache)" : "Conectado";
+        $("status").textContent = snap.metadata.fromCache ? "Sem conexão" : "Conectado";
         $("status").toggleAttribute("data-off", snap.metadata.fromCache);
         desenhar();
       },

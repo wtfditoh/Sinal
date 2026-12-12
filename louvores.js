@@ -24,6 +24,9 @@ function slidesDe(letra) {
   });
 }
 
+let vivo = {};
+const marcarAoVivo = () => [...$("vSlides").children].forEach((b, i) => b.setAttribute("aria-current", !!aberto && vivo.titulo === aberto.titulo && vivo.idx === i && !vivo.oculto));
+document.addEventListener("telao", (e) => { vivo = e.detail; marcarAoVivo(); });
 const tela = (nome) => ["lista", "ver", "editar"].forEach((t) => ($("l-" + t).hidden = t !== nome));
 const nomeDe = (l) => l.titulo + (l.artista ? ` · ${l.artista}` : "");
 
@@ -47,7 +50,9 @@ function ver(l) {
   $("vNome").textContent = nomeDe(l);
   $("favorito").textContent = l.favorito ? "★ Favorito" : "☆ Favoritar";
   const slides = slidesDe(l.letra).map((texto) => ({ texto }));
+  marcarAoVivo();
   $("vSlides").replaceChildren(...slides.map((s, idx) => el("button", { className: "item", textContent: s.texto, onclick: () => mudar({ titulo: l.titulo, slides, idx, oculto: false }) })));
+  marcarAoVivo();
   tela("ver");
 }
 
