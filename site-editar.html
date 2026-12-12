@@ -10,10 +10,16 @@
 <section class="page-heading"><div><h1>Página pública</h1><p>O que os visitantes veem em agenda.html. Eventos entram sozinhos.</p></div></section>
 <div class="x-card" style="padding:18px 16px 4px">
 <div class="field"><label for="boasVindas">Boas-vindas</label><textarea id="boasVindas" rows="2" placeholder="Que bom ter você aqui!"></textarea></div>
+<div class="field"><label for="capa">Foto de capa (link https://)</label><textarea id="capa" rows="1" placeholder="https://… foto da igreja, aparece no topo"></textarea></div>
+<div class="field"><label for="versiculo">Versículo do topo</label><textarea id="versiculo" rows="2" placeholder="O Senhor é o meu pastor; nada me faltará. | Salmos 23:1"></textarea><p class="dica">Texto | Referência</p></div>
 <div class="field"><label for="semana">Cultos da semana</label><textarea id="semana" rows="6" placeholder="Domingo | 18h | Culto da família | Louvor e palavra"></textarea><p class="dica">Um por linha: Dia | Horário | Nome | Detalhes. O próximo culto no topo da página é calculado sozinho.</p></div>
 <div class="field"><label for="avisos">Avisos</label><textarea id="avisos" rows="4" placeholder="Domingo tem batismo após o culto."></textarea><p class="dica">Um aviso por linha.</p></div>
 <div class="field"><label for="endereco">Endereço</label><textarea id="endereco" rows="2" placeholder="Rua, número, bairro, cidade"></textarea></div>
 <div class="field"><label for="links">Links</label><textarea id="links" rows="3" placeholder="Instagram | https://instagram.com/suaigreja"></textarea><p class="dica">Um por linha: Nome | https://… Os três primeiros viram botões no topo.</p></div>
+<div class="field"><label for="visitante">Primeira vez por aqui?</label><textarea id="visitante" rows="5" placeholder="Duração do culto | Cerca de 1h30&#10;Crianças | Temos cultinho infantil&#10;Estacionamento | Gratuito na rua ao lado"></textarea><p class="dica">Um por linha: Título | Texto. Responda o que o visitante quer saber.</p></div>
+<div class="field"><label for="ministerios">Ministérios</label><textarea id="ministerios" rows="5" placeholder="Jovens | Encontro com louvor e comunhão | Sextas, 20h"></textarea><p class="dica">Um por linha: Nome | Descrição | Quando</p></div>
+<div class="field"><label for="whatsapp">WhatsApp</label><textarea id="whatsapp" rows="1" placeholder="(11) 91234-5678"></textarea></div>
+<div class="field"><label for="pix">Pix para dízimos e ofertas</label><textarea id="pix" rows="2" placeholder="chave@email.com&#10;Dízimos e ofertas"></textarea><p class="dica">1ª linha: a chave. 2ª linha (opcional): o texto.</p></div>
 </div>
 <button class="btn btn-primary" id="salvar" disabled style="margin-top:16px">Salvar página</button>
 </main></div><div id="toast" role="alert" hidden></div>
@@ -21,7 +27,7 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const campos = ["boasVindas", "semana", "avisos", "endereco", "links"], $ = (id) => document.getElementById(id);
+const campos = ["boasVindas", "capa", "versiculo", "semana", "avisos", "visitante", "ministerios", "endereco", "whatsapp", "links", "pix"], $ = (id) => document.getElementById(id);
 const ref = doc(db, "configuracoes", "publica");
 let t;
 window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(t); t = setTimeout(() => ($("toast").hidden = true), 3000); };

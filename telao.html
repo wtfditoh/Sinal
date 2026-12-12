@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SINAL — Telão</title>
 <link href="fundos.css" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
 html{background:#000}html,body{height:100%;overflow:hidden;color:#fff;font-family:Inter,system-ui,sans-serif}
 #palco{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:6vh 6vw;text-align:center;transition:opacity .25s}
 #palco.some{opacity:0}
@@ -10,6 +10,16 @@ html{background:#000}html,body{height:100%;overflow:hidden;color:#fff;font-famil
 #rodape{position:fixed;left:3vw;right:3vw;bottom:2vh;font-size:2.2vh;opacity:.75}#rodape small{display:block;font-size:1.2vh;opacity:.7}
 #fundo{position:fixed;inset:0;z-index:0;overflow:hidden}#palco{position:relative;z-index:1}#fundo.foto{background-size:cover;background-position:center}#fundo video{width:100%;height:100%;object-fit:cover}#fundo.desfoque{filter:blur(14px);transform:scale(1.08)}
 #texto span{padding:.05em .3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#video{position:fixed;inset:0;z-index:3;background:#000;display:none}#video.on{display:block}#video iframe,#video video{width:100%;height:100%;border:0;object-fit:contain;display:block}
+#painel{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:7vh 6vw;text-align:left}
+.pn{width:100%;display:flex;flex-direction:column;gap:3.5vh}.pn small{font-size:2.6vh;font-weight:700;opacity:.75}.pn h1{font-size:8.5vh;line-height:1.05;letter-spacing:-.03em}.pn p{font-size:3.4vh;opacity:.9;max-width:34ch}
+.pn-convite{flex-direction:row;align-items:center;justify-content:space-between;gap:6vw}.pn-convite .pn-txt{display:flex;flex-direction:column;gap:3vh}.pn-url{font-size:3vh;opacity:.85}
+.pn-qr{flex:none;padding:2.4vh;border-radius:3vh;background:#fff}.pn-qr canvas{display:block;width:44vh!important;height:44vh!important}
+.pn-lista{display:flex;flex-direction:column;gap:2.6vh}.pn-it{display:flex;align-items:center;gap:3vw;padding:2.4vh 2.6vw;border-radius:2.6vh;background:rgba(255,255,255,.12)}
+.pn-it .d{flex:none;min-width:12vh;text-align:center;font-weight:800;font-size:3.6vh;line-height:1.1}.pn-it .d b{display:block;font-size:6vh}
+.pn-it .n{font-size:4.6vh;font-weight:800;line-height:1.1}.pn-it .s{font-size:2.8vh;opacity:.8;margin-top:.6vh}
+#qrcanto{position:fixed;z-index:4;right:2vw;bottom:2.5vh;display:flex;align-items:center;gap:1.2vw;padding:1.2vh 1.4vh;border-radius:2vh;background:#fff;color:#111}
+#qrcanto canvas{display:block;width:13vh!important;height:13vh!important}#qrcanto small{font-size:2vh;font-weight:700;line-height:1.2}
 img{max-width:100%;max-height:100%;object-fit:contain}
 #cheia{position:fixed;right:16px;bottom:16px;padding:12px 18px;border:0;border-radius:8px;background:#222;color:#fff;font-size:16px;cursor:pointer}
 :fullscreen #cheia{display:none}
@@ -17,6 +27,10 @@ img{max-width:100%;max-height:100%;object-fit:contain}
 </style></head><body>
 <div id="fundo"></div>
 <main id="palco"><img id="img" alt="" hidden><div id="texto"></div><div id="rodape"></div></main>
-<button id="cheia">Tela cheia (versão 3)</button>
+<section id="painel" hidden></section>
+<div id="qrcanto" hidden><canvas></canvas><small>Programação<br>e como chegar</small></div>
+<div id="video"></div>
+<button id="cheia">Tela cheia e som (clique aqui antes de começar)</button>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script type="module" src="telao.js"></script>
 </body></html>

@@ -32,7 +32,18 @@ const botao = (texto, onclick) =>
 let tToast;
 window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
 
-const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : "");
+const PAINEIS = { convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
+const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : s?.video ? "▶ Vídeo" : PAINEIS[s?.painel] || "");
+
+// Aceita link do YouTube (watch, youtu.be, shorts, embed, live) ou arquivo .mp4/.webm direto.
+export { PAINEIS };
+export function lerVideo(url) {
+  url = (url || "").trim();
+  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  if (yt) return { tipo: "yt", id: yt[1] };
+  if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(url)) return { tipo: "mp4", url };
+  return null;
+}
 
 function desenharPrevia(slide, oculto) {
   const box = $("previa");
@@ -49,12 +60,13 @@ function desenharPrevia(slide, oculto) {
 
   texto.replaceChildren();
   const span = document.createElement("span");
-  span.textContent = slide?.texto || "";
+  span.textContent = slide?.texto || (slide?.video?.tipo === "mp4" ? "▶ Vídeo" : PAINEIS[slide?.painel] || "");
   span.style.background = (slide?.texto && atual.caixa) || "transparent";
   texto.append(span);
 
-  img.hidden = !slide?.imagem;
-  if (slide?.imagem) img.src = slide.imagem;
+  const capa = slide?.imagem || (slide?.video?.tipo === "yt" ? `https://i.ytimg.com/vi/${slide.video.id}/hqdefault.jpg` : "");
+  img.hidden = !capa;
+  if (capa) img.src = capa;
   else img.removeAttribute("src");
 
   const [refTitulo, direitos] = (slide && !atual.semRef ? atual.titulo || "" : "").split(" | ");
@@ -108,6 +120,11 @@ function desenhar() {
   const s = oculto ? null : slides[idx];
   desenharPrevia(s, oculto);
   $("prox").textContent = slides[idx + 1] ? "A seguir: " + nome(slides[idx + 1]) : "";
+  const vs = slides[idx]?.video;
+  $("videoctl").hidden = !vs;
+  $("vPlay").textContent = atual.video?.play ? "⏸ Pausar" : "▶ Tocar";
+  $("vMudo").textContent = atual.video?.mudo ? "🔇" : "🔊";
+  $("vVol").value = atual.video?.vol ?? 100;
   const ativo = $("slides").children[idx];
   if (ativo) $("slides").scrollLeft = ativo.offsetLeft - $("slides").offsetLeft - 40;
   document.dispatchEvent(new CustomEvent("telao", { detail: atual }));
@@ -131,6 +148,8 @@ async function gravar(dados) {
         throw new Error("conflito");
       }
       const n = { ...d, ...dados, v: vAtual + 1, por: uid, em: serverTimestamp() };
+      // Trocar de slide sempre deixa o vídeo pausado (o telão não sai tocando sozinho).
+      if (("idx" in dados || dados.slides) && !dados.video) n.video = { ...(d.video || {}), play: false };
       t.set(ref, n);
       return n;
     });
@@ -161,6 +180,12 @@ const passo = (n) =>
     return i >= 0 && i < (atual.slides?.length || 0) ? { idx: i, oculto: false } : null;
   });
 
+const vid = (f) => mudar(() => ({ video: { ...(atual.video || {}), ...f(atual.video || {}) } }));
+$("vPlay").onclick = () => vid((v) => ({ play: !v.play }));
+$("vReinicia").onclick = () => vid(() => ({ play: true, rev: Date.now() }));
+$("vMudo").onclick = () => vid((v) => ({ mudo: !v.mudo }));
+$("vVol").onchange = (e) => vid(() => ({ vol: +e.target.value }));
+
 $("expandir").onclick = () => {
   const aberto = $("topo").classList.toggle("aberto");
   $("slides").hidden = !aberto;
@@ -182,6 +207,12 @@ addEventListener("keydown", (e) => {
 export function montar() {
   const titulo = $("titulo").value.trim();
   const url = $("imagem").value.trim();
+  const linkVideo = $("video").value.trim();
+  const video = lerVideo(linkVideo);
+  if (linkVideo && !video) {
+    alert("Link de vídeo não reconhecido. Use YouTube ou um arquivo .mp4 direto.");
+    return null;
+  }
   if (url && !url.startsWith("https://")) {
     alert("O link da imagem precisa começar com https://");
     return null;
@@ -192,8 +223,9 @@ export function montar() {
     .filter(Boolean)
     .map((texto) => ({ texto }));
   if (url) slides.unshift({ imagem: url });
+  if (video) slides.unshift({ video });
   if (!slides.length) {
-    alert("Escreva um texto ou informe uma imagem.");
+    alert("Escreva um texto, informe uma imagem ou um vídeo.");
     return null;
   }
   return { titulo, slides };

@@ -18,6 +18,7 @@
 <div class="linha-topo"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><h1>Controle</h1><span id="status" role="status">Conectando…</span><a class="btn btn-primary" href="telao.html" target="_blank">Abrir telão</a></div>
 <div id="live"><div id="previa" aria-label="Prévia do telão"><div id="previa-fundo"></div><div id="previa-palco"><img id="previa-img" alt="" hidden><div id="previa-texto"></div><div id="previa-rodape"></div></div></div>
 <button id="expandir" aria-expanded="false"><span class="chip">No telão</span><b id="agora">Nada em exibição</b><span id="prox"></span></button></div>
+<div id="videoctl" hidden><button class="btn btn-primary" id="vPlay">▶ Tocar</button><button class="btn" id="vReinicia" aria-label="Voltar ao início">↺</button><button class="btn" id="vMudo" aria-label="Som">🔊</button><input id="vVol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"></div>
 <div id="slides" aria-label="Slides: toque para projetar" hidden></div>
 <nav class="seg" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvor</button><button class="seg-btn" data-ir="aviso">Avisos</button><button class="seg-btn" data-ir="culto">Roteiro</button><button class="seg-btn" data-ir="fundo">Visual</button></nav>
 </header>
@@ -30,23 +31,30 @@
 <details><summary>Importar vários (TXT ou CSV)</summary><input id="arquivo" type="file" accept=".txt,.csv"></details></section>
 <section id="l-ver" hidden><div class="cab"><button class="btn volta" id="fechar" aria-label="Voltar">‹</button><h2 id="vNome"></h2></div>
 <div class="dupla"><button class="btn" id="somarLouvor">+ Roteiro</button><button class="btn btn-primary" id="projetar">Projetar do começo</button></div>
+<button class="btn" id="tocarVideo" hidden>▶ Tocar vídeo do louvor</button>
 <div id="vSlides"></div><div class="dupla"><button class="btn" id="editar">Editar</button><button class="btn" id="favorito"></button></div></section>
 <section id="l-editar" hidden>
           <h2>Editar louvor</h2>
           <input id="lNome" placeholder="Nome do louvor">
           <input id="lArtista" placeholder="Cantor ou grupo">
-          <button class="btn" id="procurar">Procurar a letra na internet</button>
+          <input id="lVideo" type="url" placeholder="Link do clipe (YouTube ou .mp4), se quiser">
+<button class="btn" id="procurar">Procurar a letra na internet</button>
           <textarea id="lLetra" rows="12" placeholder="Cole a letra aqui (linha em branco separa cada slide)"></textarea>
           <div class="sub" id="conta"></div>
           <button class="btn btn-primary" id="salvar">Salvar</button>
           <button class="btn" id="cancelar">Cancelar</button>
           <button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button>
         </section></div>
-<section data-so="aviso"><div id="midias"></div>
+<section data-so="aviso"><h3 class="grupo" style="margin-top:6px">Painéis prontos</h3>
+<div class="paineis">
+<div class="painel-card"><b>Convite aos visitantes</b><small>QR code que leva à página pública</small><div class="dupla"><button class="btn btn-primary" data-painel="convite">Projetar</button><button class="btn" data-painel="convite" data-somar>+ Roteiro</button></div></div>
+<div class="painel-card"><b>Cultos da semana</b><small>Dias e horários da página pública</small><div class="dupla"><button class="btn btn-primary" data-painel="semana">Projetar</button><button class="btn" data-painel="semana" data-somar>+ Roteiro</button></div></div>
+<div class="painel-card"><b>Próximos eventos</b><small>Os 4 próximos, direto de Eventos</small><div class="dupla"><button class="btn btn-primary" data-painel="eventos">Projetar</button><button class="btn" data-painel="eventos" data-somar>+ Roteiro</button></div></div>
+</div><h3 class="grupo">Salvos</h3><div id="midias"></div>
 <details id="form-aviso"><summary>+ Novo aviso ou imagem</summary>
 <input id="titulo" placeholder="Título"><textarea id="letra" rows="5" placeholder="Texto (linha em branco separa os slides)"></textarea>
 <label class="opcao"><span>Enviar imagem (até 4 MB)</span><input id="arquivo-img" type="file" accept="image/*"></label>
-<input id="imagem" type="url" placeholder="ou cole o link https://"><input id="categoria" placeholder="Categoria"><div id="envio" class="sub" role="status"></div>
+<input id="imagem" type="url" placeholder="ou cole o link https://"><input id="video" type="url" placeholder="Link do vídeo (YouTube ou .mp4)"><input id="categoria" placeholder="Categoria"><div id="envio" class="sub" role="status"></div>
 <button class="btn btn-primary" id="enviar">Projetar agora</button><div class="dupla"><button class="btn" id="adicionar">+ Roteiro</button><button class="btn" id="salvarMidia">Salvar</button></div><button class="btn" id="novo">Limpar</button></details></section>
 <section data-so="culto"><select id="abrirSeq" aria-label="Roteiros salvos"></select><input id="nomeSeq" placeholder="Nome (ex.: Domingo à noite)">
 <div id="itens"></div><button class="btn btn-primary" id="salvarSeq">Salvar roteiro</button><div class="dupla"><button class="btn" id="duplicar" hidden>Duplicar</button><button class="btn btn-excluir" id="excluirSeq" hidden>Excluir</button></div>
@@ -61,6 +69,7 @@
 <label class="opcao"><span>Tamanho</span><select id="escala"><option value="0.75">Menor</option><option value="1">Normal</option><option value="1.25">Maior</option></select></label>
 <label class="opcao"><span>Alinhamento</span><select id="alinhar"><option value="center">Centro</option><option value="left">Esquerda</option></select></label>
 <label class="opcao"><span>Transição</span><select id="transicao"><option value="">Suave</option><option value="corte">Sem transição</option></select></label>
+<label class="opcao"><span>QR dos visitantes no canto</span><input id="qrCanto" type="checkbox"></label>
 <label class="opcao"><span>Esconder referência</span><input id="semRef" type="checkbox"></label></div>
 <a class="btn" href="site-editar.html" style="margin-top:16px;width:100%">Editar página pública</a></div>
 </main>

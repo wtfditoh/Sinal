@@ -6,14 +6,20 @@
 <link href="ui.css" rel="stylesheet"><link href="agenda.css" rel="stylesheet"></head>
 <body class="page-agenda">
 <header id="hero"><div class="hero-in">
-<p class="selo" id="selo">Seja bem-vindo</p><h1 id="nomeIgreja">Nossa igreja</h1><p id="boasVindas"></p>
+<p class="selo">Seja bem-vindo</p><h1 id="nomeIgreja">Nossa igreja</h1><p id="boasVindas"></p>
+<blockquote id="versiculo" hidden><p id="vTexto"></p><cite id="vRef"></cite></blockquote>
 <div class="proximo" id="proximo" hidden><span>Próximo culto</span><b id="proxNome"></b><small id="proxQuando"></small></div>
 <div class="acoes" id="acoes"></div></div></header>
+<nav id="atalhos" aria-label="Seções da página" hidden></nav>
 <main>
 <section id="secAvisos" hidden><h2>Avisos</h2><div id="avisos" class="avisos"></div></section>
-<section id="secSemana" hidden><h2>Cultos da semana</h2><div id="semana" class="x-card"></div></section>
-<section><h2>Próximos eventos</h2><div id="eventos" class="eventos"><div class="skeleton skeleton-culto"></div></div></section>
-<section id="secVisita" hidden><h2>Visite a gente</h2><div id="visita" class="x-card"></div></section>
+<section id="cultos" hidden><h2>Cultos da semana</h2><div id="semana" class="x-card"></div></section>
+<section id="eventos-sec"><h2>Próximos eventos</h2><div id="eventos" class="eventos"><div class="skeleton skeleton-culto"></div></div></section>
+<section id="primeira" hidden><h2>Primeira vez por aqui?</h2><div id="visitante" class="cartoes"></div></section>
+<section id="ministerios" hidden><h2>Ministérios</h2><div id="minist" class="trilho"></div></section>
+<section id="contato" hidden><h2>Fale com a gente</h2><div id="visita" class="x-card"></div></section>
+<section id="secPix" hidden><h2>Contribua</h2><div id="pix" class="x-card"></div></section>
 </main>
-<footer>Feito com SINAL</footer>
+<footer><b id="rodapeNome"></b><button class="btn" id="compartilhar"></button><small>Feito com SINAL</small></footer>
+<div id="toast" role="status" hidden></div>
 <script type="module" src="agenda-inline-1.js"></script></body></html>

@@ -1,7 +1,7 @@
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { mudar } from "./controle.js";
+import { mudar, lerVideo } from "./controle.js";
 import { somar } from "./playlists.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ const chave = (l) => limpar(l.titulo) + "|" + limpar(l.artista || "");
 let lista = [], editando = null, aberto = null;
 
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
-const CAMPOS = { titulo: "lNome", artista: "lArtista", letra: "lLetra" };
+const CAMPOS = { titulo: "lNome", artista: "lArtista", video: "lVideo", letra: "lLetra" };
 
 // Cada parágrafo vira um slide; parágrafo longo é dividido de 4 em 4 linhas.
 function slidesDe(letra) {
@@ -47,6 +47,7 @@ function desenhar() {
 
 function ver(l) {
   aberto = l;
+  $("tocarVideo").hidden = !lerVideo(l.video);
   $("vNome").textContent = nomeDe(l);
   $("favorito").textContent = l.favorito ? "★ Favorito" : "☆ Favoritar";
   const slides = slidesDe(l.letra).map((texto) => ({ texto }));
@@ -70,6 +71,7 @@ const falhou = () => alert("Não foi possível salvar. Verifique a conexão e su
 $("salvar").onclick = async () => {
   const l = Object.fromEntries(Object.entries(CAMPOS).map(([c, id]) => [c, $(id).value.trim()]));
   if (!l.titulo || !l.letra) return alert("Preencha o nome e a letra.");
+  if (l.video && !lerVideo(l.video)) return alert("Link de vídeo não reconhecido. Use YouTube ou .mp4 direto.");
   if (lista.some((x) => x.id !== editando && chave(x) === chave(l))) return alert("Esse louvor já está cadastrado.");
   try {
     const id = editando || (await addDoc(col, { ...l, criadoEm: serverTimestamp() })).id;
@@ -89,11 +91,12 @@ $("favorito").onclick = () => {
   ver({ ...aberto, favorito: !aberto.favorito });
 };
 $("somarLouvor").onclick = () => somar({ titulo: aberto.titulo, slides: slidesDe(aberto.letra).map((texto) => ({ texto })) });
+$("tocarVideo").onclick = () => mudar({ titulo: aberto.titulo, slides: [{ video: lerVideo(aberto.video) }], idx: 0, oculto: false });
 $("projetar").onclick = () => mudar({ titulo: aberto.titulo, slides: slidesDe(aberto.letra).map((texto) => ({ texto })), idx: 0, oculto: false });
 $("procurar").onclick = () => window.open("https://www.google.com/search?q=" + encodeURIComponent(`letra ${$("lNome").value} ${$("lArtista").value}`), "_blank");
 
 // Limpa o formulário dos avisos.
-$("novo").onclick = () => ["titulo", "letra", "imagem", "categoria"].forEach((id) => ($(id).value = ""));
+$("novo").onclick = () => ["titulo", "letra", "imagem", "categoria", "video"].forEach((id) => ($(id).value = ""));
 
 // CSV com cabeçalho; aceita vírgula ou ponto e vírgula e letra com várias linhas entre aspas.
 function lerCSV(t) {

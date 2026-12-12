@@ -56,3 +56,8 @@ details{margin-top:14px}summary{padding:14px 18px;border-radius:99px;background:
 #acoes .btn:not(.btn-primary){background:rgba(255,255,255,.14);border-color:transparent;color:var(--bg)}
 label.opcao:has(input[type=file]){flex-direction:column;align-items:flex-start;gap:8px;padding:12px 16px;margin-bottom:10px;border:1.5px dashed var(--line);border-radius:var(--r-md);background:var(--card)}
 input[type=file]{max-width:100%;font-size:14px}
+#videoctl{display:flex;align-items:center;gap:8px;margin-top:8px}#videoctl .btn{min-height:46px;padding:0 16px}#videoctl .btn-primary{flex:1}
+#videoctl input[type=range]{flex:1;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--violet)}
+.paineis{display:grid;gap:10px;margin-bottom:6px}
+.painel-card{padding:14px 16px 8px;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.painel-card b{display:block;font-size:16px}.painel-card small{display:block;margin:2px 0 6px;color:var(--dim);font-size:13px}.painel-card .btn{min-height:46px}
