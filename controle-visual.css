@@ -71,3 +71,5 @@ input[type=file]{max-width:100%;font-size:14px}
 .rr select,.rr input{margin:0!important}
 .paineis{grid-template-columns:1fr 1fr}.painel-card{padding:12px}.painel-card b{font-size:15px}.painel-card .dupla{margin:8px 0 0}.painel-card .btn{min-height:44px;padding:0 10px;font-size:14px}.painel-card .dupla>.btn:last-child{flex:0 0 46px}
 .rr select{padding:0 6px!important;font-size:15px!important}.rr{grid-template-columns:1.3fr 1fr 40px}
+#videoctl{flex-wrap:wrap}.saltos{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.saltos .btn{min-height:46px;padding:0;font-size:14px}
+#previa.so-img{background:#000}#previa.so-img #previa-fundo{display:none}#previa.so-img #previa-palco{padding:0}#previa.so-img #previa-img{width:100%;height:100%;object-fit:contain}

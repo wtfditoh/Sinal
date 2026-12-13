@@ -16,6 +16,7 @@ function mostrarPainel(tipo, slide) {
   $("painel").hidden = !tipo || !!atual.oculto;
   if (key === painelKey) return;
   painelKey = key;
+  $("painel").firstChild?._stop?.();
   $("painel").replaceChildren(...(tipo ? [montarPainel(tipo, pub, slide)] : []));
 }
 let qrFeito = false;
@@ -55,29 +56,26 @@ function pintar() {
 }
 
 // ----- vídeo (YouTube ou arquivo) controlado pelo painel -----
-let ytApi, player = null, vKey = "", revVisto = 0;
+let ytApi, player = null, vKey = "", revVisto = 0, seekVisto = 0;
 const carregarYT = () => (ytApi ||= new Promise((ok) => {
   window.onYouTubeIframeAPIReady = ok;
   document.head.append(Object.assign(document.createElement("script"), { src: "https://www.youtube.com/iframe_api" }));
 }));
 
 function aplicarVideo() {
-  const v = atual.video || {}, tocar = !!v.play && !atual.oculto, vol = v.vol ?? 100;
+  const v = atual.video || {}, tocar = !!v.play && !atual.oculto, vol = v.vol ?? 100, mudo = !!v.mudo;
   $("video").classList.toggle("on", !!player && !atual.oculto);
   if (!player) return;
+  // Só mexe no que mudou: assim ajustar o volume nunca reinicia o vídeo.
+  const u = (player.ult ||= {}), y = player.y, e = player.e;
+  const tempo = () => (y ? y.getCurrentTime() : e.currentTime);
+  const ir = (s) => (y ? y.seekTo(Math.max(0, s), true) : (e.currentTime = Math.max(0, s)));
   const reinicia = v.rev && v.rev !== revVisto;
-  if (reinicia) revVisto = v.rev;
-  if (player.y) {
-    const y = player.y;
-    y.setVolume(vol); v.mudo ? y.mute() : y.unMute();
-    if (reinicia) y.seekTo(0);
-    tocar ? y.playVideo() : y.pauseVideo();
-  } else {
-    const e = player.e;
-    e.volume = vol / 100; e.muted = !!v.mudo;
-    if (reinicia) e.currentTime = 0;
-    tocar ? e.play().catch(() => {}) : e.pause();
-  }
+  if (reinicia) { revVisto = v.rev; ir(0); u.tocar = null; }
+  if (v.seek && v.seek.n !== seekVisto) { seekVisto = v.seek.n; ir(tempo() + v.seek.d); }
+  if (u.vol !== vol) { u.vol = vol; y ? y.setVolume(vol) : (e.volume = vol / 100); }
+  if (u.mudo !== mudo) { u.mudo = mudo; y ? (mudo ? y.mute() : y.unMute()) : (e.muted = mudo); }
+  if (u.tocar !== tocar) { u.tocar = tocar; y ? (tocar ? y.playVideo() : y.pauseVideo()) : (tocar ? e.play().catch(() => {}) : e.pause()); }
 }
 
 async function mostrarVideo(vd) {
@@ -90,6 +88,7 @@ async function mostrarVideo(vd) {
   $("video").classList.remove("on");
   if (!vd) return;
   revVisto = atual.video?.rev || 0; // não reinicia só por abrir o slide
+  seekVisto = atual.video?.seek?.n || 0;
   if (vd.tipo === "mp4") {
     const e = Object.assign(document.createElement("video"), { src: vd.url, playsInline: true });
     $("video").append(e);
@@ -110,6 +109,7 @@ async function mostrarVideo(vd) {
 function desenhar() {
   const s = atual.oculto ? null : atual.slides?.[atual.idx];
   const url = s?.imagem || "";
+  document.body.classList.toggle("so-img", !!url && !s?.texto);
   $("img").hidden = !url;
   if (url) $("img").src = url; else $("img").removeAttribute("src");
   const span = Object.assign(document.createElement("span"), { textContent: s?.texto || "" });

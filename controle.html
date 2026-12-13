@@ -18,7 +18,7 @@
 <div class="linha-topo"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><h1>Controle</h1><span id="status" role="status">Conectando…</span><a class="btn btn-primary" href="telao.html" target="_blank">Abrir telão</a></div>
 <div id="live"><div id="previa" aria-label="Prévia do telão"><div id="previa-fundo"></div><div id="previa-palco"><img id="previa-img" alt="" hidden><div id="previa-texto"></div><div id="previa-rodape"></div></div></div>
 <button id="expandir" aria-expanded="false"><span class="chip">No telão</span><b id="agora">Nada em exibição</b><span id="prox"></span></button></div>
-<div id="videoctl" hidden><button class="btn btn-primary" id="vPlay">▶ Tocar</button><button class="btn" id="vReinicia" aria-label="Voltar ao início">↺</button><button class="btn" id="vMudo" aria-label="Som">🔊</button><input id="vVol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"></div>
+<div id="videoctl" hidden><button class="btn btn-primary" id="vPlay">▶ Tocar</button><button class="btn" id="vReinicia" aria-label="Voltar ao início">↺</button><button class="btn" id="vMudo" aria-label="Som">🔊</button><input id="vVol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"><div class="saltos"><button class="btn" data-seek="-30">−30s</button><button class="btn" data-seek="-10">−10s</button><button class="btn" data-seek="10">+10s</button><button class="btn" data-seek="30">+30s</button></div></div>
 <div id="slides" aria-label="Slides: toque para projetar" hidden></div>
 <nav class="seg" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvor</button><button class="seg-btn" data-ir="aviso">Mídia</button><button class="seg-btn" data-ir="culto">Roteiro</button><button class="seg-btn" data-ir="fundo">Visual</button></nav>
 </header>
@@ -56,12 +56,16 @@
 <div class="rapido-card" id="q-texto" hidden><textarea id="qtTexto" rows="4" placeholder="Digite o aviso. Linha em branco separa os slides."></textarea><button class="btn btn-primary" id="qtProj">Projetar texto</button></div>
 <div class="rapido-card" id="q-culto" hidden><p class="sub">Mude o que precisar e projete na hora. Isso não altera a página pública.</p><div id="qcRows"></div><button class="btn" id="qcAdd">+ Culto</button>
 <button class="btn btn-primary" id="qcProj">Projetar cultos agora</button><div class="dupla"><button class="btn" id="qcSomar">+ Roteiro</button><button class="btn" id="qcSalvar">Atualizar a página também</button></div></div>
-<h3 class="grupo">Painéis prontos</h3>
+<div class="rapido-card" id="q-pregacao" hidden><input id="qpTema" placeholder="Tema da mensagem"><input id="qpQuem" placeholder="Pregador (opcional)"><input id="qpTexto" placeholder="Texto base (ex.: João 3:16)"><button class="btn btn-primary" id="qpProj">Projetar pregação</button></div>
+<h3 class="grupo">Telas para o culto</h3>
 <div class="paineis">
+<div class="painel-card"><b>Antes do culto</b><div class="dupla"><button class="btn btn-primary" data-painel="antes">Projetar</button><button class="btn" data-painel="antes" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+<div class="painel-card"><b>Pregação</b><div class="dupla"><button class="btn btn-primary" data-painel="pregacao">Projetar</button><button class="btn" data-q="pregacao" aria-label="Editar tema">✎</button></div></div>
 <div class="painel-card"><b>Boas-vindas</b><div class="dupla"><button class="btn btn-primary" data-painel="bemvindo">Projetar</button><button class="btn" data-painel="bemvindo" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
 <div class="painel-card"><b>Convite (QR)</b><div class="dupla"><button class="btn btn-primary" data-painel="convite">Projetar</button><button class="btn" data-painel="convite" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
 <div class="painel-card"><b>Cultos</b><div class="dupla"><button class="btn btn-primary" data-painel="semana">Projetar</button><button class="btn" data-painel="semana" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
 <div class="painel-card"><b>Eventos</b><div class="dupla"><button class="btn btn-primary" data-painel="eventos">Projetar</button><button class="btn" data-painel="eventos" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+<div class="painel-card"><b>Encerramento</b><div class="dupla"><button class="btn btn-primary" data-painel="obrigado">Projetar</button><button class="btn" data-painel="obrigado" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
 </div>
 <h3 class="grupo">Salvos</h3><div id="midias"></div>
 <details id="form-aviso"><summary>+ Cadastrar na biblioteca (completo)</summary>

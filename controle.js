@@ -32,7 +32,7 @@ const botao = (texto, onclick) =>
 let tToast;
 window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
 
-const PAINEIS = { bemvindo: "Boas-vindas", convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
+const PAINEIS = { antes: "Antes do culto", pregacao: "Pregação", obrigado: "Encerramento", bemvindo: "Boas-vindas", convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : s?.video ? "▶ Vídeo" : PAINEIS[s?.painel] || "");
 
 // Aceita link do YouTube (watch, youtu.be, shorts, embed, live) ou arquivo .mp4/.webm direto.
@@ -64,6 +64,7 @@ function desenharPrevia(slide, oculto) {
   span.style.background = (slide?.texto && atual.caixa) || "transparent";
   texto.append(span);
 
+  $("previa").classList.toggle("so-img", !!slide?.imagem && !slide?.texto);
   const capa = slide?.imagem || (slide?.video?.tipo === "yt" ? `https://i.ytimg.com/vi/${slide.video.id}/hqdefault.jpg` : "");
   img.hidden = !capa;
   if (capa) img.src = capa;
@@ -183,6 +184,7 @@ const passo = (n) =>
 const vid = (f) => mudar(() => ({ video: { ...(atual.video || {}), ...f(atual.video || {}) } }));
 $("vPlay").onclick = () => vid((v) => ({ play: !v.play }));
 $("vReinicia").onclick = () => vid(() => ({ play: true, rev: Date.now() }));
+document.querySelectorAll("[data-seek]").forEach((b) => (b.onclick = () => vid(() => ({ seek: { d: +b.dataset.seek, n: Date.now() } }))));
 $("vMudo").onclick = () => vid((v) => ({ mudo: !v.mudo }));
 $("vVol").onchange = (e) => vid(() => ({ vol: +e.target.value }));
 

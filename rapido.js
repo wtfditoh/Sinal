@@ -13,7 +13,7 @@ const guardados = new Set();
 onSnapshot(biblioteca, (s) => { guardados.clear(); s.docs.forEach((d) => guardados.add(d.data().video || d.data().url)); }, () => {});
 
 // Abre um painel por vez; tocar de novo fecha.
-const PAINEIS = ["q-video", "q-texto", "q-culto"];
+const PAINEIS = ["q-video", "q-texto", "q-culto", "q-pregacao"];
 document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => {
   const alvo = $("q-" + b.dataset.q), abrir = alvo.hidden;
   PAINEIS.forEach((p) => ($(p).hidden = true));
@@ -76,4 +76,9 @@ $("qcSomar").onclick = () => somar(item());
 $("qcSalvar").onclick = async () => {
   try { await setDoc(doc(db, "configuracoes", "publica"), { cultos: item().slides[0].itens }, { merge: true }); mexeu = false; alert("Página pública atualizada."); }
   catch { alert("Só administradores podem mudar a página pública."); }
+};
+
+$("qpProj").onclick = async () => {
+  await mudar({ titulo: "Pregação", slides: [{ painel: "pregacao", tema: $("qpTema").value, pregador: $("qpQuem").value, texto: $("qpTexto").value }], idx: 0, oculto: false });
+  fechar();
 };
