@@ -142,30 +142,34 @@ $("ref").onkeydown = async (e) => {
 
 livros();
 
+// Identifica as 4 traduções que a igreja usa, mesmo que a API as chame de outro jeito.
+const ALVOS = [
+  ["ARC", "Almeida Revista e Corrigida", /\barc\b|revista e corrigida/i],
+  ["ARA", "Almeida Revista e Atualizada", /\bara\b|\baar\b|revista e atualizada/i],
+  ["NAA", "Nova Almeida Atualizada", /\bnaa\b|nova almeida atualizada/i],
+  ["NVI", "Nova Versão Internacional", /\bnvi\b|nova vers[aã]o internacional/i],
+];
 onAuthStateChanged(auth, async (u) => {
   if (!u) return;
+  const sel = $("versao");
   try {
     const { versoes } = await servidor({});
-    let idAar = "";
+    const achadas = {};
     for (const v of versoes || []) {
-      siglas[v.id] = v.sigla;
-      const sel = $("versao");
-      if (sel) {
-        const jaExiste = [...sel.options].some((o) => o.value === v.id);
-        if (!jaExiste) {
-          sel.add(new Option(`${v.sigla}: ${v.nome}`, v.id));
-        }
-      }
-      const rotulo = `${v.sigla || ""} ${v.nome || ""}`.toLowerCase();
-      if (!idAar && (rotulo.includes("aar") || rotulo.includes("revista e atualizada"))) {
-        idAar = v.id;
-      }
+      const rotulo = `${v.sigla || ""} ${v.nome || ""}`;
+      const alvo = ALVOS.find(([, , re]) => re.test(rotulo));
+      if (alvo && !achadas[alvo[0]]) { achadas[alvo[0]] = v; siglas[v.id] = alvo[0]; }
+      else siglas[v.id] = v.sigla || v.nome;
     }
-    if (idAar && !usuarioSelecionouVersao && $("versao")) {
-      $("versao").value = idAar;
-      if (cap) abrir(cap);
-    }
+    const outras = (versoes || []).filter((v) => !Object.values(achadas).includes(v));
+    sel.replaceChildren(new Option("Almeida (uso livre)", ""),
+      ...ALVOS.map(([sig, nome]) => { const o = new Option(achadas[sig] ? `${sig} · ${nome}` : `${sig} · indisponível`, achadas[sig]?.id || ""); o.disabled = !achadas[sig]; o.dataset.sig = sig; return o; }),
+      ...outras.map((v) => new Option(`${v.sigla || ""} ${v.nome || ""}`.trim(), v.id)));
+    let salva = ""; try { salva = localStorage.getItem("sinalVersao") || ""; } catch {}
+    const padrao = [...sel.options].some((o) => o.value === salva && !o.disabled) ? salva : (achadas.ARA || achadas.ARC)?.id || "";
+    if (!usuarioSelecionouVersao && padrao) { sel.value = padrao; if (cap) abrir(cap); }
   } catch (e) {
     console.warn("Versões do API.Bible indisponíveis:", e.message);
   }
 });
+$("versao").addEventListener("change", (e) => { try { localStorage.setItem("sinalVersao", e.target.value); } catch {} });

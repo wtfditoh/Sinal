@@ -11,7 +11,9 @@ import {
   query,
   orderBy,
   limit,
+  deleteDoc,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { confirmarExclusao } from "./confirm.js";
 import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +22,7 @@ const hist = collection(db, "telaoHistorico");
 let atual = { v: 0, slides: [], idx: 0 };
 let uid;
 let fila = Promise.resolve();
+let docsHist = [];
 
 const botao = (texto, onclick) =>
   Object.assign(document.createElement("button"), {
@@ -32,6 +35,7 @@ const botao = (texto, onclick) =>
 let tToast;
 window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
 
+const ESPERAS = { aurora: "Tela de espera", relogio: "Relógio", verso: "Versículo", antes: "Antes do culto", preto: "" };
 const PAINEIS = { antes: "Antes do culto", pregacao: "Pregação", obrigado: "Encerramento", bemvindo: "Boas-vindas", convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : s?.video ? "▶ Vídeo" : PAINEIS[s?.painel] || "");
 
@@ -107,7 +111,7 @@ function desenharPrevia(slide, oculto) {
 function desenhar() {
   const { slides = [], idx = 0, oculto, titulo } = atual;
   $("agora").textContent = slides.length
-    ? `${idx + 1}/${slides.length} · ${titulo?.split(" | ")[0] || "Sem título"}${oculto ? " (tela preta)" : ""}`
+    ? `${idx + 1}/${slides.length} · ${titulo?.split(" | ")[0] || "Sem título"}${oculto ? " (em espera)" : ""}`
     : "Nada em exibição";
 
   $("slides").replaceChildren(
@@ -130,7 +134,10 @@ function desenhar() {
   if (ativo) $("slides").scrollLeft = ativo.offsetLeft - $("slides").offsetLeft - 40;
   document.dispatchEvent(new CustomEvent("telao", { detail: atual }));
   $("preto").setAttribute("aria-pressed", !!oculto);
-  $("preto").textContent = oculto ? "Retomar" : "Tela preta";
+  $("preto").textContent = oculto ? "Voltar ao culto" : "Espera";
+  $("esperactl").hidden = !oculto;
+  document.querySelectorAll("[data-espera]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.espera === (atual.espera || "aurora")));
+  if (oculto) $("previa-texto").textContent = ESPERAS[atual.espera || "aurora"];
   $("prox").textContent = slides[idx + 1] ? "A seguir: " + nome(slides[idx + 1]) : "";
 }
 
@@ -138,8 +145,22 @@ export function mudar(dados) {
   return (fila = fila.then(() => gravar(typeof dados === "function" ? dados() : dados)));
 }
 
+// Texto muito longo vira vários slides, em vez de letras minúsculas no telão.
+function dividirLongo(s, max = 240) {
+  const t = s?.texto || "";
+  if (t.length <= max || s.imagem || s.video || s.painel) return [s];
+  const frases = t.match(/[^.!?;:]+[.!?;:]*\s*/g) || [t];
+  const n = Math.ceil(t.length / max), alvo = t.length / n, partes = [""];
+  for (const f of frases) {
+    if (partes.at(-1) && partes.at(-1).length + f.length > alvo * 1.25 && partes.length < n) partes.push("");
+    partes[partes.length - 1] += f;
+  }
+  return partes.map((p) => p.trim()).filter(Boolean).map((texto) => ({ ...s, texto }));
+}
+
 async function gravar(dados) {
   if (!dados) return false;
+  if (dados.slides) dados = { ...dados, slides: dados.slides.flatMap((s) => dividirLongo(s)) };
   try {
     const novo = await runTransaction(db, async (t) => {
       const snap = await t.get(ref);
@@ -175,10 +196,14 @@ async function gravar(dados) {
   }
 }
 
+// O roteiro registra aqui como pular para o item seguinte/anterior.
+let avanco = null;
+export const ligarAvanco = (f) => (avanco = f);
 const passo = (n) =>
   mudar(() => {
     const i = (atual.idx || 0) + n;
-    return i >= 0 && i < (atual.slides?.length || 0) ? { idx: i, oculto: false } : null;
+    if (i >= 0 && i < (atual.slides?.length || 0)) return { idx: i, oculto: false };
+    return avanco?.(n) || null;
   });
 
 const vid = (f) => mudar(() => ({ video: { ...(atual.video || {}), ...f(atual.video || {}) } }));
@@ -198,6 +223,7 @@ new ResizeObserver(() => desenhar()).observe($("previa"));
 
 $("ant").onclick = () => passo(-1);
 $("seg").onclick = () => passo(1);
+document.querySelectorAll("[data-espera]").forEach((b) => (b.onclick = () => mudar({ espera: b.dataset.espera })));
 $("preto").onclick = () => mudar({ oculto: !atual.oculto });
 
 addEventListener("keydown", (e) => {
@@ -268,13 +294,18 @@ function iniciarListeners() {
     onSnapshot(
       query(hist, orderBy("em", "desc"), limit(20)),
       (snap) => {
+        docsHist = snap.docs;
+        $("limparHist").hidden = !docsHist.length;
         $("hist").replaceChildren(
-          ...snap.docs.map((d) => {
+          ...(docsHist.length ? docsHist.map((d) => {
             const { titulo, slides } = d.data();
-            return botao(titulo || nome(slides?.[0]), () =>
-              mudar({ titulo, slides, idx: 0, oculto: false })
+            const linha = Object.assign(document.createElement("div"), { className: "linha" });
+            linha.append(
+              botao(titulo?.split(" | ")[0] || nome(slides?.[0]) || "Sem título", () => mudar({ titulo, slides, idx: 0, oculto: false })),
+              Object.assign(document.createElement("button"), { textContent: "✕", ariaLabel: "Apagar do histórico", onclick: () => deleteDoc(d.ref).catch(() => alert("Não foi possível apagar.")) })
             );
-          })
+            return linha;
+          }) : [Object.assign(document.createElement("p"), { className: "sub", textContent: "Nada projetado ainda." })])
         );
       },
       (err) => console.warn("Listener do histórico bloqueado:", err)
@@ -298,3 +329,12 @@ onAuthStateChanged(auth, async (u) => {
     $("status").textContent = "Erro ao verificar permissão de acesso.";
   }
 });
+
+$("limparHist").onclick = async () => {
+  if (!(await confirmarExclusao("Apagar todo o histórico de projeções?", "Limpar histórico"))) return;
+  await Promise.all(docsHist.map((d) => deleteDoc(d.ref))).catch(() => alert("Não foi possível apagar tudo."));
+};
+
+// Sem internet: avisa e volta sozinho.
+const rede = () => { $("offline").hidden = navigator.onLine; };
+addEventListener("online", rede); addEventListener("offline", rede); rede();

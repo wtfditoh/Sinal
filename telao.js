@@ -13,7 +13,7 @@ const pub = { p: normalizar({}), ev: [], nome: "" };
 let painelKey = "";
 function mostrarPainel(tipo, slide) {
   const key = tipo ? tipo + JSON.stringify(slide?.itens || "") + JSON.stringify(pub.p) + pub.ev.length + pub.nome : "";
-  $("painel").hidden = !tipo || !!atual.oculto;
+  $("painel").hidden = !tipo;
   if (key === painelKey) return;
   painelKey = key;
   $("painel").firstChild?._stop?.();
@@ -123,7 +123,8 @@ function desenhar() {
   pintar();
   ajustar();
   mostrarVideo(atual.slides?.[atual.idx]?.video || null);
-  mostrarPainel(atual.slides?.[atual.idx]?.painel || null, atual.slides?.[atual.idx]);
+  const modo = atual.espera || "aurora", sl = atual.slides?.[atual.idx];
+  mostrarPainel(atual.oculto ? (modo === "preto" ? null : modo) : sl?.painel || null, atual.oculto ? null : sl);
   qrCanto();
 }
 

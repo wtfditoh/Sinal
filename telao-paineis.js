@@ -137,10 +137,23 @@ function antes(pub, slide, box) {
   return caixa;
 }
 
+// Telas de espera (quando o operador pausa o telão): vivas, nunca um buraco preto.
+function aurora(pub, slide, box) {
+  return [mk("i", "aurora"), mk("div", "pn-espera", "", ...cascata(mk("h1", "grande", pub.nome || "Bem-vindo"), mk("p", "lead", pub.p.boasVindas || "Já voltamos. Fique à vontade."))),
+    mk("div", "pn-rodapreg", "", mk("span", "", ""), relogio(box))];
+}
+function relogioTela(pub, slide, box) {
+  const prox = proximoCulto(pub.p.cultos);
+  return [mk("i", "aurora"), mk("div", "pn-espera grande-relogio", "", relogio(box), ...(prox ? [mk("p", "lead", `Próximo culto: ${prox.nome} · ${quandoTxt(prox)}`)] : []))];
+}
+function versoTela(pub, slide, box) {
+  return pub.p.versiculo?.texto ? [mk("i", "aurora"), ...versoCena(pub)] : aurora(pub, slide, box);
+}
+
 export function montarPainel(tipo, pub, slide) {
   if (tipo === "antes") return antes(pub, slide, null);
-  const box = mk("div", "pn tela-" + tipo);
-  const partes = { bemvindo, convite, cultos, semana: cultos, eventos, pregacao, obrigado }[tipo]?.(pub, slide, box) || [];
+  const box = mk("div", "pn tela-" + tipo + (["pregacao", "aurora", "relogio", "verso"].includes(tipo) ? " calmo" : ""));
+  const partes = { bemvindo, convite, cultos, semana: cultos, eventos, pregacao, obrigado, aurora, relogio: relogioTela, verso: versoTela }[tipo]?.(pub, slide, box) || [];
   box.append(...partes);
   box._ligado = true;
   box._stop = () => clearInterval(box._rel);

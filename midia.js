@@ -21,7 +21,13 @@ function usar(m) {
 }
 
 function desenhar() {
-  $("midias").replaceChildren(...lista.map((m) => {
+  const cats = [...new Set(lista.map((m) => m.categoria).filter(Boolean))].sort(), cat = $("catMidia").value;
+  $("catMidia").replaceChildren(new Option("Todos", ""), ...cats.map((c) => new Option(c, c)));
+  $("catMidia").value = cats.includes(cat) ? cat : "";
+  const q = $("buscaMidia").value.trim().toLowerCase();
+  const vistos = lista.filter((m) => (!$("catMidia").value || m.categoria === $("catMidia").value) && (!q || `${m.nome} ${m.categoria} ${m.texto}`.toLowerCase().includes(q)));
+  if (!vistos.length) return $("midias").replaceChildren(el("p", { className: "sub", textContent: lista.length ? "Nada encontrado." : "Nada salvo ainda. Imagens e vídeos que você projeta ficam aqui." }));
+  $("midias").replaceChildren(...vistos.map((m) => {
     const linha = el("div", { className: "linha" });
     linha.append(
       el("button", { className: "item", textContent: `${m.nome}${m.categoria ? `\n${m.categoria}` : ""}`, onclick: () => usar(m) }),
@@ -33,6 +39,7 @@ function desenhar() {
   }));
 }
 
+$("buscaMidia").oninput = $("catMidia").onchange = desenhar;
 $("arquivo-img").onchange = async (e) => {
   const arquivo = e.target.files[0];
   if (!arquivo) return;
