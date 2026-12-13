@@ -1,64 +1,30 @@
 import { db } from "./firebase-config.js";
+import { montarPainel, LINK } from "./telao-paineis.js";
+import { desenharQR } from "./qr.js";
+import { normalizar } from "./publica.js";
 import { doc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
 
 const $ = (id) => document.getElementById(id);
 let atual = {}, timer;
 
-// ----- painéis prontos (convite, cultos, eventos) lidos da página pública -----
-const pub = { p: {}, ev: [], nome: "" };
-const LINK = location.origin + "/agenda.html";
-const partes = (l) => l.split("|").map((x) => x.trim());
-const linhas = (t) => (t || "").split("\n").map((l) => l.trim()).filter(Boolean);
-const mk = (tag, cls, txt) => Object.assign(document.createElement(tag), { className: cls || "", textContent: txt || "" });
-function qr(canvas, px) {
-  const t = () => (typeof QRCode === "undefined" ? setTimeout(t, 300) : QRCode.toCanvas(canvas, LINK, { width: px, margin: 1, color: { dark: "#08090D", light: "#ffffff" } }));
-  t();
-}
-function itemPainel(d, n, s) {
-  const dia = mk("div", "d"); dia.append(...d);
-  const txt = mk("div"); txt.append(mk("div", "n", n), ...(s ? [mk("div", "s", s)] : []));
-  const it = mk("div", "pn-it"); it.append(dia, txt); return it;
-}
-function montarPainel(tipo) {
-  const box = mk("div", "pn");
-  if (tipo === "convite") {
-    box.className = "pn pn-convite";
-    const txt = mk("div", "pn-txt"), q = mk("div", "pn-qr"), cv = document.createElement("canvas");
-    txt.append(mk("small", "", pub.nome), mk("h1", "", "Visitante? Seja muito bem-vindo!"), mk("p", "", "Aponte a câmera do celular e veja os cultos, os eventos e como chegar."), mk("div", "pn-url", LINK.replace(/^https?:\/\//, "")));
-    q.append(cv); box.append(txt, q); qr(cv, 440);
-  } else if (tipo === "semana") {
-    const lista = mk("div", "pn-lista");
-    for (const l of linhas(pub.p.semana).slice(0, 6)) {
-      const [dia, hora, nome, ...r] = partes(l);
-      const d = mk("span", "", (dia || "").slice(0, 3).toUpperCase()); const h = mk("b", "", hora || ""); 
-      lista.append(itemPainel([d, h], nome || dia, r.join(" · ")));
-    }
-    box.append(mk("small", "", pub.nome), mk("h1", "", "Cultos da semana"), lista);
-  } else if (tipo === "eventos") {
-    const lista = mk("div", "pn-lista"), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-    const prox = pub.ev.map((e) => ({ ...e, q: e.data?.toDate?.() })).filter((e) => e.q >= hoje).sort((a, b) => a.q - b.q).slice(0, 4);
-    for (const e of prox) lista.append(itemPainel([mk("b", "", String(e.q.getDate())), mk("span", "", ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"][e.q.getMonth()])], e.nome || "Evento", [e.horario, e.local].filter(Boolean).join(" · ")));
-    if (!prox.length) lista.append(mk("p", "", "Nenhum evento marcado por enquanto."));
-    box.append(mk("small", "", pub.nome), mk("h1", "", "Próximos eventos"), lista);
-  }
-  return box;
-}
+// ----- painéis prontos (boas-vindas, convite, cultos, eventos) -----
+const pub = { p: normalizar({}), ev: [], nome: "" };
 let painelKey = "";
-function mostrarPainel(tipo) {
-  const key = tipo ? tipo + JSON.stringify(pub.p.semana) + pub.ev.length + pub.nome : "";
+function mostrarPainel(tipo, slide) {
+  const key = tipo ? tipo + JSON.stringify(slide?.itens || "") + JSON.stringify(pub.p) + pub.ev.length + pub.nome : "";
   $("painel").hidden = !tipo || !!atual.oculto;
   if (key === painelKey) return;
   painelKey = key;
-  $("painel").replaceChildren(...(tipo ? [montarPainel(tipo)] : []));
+  $("painel").replaceChildren(...(tipo ? [montarPainel(tipo, pub, slide)] : []));
 }
 let qrFeito = false;
 function qrCanto() {
   const ligar = !!atual.qrCanto && !atual.oculto && atual.slides?.[atual.idx]?.painel !== "convite" && !atual.slides?.[atual.idx]?.video;
   $("qrcanto").hidden = !ligar;
-  if (ligar && !qrFeito) { qrFeito = true; qr($("qrcanto").querySelector("canvas"), 130); }
+  if (ligar && !qrFeito) { qrFeito = true; desenharQR($("qrcanto").querySelector("canvas"), LINK, 260); }
 }
-onSnapshot(doc(db, "configuracoes", "publica"), (s) => { pub.p = s.data() || {}; desenhar(); }, () => {});
+onSnapshot(doc(db, "configuracoes", "publica"), (s) => { pub.p = normalizar(s.data() || {}); desenhar(); }, () => {});
 onSnapshot(doc(db, "configuracoes", "app"), (s) => { pub.nome = s.data()?.nomeIgreja || ""; desenhar(); }, () => {});
 onSnapshot(collection(db, "eventos"), (s) => { pub.ev = s.docs.map((d) => d.data()); desenhar(); }, () => {});
 
@@ -157,7 +123,7 @@ function desenhar() {
   pintar();
   ajustar();
   mostrarVideo(atual.slides?.[atual.idx]?.video || null);
-  mostrarPainel(atual.slides?.[atual.idx]?.painel || null);
+  mostrarPainel(atual.slides?.[atual.idx]?.painel || null, atual.slides?.[atual.idx]);
   qrCanto();
 }
 

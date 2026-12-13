@@ -32,7 +32,7 @@ const botao = (texto, onclick) =>
 let tToast;
 window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
 
-const PAINEIS = { convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
+const PAINEIS = { bemvindo: "Boas-vindas", convite: "Convite aos visitantes", semana: "Cultos da semana", eventos: "Próximos eventos" };
 const nome = (s) => s?.texto || (s?.imagem ? "Imagem" : s?.video ? "▶ Vídeo" : PAINEIS[s?.painel] || "");
 
 // Aceita link do YouTube (watch, youtu.be, shorts, embed, live) ou arquivo .mp4/.webm direto.

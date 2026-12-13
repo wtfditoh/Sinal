@@ -1,0 +1,119 @@
+import { auth, db } from "./firebase-config.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { uploadImagemSinal } from "./imgbb-upload.js";
+import { normalizar, DIAS } from "./publica.js";
+
+const $ = (id) => document.getElementById(id);
+const ref = doc(db, "configuracoes", "publica");
+let S = normalizar({}), sujo = false, pronto = false;
+let tToast;
+window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), 3500); };
+const el = (tag, props, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+const marcar = () => { sujo = true; $("estado").textContent = "Alterações não salvas"; $("estado").className = "sujo"; };
+
+// Cada lista: campos de cada linha e como começa uma linha nova.
+const LISTAS = {
+  cultos: { novo: () => ({ dia: "Domingo", hora: "18:00", nome: "", detalhes: "" }), campos: [
+    [{ k: "dia", tipo: "dia" }, { k: "hora", tipo: "time" }],
+    [{ k: "nome", ph: "Nome do culto (ex.: Culto da família)" }], [{ k: "detalhes", ph: "Detalhes (opcional)" }]] },
+  avisos: { simples: true, novo: () => "", campos: [[{ tipo: "area", ph: "Ex.: Domingo tem batismo após o culto" }]] },
+  visitante: { novo: () => ({ titulo: "", texto: "" }), campos: [[{ k: "titulo", ph: "Ex.: Crianças" }], [{ k: "texto", tipo: "area", ph: "Ex.: Temos cultinho infantil durante o culto" }]] },
+  ministerios: { novo: () => ({ nome: "", descricao: "", quando: "", foto: "" }), campos: [
+    [{ k: "nome", ph: "Nome (ex.: Jovens)" }], [{ k: "descricao", ph: "Descrição curta" }], [{ k: "quando", ph: "Quando (ex.: Sextas, 20h)" }], [{ k: "foto", tipo: "foto" }]] },
+  links: { novo: () => ({ nome: "", url: "" }), campos: [[{ k: "nome", ph: "Nome (ex.: Instagram)" }, { k: "url", tipo: "url", ph: "https://" }]] },
+};
+
+function campo(lista, item, i, c) {
+  const ler = () => (LISTAS[lista].simples ? S[lista][i] : item[c.k]);
+  const gravar = (v) => { LISTAS[lista].simples ? (S[lista][i] = v) : (item[c.k] = v); marcar(); };
+  if (c.tipo === "foto") return fotoCampo(ler, (v) => { gravar(v); });
+  let e;
+  if (c.tipo === "dia") e = el("select", {}, ...DIAS.map((d) => el("option", { value: d, textContent: d })));
+  else if (c.tipo === "area") e = el("textarea", { rows: 2 });
+  else e = el("input", { type: c.tipo || "text" });
+  if (c.ph) e.placeholder = c.ph;
+  e.value = ler() || "";
+  e.oninput = e.onchange = () => gravar(e.value);
+  return e;
+}
+
+function desenharLista(nome) {
+  const def = LISTAS[nome], alvo = $("l-" + nome), itens = S[nome];
+  $("n-" + nome) && ($("n-" + nome).textContent = itens.length || "");
+  alvo.replaceChildren(...itens.map((item, i) => {
+    const mover = (d) => () => { const j = i + d; if (j < 0 || j >= itens.length) return; [itens[i], itens[j]] = [itens[j], itens[i]]; marcar(); desenharLista(nome); };
+    return el("div", { className: "linha-item" },
+      ...def.campos.map((grupo) => el("div", { className: grupo.length > 1 ? "par" : "" }, ...grupo.map((c) => campo(nome, item, i, c)))),
+      el("div", { className: "acoes" },
+        el("button", { type: "button", textContent: "↑", ariaLabel: "Subir", onclick: mover(-1) }),
+        el("button", { type: "button", textContent: "↓", ariaLabel: "Descer", onclick: mover(1) }),
+        el("button", { type: "button", className: "x", textContent: "Remover", onclick: () => { itens.splice(i, 1); marcar(); desenharLista(nome); } })));
+  }));
+}
+document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => {
+  const n = b.dataset.add; S[n].push(LISTAS[n].novo()); marcar(); desenharLista(n);
+  $("l-" + n).lastElementChild?.querySelector("input,textarea")?.focus();
+}));
+
+// Foto: envia pelo mesmo upload seguro do resto do app.
+function fotoCampo(ler, gravar) {
+  const mini = el("div", { className: "mini", textContent: "Sem foto" }), entrada = el("input", { type: "file", accept: "image/*", hidden: true });
+  const btn = el("label", { className: "btn" }, "Enviar foto", entrada), rem = el("button", { type: "button", className: "btn", textContent: "Remover", hidden: true });
+  const pintar = () => { const u = ler(); mini.style.backgroundImage = u ? `url(${JSON.stringify(u)})` : ""; mini.textContent = u ? "" : "Sem foto"; rem.hidden = !u; };
+  entrada.onchange = async () => {
+    if (!entrada.files[0]) return;
+    mini.textContent = "Enviando…";
+    try { gravar((await uploadImagemSinal(entrada.files[0])).data.url); } catch (e) { alert(e.message); }
+    entrada.value = ""; pintar();
+  };
+  rem.onclick = () => { gravar(""); pintar(); };
+  pintar();
+  return el("div", { className: "foto" }, mini, btn, rem);
+}
+function fotosFixas() {
+  document.querySelectorAll("[data-foto]").forEach((d) => {
+    const [a, b] = d.dataset.foto.split(".");
+    d.replaceChildren(fotoCampo(() => (b ? S[a][b] : S[a]), (v) => { b ? (S[a][b] = v) : (S[a] = v); marcar(); }));
+  });
+}
+
+function galeria() {
+  $("n-galeria").textContent = S.galeria.length || "";
+  $("l-galeria").replaceChildren(...S.galeria.map((u, i) => {
+    const d = el("div", {}, el("button", { type: "button", textContent: "✕", ariaLabel: "Remover foto", onclick: () => { S.galeria.splice(i, 1); marcar(); galeria(); } }));
+    d.style.backgroundImage = `url(${JSON.stringify(u)})`; return d;
+  }));
+}
+$("fGaleria").onchange = async (e) => {
+  for (const f of e.target.files) {
+    try { S.galeria.push((await uploadImagemSinal(f)).data.url); galeria(); marcar(); } catch (err) { alert(err.message); }
+  }
+  e.target.value = "";
+};
+
+const SIMPLES = { boasVindas: "boasVindas", endereco: "endereco", whatsapp: "whatsapp" };
+const ANINHADOS = { vTexto: ["versiculo", "texto"], vRef: ["versiculo", "ref"], pNome: ["pastor", "nome"], pCargo: ["pastor", "cargo"], pMsg: ["pastor", "mensagem"], pixChave: ["pix", "chave"], pixTexto: ["pix", "texto"] };
+for (const [id, k] of Object.entries(SIMPLES)) $(id).oninput = (e) => { S[k] = e.target.value; marcar(); };
+for (const [id, [a, b]] of Object.entries(ANINHADOS)) $(id).oninput = (e) => { S[a][b] = e.target.value; marcar(); };
+
+function tudo() {
+  for (const [id, k] of Object.entries(SIMPLES)) $(id).value = S[k];
+  for (const [id, [a, b]] of Object.entries(ANINHADOS)) $(id).value = S[a][b] || "";
+  Object.keys(LISTAS).forEach(desenharLista); fotosFixas(); galeria();
+}
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) return location.replace("index.html");
+  if ((await getDoc(doc(db, "usuarios", u.uid))).data()?.papel !== "admin") return location.replace("inicio.html");
+  try { S = normalizar((await getDoc(ref)).data() || {}); tudo(); pronto = true; $("salvar").disabled = false; }
+  catch { alert("Não foi possível carregar. Recarregue a página."); }
+});
+$("salvar").onclick = async () => {
+  if (!pronto) return;
+  const limpo = { ...S, cultos: S.cultos.filter((c) => c.nome.trim()), avisos: S.avisos.map((a) => a.trim()).filter(Boolean),
+    visitante: S.visitante.filter((v) => v.titulo.trim()), ministerios: S.ministerios.filter((m) => m.nome.trim()), links: S.links.filter((l) => l.nome.trim() && l.url.startsWith("https://")) };
+  try { await setDoc(ref, limpo); S = limpo; tudo(); sujo = false; $("estado").textContent = "Tudo salvo"; $("estado").className = ""; alert("Página salva!"); }
+  catch { alert("Não foi possível salvar. Tente de novo."); }
+};
+window.addEventListener("beforeunload", (e) => { if (sujo) e.preventDefault(); });

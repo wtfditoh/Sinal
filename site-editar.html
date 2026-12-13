@@ -1,47 +1,38 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Editar página pública</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Página pública</title>
 <meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="ui.css" rel="stylesheet">
-<style>.field textarea{border-radius:var(--r-md);font-size:16px;line-height:1.5}.dica{margin:6px 2px 0;font-size:12px;color:var(--dim)}#salvar{width:100%;min-height:54px;font-size:16px}#toast{position:fixed;left:16px;right:16px;top:80px;max-width:480px;margin:auto;padding:14px;border-radius:var(--r-md);background:var(--ink);color:var(--bg);font-weight:700;text-align:center}</style></head>
-<body><div class="app-shell">
+<link href="ui.css" rel="stylesheet"><link href="site-editar.css" rel="stylesheet"></head>
+<body class="page-editar"><div class="app-shell">
 <header class="topbar"><div class="brand"><a class="icon-btn" href="controle.html" aria-label="Voltar">‹</a><div class="brand-name">SINAL</div></div><a class="btn" href="agenda.html" target="_blank">Ver página</a></header>
 <main>
-<section class="page-heading"><div><h1>Página pública</h1><p>O que os visitantes veem em agenda.html. Eventos entram sozinhos.</p></div></section>
-<div class="x-card" style="padding:18px 16px 4px">
-<div class="field"><label for="boasVindas">Boas-vindas</label><textarea id="boasVindas" rows="2" placeholder="Que bom ter você aqui!"></textarea></div>
-<div class="field"><label for="capa">Foto de capa (link https://)</label><textarea id="capa" rows="1" placeholder="https://… foto da igreja, aparece no topo"></textarea></div>
-<div class="field"><label for="versiculo">Versículo do topo</label><textarea id="versiculo" rows="2" placeholder="O Senhor é o meu pastor; nada me faltará. | Salmos 23:1"></textarea><p class="dica">Texto | Referência</p></div>
-<div class="field"><label for="semana">Cultos da semana</label><textarea id="semana" rows="6" placeholder="Domingo | 18h | Culto da família | Louvor e palavra"></textarea><p class="dica">Um por linha: Dia | Horário | Nome | Detalhes. O próximo culto no topo da página é calculado sozinho.</p></div>
-<div class="field"><label for="avisos">Avisos</label><textarea id="avisos" rows="4" placeholder="Domingo tem batismo após o culto."></textarea><p class="dica">Um aviso por linha.</p></div>
-<div class="field"><label for="endereco">Endereço</label><textarea id="endereco" rows="2" placeholder="Rua, número, bairro, cidade"></textarea></div>
-<div class="field"><label for="links">Links</label><textarea id="links" rows="3" placeholder="Instagram | https://instagram.com/suaigreja"></textarea><p class="dica">Um por linha: Nome | https://… Os três primeiros viram botões no topo.</p></div>
-<div class="field"><label for="visitante">Primeira vez por aqui?</label><textarea id="visitante" rows="5" placeholder="Duração do culto | Cerca de 1h30&#10;Crianças | Temos cultinho infantil&#10;Estacionamento | Gratuito na rua ao lado"></textarea><p class="dica">Um por linha: Título | Texto. Responda o que o visitante quer saber.</p></div>
-<div class="field"><label for="ministerios">Ministérios</label><textarea id="ministerios" rows="5" placeholder="Jovens | Encontro com louvor e comunhão | Sextas, 20h"></textarea><p class="dica">Um por linha: Nome | Descrição | Quando</p></div>
-<div class="field"><label for="whatsapp">WhatsApp</label><textarea id="whatsapp" rows="1" placeholder="(11) 91234-5678"></textarea></div>
-<div class="field"><label for="pix">Pix para dízimos e ofertas</label><textarea id="pix" rows="2" placeholder="chave@email.com&#10;Dízimos e ofertas"></textarea><p class="dica">1ª linha: a chave. 2ª linha (opcional): o texto.</p></div>
-</div>
-<button class="btn btn-primary" id="salvar" disabled style="margin-top:16px">Salvar página</button>
-</main></div><div id="toast" role="alert" hidden></div>
-<script type="module">
-import { auth, db } from "./firebase-config.js";
-import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const campos = ["boasVindas", "capa", "versiculo", "semana", "avisos", "visitante", "ministerios", "endereco", "whatsapp", "links", "pix"], $ = (id) => document.getElementById(id);
-const ref = doc(db, "configuracoes", "publica");
-let t;
-window.alert = (m) => { $("toast").textContent = m; $("toast").hidden = false; clearTimeout(t); t = setTimeout(() => ($("toast").hidden = true), 3000); };
-onAuthStateChanged(auth, async (u) => {
-  if (!u) return location.replace("index.html");
-  if ((await getDoc(doc(db, "usuarios", u.uid))).data()?.papel !== "admin") return location.replace("inicio.html");
-  try {
-    const p = (await getDoc(ref)).data() || {};
-    campos.forEach((c) => ($(c).value = p[c] || ""));
-    $("salvar").disabled = false;
-  } catch { alert("Não foi possível carregar. Recarregue a página."); }
-});
-$("salvar").onclick = async () => {
-  try { await setDoc(ref, Object.fromEntries(campos.map((c) => [c, $(c).value.trim()]))); alert("Página salva."); }
-  catch { alert("Não foi possível salvar."); }
-};
-</script></body></html>
+<section class="page-heading"><div><h1>Página pública</h1><p>Preencha os campos. O que ficar vazio some da página.</p></div></section>
+<p class="info"><b>Eventos</b> aparecem sozinhos a partir da aba Eventos, com o cartaz. <a href="eventos.html">Gerenciar eventos</a></p>
+
+<details class="sec" open><summary><i>1</i>Apresentação</summary><div class="corpo">
+<div class="field"><label>Foto de capa</label><div data-foto="capa"></div></div>
+<div class="field"><label for="boasVindas">Frase de boas-vindas</label><input id="boasVindas" placeholder="Venha como você é, aqui tem lugar pra você"></div>
+<div class="field"><label for="vTexto">Versículo</label><textarea id="vTexto" rows="2" placeholder="O Senhor é o meu pastor; nada me faltará."></textarea></div>
+<div class="field"><label for="vRef">Referência</label><input id="vRef" placeholder="Salmos 23:1"></div></div></details>
+
+<details class="sec"><summary><i>2</i>Cultos da semana <em id="n-cultos"></em></summary><div class="corpo"><div class="lista" id="l-cultos"></div><button class="btn add" data-add="cultos">+ Adicionar culto</button></div></details>
+<details class="sec"><summary><i>3</i>Avisos <em id="n-avisos"></em></summary><div class="corpo"><div class="lista" id="l-avisos"></div><button class="btn add" data-add="avisos">+ Adicionar aviso</button></div></details>
+<details class="sec"><summary><i>4</i>Primeira vez por aqui? <em id="n-visitante"></em></summary><div class="corpo"><p class="dica">Responda o que o visitante quer saber antes de vir.</p><div class="lista" id="l-visitante"></div><button class="btn add" data-add="visitante">+ Adicionar informação</button></div></details>
+<details class="sec"><summary><i>5</i>Ministérios <em id="n-ministerios"></em></summary><div class="corpo"><div class="lista" id="l-ministerios"></div><button class="btn add" data-add="ministerios">+ Adicionar ministério</button></div></details>
+<details class="sec"><summary><i>6</i>Pastor ou liderança</summary><div class="corpo">
+<div class="field"><label>Foto</label><div data-foto="pastor.foto"></div></div>
+<div class="field"><label for="pNome">Nome</label><input id="pNome" placeholder="Pr. João Silva"></div>
+<div class="field"><label for="pCargo">Cargo</label><input id="pCargo" placeholder="Pastor presidente"></div>
+<div class="field"><label for="pMsg">Mensagem aos visitantes</label><textarea id="pMsg" rows="3" placeholder="Nosso desejo é que você se sinta em casa."></textarea></div></div></details>
+<details class="sec"><summary><i>7</i>Fotos da igreja <em id="n-galeria"></em></summary><div class="corpo"><div class="galeria" id="l-galeria"></div><label class="btn add">+ Adicionar fotos<input type="file" id="fGaleria" accept="image/*" multiple hidden></label></div></details>
+<details class="sec"><summary><i>8</i>Contato e endereço</summary><div class="corpo">
+<div class="field"><label for="endereco">Endereço</label><input id="endereco" placeholder="Rua das Flores, 120 - Centro, Cidade"></div>
+<div class="field"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" inputmode="tel" placeholder="(11) 91234-5678"></div>
+<h3>Redes e links</h3><div class="lista" id="l-links"></div><button class="btn add" data-add="links">+ Adicionar link</button></div></details>
+<details class="sec"><summary><i>9</i>Dízimos e ofertas (Pix)</summary><div class="corpo">
+<div class="field"><label for="pixChave">Chave Pix</label><input id="pixChave" placeholder="CNPJ, e-mail ou telefone"></div>
+<div class="field"><label for="pixTexto">Texto</label><input id="pixTexto" placeholder="Dízimos e ofertas"></div></div></details>
+</main>
+<div id="salvarBarra"><span id="estado">Tudo salvo</span><button class="btn btn-primary" id="salvar" disabled>Salvar página</button></div>
+</div><div id="toast" role="alert" hidden></div>
+<script type="module" src="site-editar.js"></script></body></html>

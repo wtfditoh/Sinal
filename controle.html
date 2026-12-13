@@ -20,7 +20,7 @@
 <button id="expandir" aria-expanded="false"><span class="chip">No telão</span><b id="agora">Nada em exibição</b><span id="prox"></span></button></div>
 <div id="videoctl" hidden><button class="btn btn-primary" id="vPlay">▶ Tocar</button><button class="btn" id="vReinicia" aria-label="Voltar ao início">↺</button><button class="btn" id="vMudo" aria-label="Som">🔊</button><input id="vVol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"></div>
 <div id="slides" aria-label="Slides: toque para projetar" hidden></div>
-<nav class="seg" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvor</button><button class="seg-btn" data-ir="aviso">Avisos</button><button class="seg-btn" data-ir="culto">Roteiro</button><button class="seg-btn" data-ir="fundo">Visual</button></nav>
+<nav class="seg" aria-label="Seções"><button class="seg-btn ativo" data-ir="biblia">Bíblia</button><button class="seg-btn" data-ir="louvor">Louvor</button><button class="seg-btn" data-ir="aviso">Mídia</button><button class="seg-btn" data-ir="culto">Roteiro</button><button class="seg-btn" data-ir="fundo">Visual</button></nav>
 </header>
 <main id="main-controle">
 <section data-so="biblia"><div class="busca-linha"><input id="ref" type="search" enterkeyhint="go" placeholder="Buscar: João 3 16" aria-label="Buscar passagem"><select id="versao" aria-label="Tradução"><option value="">Almeida</option></select></div>
@@ -45,13 +45,26 @@
           <button class="btn" id="cancelar">Cancelar</button>
           <button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button>
         </section></div>
-<section data-so="aviso"><h3 class="grupo" style="margin-top:6px">Painéis prontos</h3>
+<section data-so="aviso">
+<div class="rapidos">
+<label class="tile" id="t-imagem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><b>Imagem</b><small>Cartaz ou foto do celular</small><input type="file" id="q-imagem" accept="image/*" hidden></label>
+<button class="tile" data-q="video"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><b>Vídeo</b><small>YouTube ou link .mp4</small></button>
+<button class="tile" data-q="texto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><b>Texto rápido</b><small>Digitar e projetar</small></button>
+<button class="tile" data-q="culto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><b>Mudar culto</b><small>Trocar nome ou horário</small></button>
+</div>
+<div class="rapido-card" id="q-video" hidden><input id="qvLink" type="url" placeholder="Cole o link do YouTube ou .mp4"><input id="qvNome" placeholder="Nome (opcional)"><button class="btn btn-primary" id="qvProj">Projetar vídeo</button><p class="sub">O vídeo entra pausado. Toque em Tocar no topo.</p></div>
+<div class="rapido-card" id="q-texto" hidden><textarea id="qtTexto" rows="4" placeholder="Digite o aviso. Linha em branco separa os slides."></textarea><button class="btn btn-primary" id="qtProj">Projetar texto</button></div>
+<div class="rapido-card" id="q-culto" hidden><p class="sub">Mude o que precisar e projete na hora. Isso não altera a página pública.</p><div id="qcRows"></div><button class="btn" id="qcAdd">+ Culto</button>
+<button class="btn btn-primary" id="qcProj">Projetar cultos agora</button><div class="dupla"><button class="btn" id="qcSomar">+ Roteiro</button><button class="btn" id="qcSalvar">Atualizar a página também</button></div></div>
+<h3 class="grupo">Painéis prontos</h3>
 <div class="paineis">
-<div class="painel-card"><b>Convite aos visitantes</b><small>QR code que leva à página pública</small><div class="dupla"><button class="btn btn-primary" data-painel="convite">Projetar</button><button class="btn" data-painel="convite" data-somar>+ Roteiro</button></div></div>
-<div class="painel-card"><b>Cultos da semana</b><small>Dias e horários da página pública</small><div class="dupla"><button class="btn btn-primary" data-painel="semana">Projetar</button><button class="btn" data-painel="semana" data-somar>+ Roteiro</button></div></div>
-<div class="painel-card"><b>Próximos eventos</b><small>Os 4 próximos, direto de Eventos</small><div class="dupla"><button class="btn btn-primary" data-painel="eventos">Projetar</button><button class="btn" data-painel="eventos" data-somar>+ Roteiro</button></div></div>
-</div><h3 class="grupo">Salvos</h3><div id="midias"></div>
-<details id="form-aviso"><summary>+ Novo aviso ou imagem</summary>
+<div class="painel-card"><b>Boas-vindas</b><div class="dupla"><button class="btn btn-primary" data-painel="bemvindo">Projetar</button><button class="btn" data-painel="bemvindo" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+<div class="painel-card"><b>Convite (QR)</b><div class="dupla"><button class="btn btn-primary" data-painel="convite">Projetar</button><button class="btn" data-painel="convite" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+<div class="painel-card"><b>Cultos</b><div class="dupla"><button class="btn btn-primary" data-painel="semana">Projetar</button><button class="btn" data-painel="semana" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+<div class="painel-card"><b>Eventos</b><div class="dupla"><button class="btn btn-primary" data-painel="eventos">Projetar</button><button class="btn" data-painel="eventos" data-somar aria-label="Adicionar ao roteiro">+</button></div></div>
+</div>
+<h3 class="grupo">Salvos</h3><div id="midias"></div>
+<details id="form-aviso"><summary>+ Cadastrar na biblioteca (completo)</summary>
 <input id="titulo" placeholder="Título"><textarea id="letra" rows="5" placeholder="Texto (linha em branco separa os slides)"></textarea>
 <label class="opcao"><span>Enviar imagem (até 4 MB)</span><input id="arquivo-img" type="file" accept="image/*"></label>
 <input id="imagem" type="url" placeholder="ou cole o link https://"><input id="video" type="url" placeholder="Link do vídeo (YouTube ou .mp4)"><input id="categoria" placeholder="Categoria"><div id="envio" class="sub" role="status"></div>
@@ -88,6 +101,7 @@
   <script type="module" src="biblia.js"></script>
   <script type="module" src="playlists.js"></script>
   <script type="module" src="midia.js"></script>
+<script type="module" src="rapido.js"></script>
   <script type="module" src="fundos.js"></script>
   <script type="module" src="nav.js"></script>
 </body>
