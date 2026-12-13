@@ -29,24 +29,30 @@
 <div id="opcoes"></div>
 <div id="acoes" hidden><b id="contagem"></b><button class="btn" id="somarVersos">+ Roteiro</button><button class="btn btn-primary" id="enviarVersos">Projetar</button></div></section>
 <div data-so="louvor">
-<section id="l-lista"><div class="busca-linha"><input id="busca" type="search" placeholder="Buscar louvor" aria-label="Buscar louvor"><button class="btn btn-primary" id="novoLouvor">+ Novo</button></div><div id="louvores"></div>
-<details><summary>Importar vários (TXT ou CSV)</summary><input id="arquivo" type="file" accept=".txt,.csv"></details></section>
-<section id="l-ver" hidden><div class="cab"><button class="btn volta" id="fechar" aria-label="Voltar">‹</button><h2 id="vNome"></h2></div>
+<section id="l-lista"><div class="busca-linha"><input id="busca" type="search" placeholder="Buscar nome, cantor ou trecho" aria-label="Buscar louvor"><button class="btn btn-primary" id="novoLouvor">+ Novo</button></div>
+<div class="chips-e" id="filtros"></div><p class="sub" id="contaLista"></p><div id="louvores"></div>
+<button class="btn" id="abrirImportar">Importar louvores e backup</button></section>
+<section id="l-ver" hidden><div class="cab"><button class="btn volta" id="fechar" aria-label="Voltar">‹</button><h2 id="vNome"></h2></div><p class="sub" id="vMeta"></p>
 <div class="dupla"><button class="btn" id="somarLouvor">+ Roteiro</button><button class="btn btn-primary" id="projetar">Projetar do começo</button></div>
 <button class="btn" id="tocarVideo" hidden>▶ Tocar vídeo do louvor</button>
 <div id="vSlides"></div><div class="dupla"><button class="btn" id="editar">Editar</button><button class="btn" id="favorito"></button></div></section>
-<section id="l-editar" hidden>
-          <h2>Editar louvor</h2>
-          <input id="lNome" placeholder="Nome do louvor">
-          <input id="lArtista" placeholder="Cantor ou grupo">
-          <input id="lVideo" type="url" placeholder="Link do clipe (YouTube ou .mp4), se quiser">
-<button class="btn" id="procurar">Procurar a letra na internet</button>
-          <textarea id="lLetra" rows="12" placeholder="Cole a letra aqui (linha em branco separa cada slide)"></textarea>
-          <div class="sub" id="conta"></div>
-          <button class="btn btn-primary" id="salvar">Salvar</button>
-          <button class="btn" id="cancelar">Cancelar</button>
-          <button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button>
-        </section></div>
+<section id="l-editar" hidden><div class="cab"><button class="btn volta" id="cancelar" aria-label="Voltar">‹</button><h2>Louvor</h2></div>
+<input id="lNome" placeholder="Nome do louvor"><input id="lArtista" placeholder="Cantor ou grupo">
+<div class="par2"><input id="lCategoria" list="catLista" placeholder="Categoria (ex.: Adoração)"><input id="lTom" placeholder="Tom (ex.: G)"></div><datalist id="catLista"></datalist>
+<input id="lVideo" type="url" placeholder="Link do clipe (YouTube ou .mp4), se quiser">
+<textarea id="lLetra" rows="12" placeholder="Cole a letra aqui (linha em branco separa cada slide)"></textarea>
+<div class="dupla"><button class="btn" id="arrumar">Arrumar letra</button><button class="btn" id="procurar">Buscar letra na web</button></div>
+<div class="sub" id="conta"></div><details><summary>Ver como vai ficar no telão</summary><div id="prevSlides"></div></details>
+<button class="btn btn-primary" id="salvar">Salvar</button><button class="btn btn-excluir" id="excluir" hidden>Excluir louvor</button></section>
+<section id="l-importar" hidden><div class="cab"><button class="btn volta" id="fecharImp" aria-label="Voltar">‹</button><h2>Importar louvores</h2></div>
+<p class="sub">Escolha arquivos .txt ou .csv, ou cole o texto. No .txt, separe os louvores com uma linha ---. Cifras e acordes são removidos sozinhos.</p>
+<label class="btn add-arq">Escolher arquivos<input type="file" id="arquivo" accept=".txt,.csv" multiple hidden></label>
+<textarea id="impTexto" rows="6" placeholder="Ou cole aqui. Exemplo:&#10;Grande é o Senhor&#10;Artista: Adhemar&#10;Tom: G&#10;&#10;Grande é o Senhor&#10;E digno de louvor&#10;---&#10;Outro louvor..."></textarea>
+<input id="impCat" placeholder="Categoria para todos (opcional)"><button class="btn btn-primary" id="impLer">Ler louvores</button>
+<div id="impLista"></div><label class="opcao" id="impAtualizarBox" hidden><span>Atualizar os que já existem</span><input type="checkbox" id="impAtualizar"></label>
+<button class="btn btn-primary" id="impConfirmar" hidden>Importar</button>
+<h3 class="grupo">Backup</h3><button class="btn" id="exportar">Baixar todos os louvores (CSV)</button></section>
+</div>
 <section data-so="aviso">
 <div class="rapidos">
 <label class="tile" id="t-imagem"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><b>Imagem</b><small>Cartaz ou foto do celular</small><input type="file" id="q-imagem" accept="image/*" hidden></label>

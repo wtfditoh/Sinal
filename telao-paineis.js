@@ -40,15 +40,42 @@ function miniQR() {
   return mk("div", "pn-miniqr", "", cv, mk("small", "", "Programação e como chegar"));
 }
 
+const SAUDACOES = ["Bem-vindo", "Welcome", "Bienvenido", "Bienvenue", "Willkommen", "Benvenuto"];
+
+// Luzes suaves subindo, como faíscas de adoração. Para sozinhas quando o painel sai da tela.
+function luzes(cv, box) {
+  const x = cv.getContext("2d");
+  const orbes = Array.from({ length: 48 }, () => ({ x: Math.random(), y: Math.random(), r: 0.004 + Math.random() * 0.013, v: 0.00005 + Math.random() * 0.00015, f: Math.random() * 6.28, c: Math.random() < 0.3 ? "255,196,130" : "196,176,255" }));
+  let ant = performance.now();
+  const quadro = (t) => {
+    if (box._parar || (box._ligado && !cv.isConnected)) return;
+    const W = (cv.width = cv.clientWidth || innerWidth), H = (cv.height = cv.clientHeight || innerHeight), dt = t - ant; ant = t;
+    x.clearRect(0, 0, W, H); x.globalCompositeOperation = "lighter";
+    for (const o of orbes) {
+      o.y -= o.v * dt; if (o.y < -0.06) { o.y = 1.06; o.x = Math.random(); }
+      const px = (o.x + Math.sin(t * 0.0004 + o.f) * 0.012) * W, py = o.y * H, r = o.r * H * 3.2, a = 0.2 + 0.25 * Math.sin(t * 0.0018 + o.f);
+      const g = x.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, `rgba(${o.c},${a})`); g.addColorStop(1, `rgba(${o.c},0)`);
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.2832); x.fill();
+    }
+    requestAnimationFrame(quadro);
+  };
+  requestAnimationFrame(quadro);
+}
+
 function bemvindo(pub, slide, box) {
-  const v = pub.p.versiculo || {}, prox = proximoCulto(pub.p.cultos);
-  const quadro = mk("div", "pn-quadro" + (seguro(pub.p.capa) ? " foto" : ""), "", ...(seguro(pub.p.capa) ? [] : [mk("i", "anel a1"), mk("i", "anel a2"), mk("i", "anel a3")]),
-    relogio(box), ...(prox ? [mk("div", "pn-prox", "", mk("small", "", prox.falta === 0 ? "Hoje tem culto" : "Próximo culto"), mk("b", "", prox.nome), mk("span", "", quandoTxt(prox)))] : []), miniQR());
-  if (seguro(pub.p.capa)) quadro.style.backgroundImage = `linear-gradient(180deg,rgba(21,12,79,.15),rgba(21,12,79,.7)),url(${JSON.stringify(pub.p.capa)})`;
-  const txt = mk("div", "pn-txt", "", ...cascata(mk("span", "pn-pill", "Que bom ter você aqui"), mk("h1", "grande", pub.nome ? `Bem-vindo à ${pub.nome}` : "Seja bem-vindo!"),
+  const v = pub.p.versiculo || {}, prox = proximoCulto(pub.p.cultos), capa = seguro(pub.p.capa);
+  const foto = mk("div", "pn-bgfoto" + (capa ? "" : " sem")); if (capa) foto.style.backgroundImage = `url(${JSON.stringify(pub.p.capa)})`;
+  const cv = mk("canvas", "pn-luzes");
+  const sauda = mk("div", "pn-sauda", "", ...SAUDACOES.map((t, i) => mk("span", i ? "" : "on", t)));
+  let i = 0; box._ciclo = setInterval(() => { sauda.children[i].classList.remove("on"); i = (i + 1) % SAUDACOES.length; sauda.children[i].classList.add("on"); }, 3600);
+  const centro = mk("div", "pn-centro", "", ...cascata(mk("span", "pn-pill", "Que bom ter você aqui"), sauda, mk("div", "pn-nome", pub.nome ? `à ${pub.nome}` : "!"),
     mk("p", "lead", pub.p.boasVindas || "Venha como você é. Aqui tem lugar pra você."),
-    ...(v.texto ? [mk("blockquote", "pn-verso", "", mk("q", "", v.texto), mk("cite", "", v.ref || ""))] : [])));
-  return [mk("div", "pn-bv", "", txt, quadro)];
+    ...(v.texto ? [mk("div", "pn-versomini", "", mk("q", "", v.texto), mk("cite", "", v.ref || ""))] : [])));
+  const base = mk("div", "pn-base", "", prox ? mk("div", "pn-prox", "", mk("small", "", prox.falta === 0 ? "Hoje tem culto" : "Próximo culto"), mk("b", "", prox.nome), mk("span", "", quandoTxt(prox))) : mk("span"),
+    mk("div", "pn-qrlinha", "", mk("small", "", "Programação e como chegar"), miniQR()));
+  luzes(cv, box);
+  return [foto, cv, centro, base];
 }
 
 function convite(pub) {
@@ -139,7 +166,8 @@ function antes(pub, slide, box) {
 
 // Telas de espera (quando o operador pausa o telão): vivas, nunca um buraco preto.
 function aurora(pub, slide, box) {
-  return [mk("i", "aurora"), mk("div", "pn-espera", "", ...cascata(mk("h1", "grande", pub.nome || "Bem-vindo"), mk("p", "lead", pub.p.boasVindas || "Já voltamos. Fique à vontade."))),
+  const cv = mk("canvas", "pn-luzes"); luzes(cv, box);
+  return [mk("i", "aurora"), cv, mk("div", "pn-espera", "", ...cascata(mk("h1", "grande", pub.nome || "Bem-vindo"), mk("p", "lead", pub.p.boasVindas || "Já voltamos. Fique à vontade."))),
     mk("div", "pn-rodapreg", "", mk("span", "", ""), relogio(box))];
 }
 function relogioTela(pub, slide, box) {
@@ -156,6 +184,6 @@ export function montarPainel(tipo, pub, slide) {
   const partes = { bemvindo, convite, cultos, semana: cultos, eventos, pregacao, obrigado, aurora, relogio: relogioTela, verso: versoTela }[tipo]?.(pub, slide, box) || [];
   box.append(...partes);
   box._ligado = true;
-  box._stop = () => clearInterval(box._rel);
+  box._stop = () => { clearInterval(box._rel); clearInterval(box._ciclo); box._parar = true; };
   return box;
 }
