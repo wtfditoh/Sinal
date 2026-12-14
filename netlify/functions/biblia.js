@@ -1,5 +1,5 @@
 // Ponte para o API.Bible: a chave fica só no servidor (variável API_BIBLE_KEY).
-const { resposta, corsHeaders, exigirUsuario, tratarErro, HttpErro } = require("./_shared");
+const { resposta, corsHeaders, exigirAdmin, tratarErro, HttpErro } = require("./_shared");
 
 async function api(caminho) {
   const r = await fetch(`https://rest.api.bible/v1${caminho}`, { headers: { "api-key": process.env.API_BIBLE_KEY } });
@@ -11,7 +11,7 @@ exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 200, headers: corsHeaders(), body: "" };
   if (event.httpMethod !== "POST") return resposta(405, { erro: "Método não permitido" });
   try {
-    if ((await exigirUsuario(event)).papel === "visitante") throw new HttpErro(403, "Sem permissão");
+    await exigirAdmin(event);
     if (!process.env.API_BIBLE_KEY) throw new HttpErro(503, "API_BIBLE_KEY não configurada");
     const { versao, passagem } = JSON.parse(event.body || "{}");
     if (!versao) {

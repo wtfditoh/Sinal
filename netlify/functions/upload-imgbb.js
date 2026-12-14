@@ -1,11 +1,13 @@
 // Proxy seguro para o ImgBB. A chave nunca é enviada ao navegador.
+// Exige login: visitante e quem não está logado não podem usar o envio.
+const { exigirUsuario } = require("./_shared");
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 function headers() {
   return {
     "Access-Control-Allow-Origin": process.env.URL || "",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
     "Cache-Control": "no-store"
@@ -18,6 +20,13 @@ function json(statusCode, payload) {
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: headers(), body: "" };
   if (event.httpMethod !== "POST") return json(405, { erro: "Método não permitido." });
+
+  try {
+    const quem = await exigirUsuario(event);
+    if (quem.papel === "visitante") return json(403, { erro: "Sem permissão para enviar imagens." });
+  } catch (e) {
+    return json(e.status || 401, { erro: e.message || "Faça login para enviar imagens." });
+  }
 
   const apiKey = process.env.IMGBB_API_KEY;
   if (!apiKey) {
