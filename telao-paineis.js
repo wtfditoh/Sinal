@@ -1,6 +1,6 @@
 // Painéis prontos do telão: boas-vindas, convite (QR), cultos e eventos.
 import { desenharQR } from "./qr.js";
-import { DIAS, diaIdx, horaMin, fmtHora } from "./publica.js";
+import { DIAS, diaIdx, horaMin, fmtHora, diasTxt, proxima } from "./publica.js";
 
 export const LINK = location.origin + "/agenda.html";
 const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
@@ -10,17 +10,11 @@ const seguro = (u) => typeof u === "string" && u.startsWith("https://");
 const cascata = (...nos) => (nos.forEach((n, i) => n.style.setProperty("--i", i)), nos);
 const topo = (nome, titulo, sub) => mk("div", "pn-cab", "", mk("span", "pn-pill", nome || "Bem-vindo"), mk("h1", "", titulo), ...(sub ? [mk("p", "", sub)] : []));
 
-// Próximo culto da lista (já considera se hoje ainda vai acontecer).
+// Próximo culto da lista (olha todos os dias de cada culto).
+const diasDe = (c) => c.dias || (c.dia && diaIdx(c.dia) >= 0 ? [diaIdx(c.dia)] : []);
 function proximoCulto(cultos) {
-  const agora = new Date(); let melhor = null;
-  for (const c of cultos || []) {
-    const d = diaIdx(c.dia || ""); if (d < 0) continue;
-    const [h, m] = horaMin(c.hora), q = new Date(agora); q.setHours(h, m, 0, 0);
-    let falta = (d - agora.getDay() + 7) % 7;
-    if (falta === 0 && q < agora) falta = 7;
-    q.setDate(q.getDate() + falta);
-    if (!melhor || q < melhor.q) melhor = { ...c, q, falta, d };
-  }
+  let melhor = null;
+  for (const c of cultos || []) { const o = proxima({ ...c, dias: diasDe(c) }); if (o && (!melhor || o.q < melhor.q)) melhor = { ...c, ...o }; }
   return melhor;
 }
 const quandoTxt = (p) => (p.falta === 0 ? "Hoje" : p.falta === 1 ? "Amanhã" : DIAS[p.d]) + (p.hora ? `, ${fmtHora(p.hora)}` : "");
@@ -90,9 +84,10 @@ function convite(pub) {
 
 function cultos(pub, slide) {
   const hoje = new Date().getDay();
-  const itens = (slide?.itens || pub.p.cultos || []).map((c) => ({ ...c, d: diaIdx(c.dia || "") })).sort((a, b) => (a.d < 0) - (b.d < 0) || ((a.d - hoje + 7) % 7) - ((b.d - hoje + 7) % 7) || horaMin(a.hora)[0] - horaMin(b.hora)[0]).slice(0, 6);
-  const cards = itens.map((c, i) => mk("div", "pn-culto c" + (i % 4) + (c.d === hoje ? " hoje" : ""), "",
-    mk("span", "dia", c.d >= 0 ? DIAS[c.d] + (c.d > 0 && c.d < 6 ? "-feira" : "") : ""), mk("b", "hora", fmtHora(c.hora)), mk("div", "nome", c.nome), ...(c.detalhes ? [mk("small", "", c.detalhes)] : []), ...(c.d === hoje ? [mk("em", "", "HOJE")] : [])));
+  const itens = (slide?.itens || pub.p.cultos || []).map((c) => ({ ...c, dias: diasDe(c) })).map((c) => ({ ...c, o: proxima(c) }))
+    .sort((a, b) => (a.o ? a.o.q : Infinity) - (b.o ? b.o.q : Infinity)).slice(0, 6);
+  const cards = itens.map((c, i) => mk("div", "pn-culto c" + (i % 4) + (c.dias.includes(hoje) ? " hoje" : ""), "",
+    mk("span", "dia", diasTxt(c.dias)), mk("b", "hora", fmtHora(c.hora)), mk("div", "nome", c.nome), ...(c.detalhes ? [mk("small", "", c.detalhes)] : []), ...(c.dias.includes(hoje) ? [mk("em", "", "HOJE")] : [])));
   cards.forEach((c, i) => c.style.setProperty("--i", i + 2));
   return [topo(pub.nome, "Nossos cultos", "Esteja com a gente durante a semana"), mk("div", "pn-grade n" + Math.min(cards.length, 6), "", ...cards)];
 }

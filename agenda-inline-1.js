@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js";
-import { collection, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { normalizar, DIAS, diaIdx, horaMin, fmtHora } from "./publica.js";
+import { collection, doc, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { normalizar, DIAS, ABREV, diasTxt, proxima, horaMin, fmtHora } from "./publica.js";
 
 document.documentElement.classList.add("js");
 const $ = (id) => document.getElementById(id);
@@ -35,7 +35,56 @@ const copiar = async (t, msg) => { try { await navigator.clipboard.writeText(t);
 const visto = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add("vis"), visto.unobserve(e.target))), { threshold: 0.08 });
 document.querySelectorAll("main section").forEach((s) => { s.classList.add("rev"); visto.observe(s); });
 
-let nomeIgreja = "Nossa igreja";
+let nomeIgreja = "Nossa igreja", semanaDados = [], diaSel = 0, verTudo = false, proxCulto = null;
+
+const periodo = (h) => (h < 12 ? ["Manhã", "m"] : h < 18 ? ["Tarde", "t"] : ["Noite", "n"]);
+const minutos = (c) => { const [h, m] = horaMin(c.hora); return h * 60 + m; };
+function desenharSemana() {
+  const hoje = new Date(), dias = Array.from({ length: 7 }, (_, i) => (hoje.getDay() + i) % 7);
+  $("diasTab").replaceChildren(...dias.map((d, i) => el("button", { type: "button", className: "dia-pill" + (i === diaSel ? " on" : "") + (semanaDados.some((c) => c.dias.includes(d)) ? " tem" : ""), role: "tab", ariaSelected: String(i === diaSel),
+    onclick: () => { diaSel = i; verTudo = false; desenharSemana(); } }, el("small", { textContent: i === 0 ? "Hoje" : i === 1 ? "Amanhã" : ABREV[d] }), el("b", { textContent: new Date(+hoje + i * 864e5).getDate() }))));
+  const card = (c, d, ehProx) => {
+    const [per, cor] = periodo(horaMin(c.hora)[0]);
+    return el("article", { className: "culto" },
+      el("div", { className: "quando " + cor }, el("small", { textContent: per }), el("b", { textContent: fmtHora(c.hora) || "•" })),
+      el("div", { className: "info" }, ...(ehProx ? [el("span", { className: "tag", textContent: "Próximo" })] : []),
+        el("h3", { textContent: c.nome }), ...(c.detalhes ? [el("p", { textContent: c.detalhes })] : []),
+        ...(c.dias.length > 1 ? [el("span", { className: "tag suave", textContent: diasTxt(c.dias) })] : [])));
+  };
+  const ehProx = (c, d) => proxCulto && proxCulto.nome === c.nome && proxCulto.hora === c.hora && proxCulto.prox.d === d;
+  const doDia = semanaDados.filter((c) => c.dias.includes(dias[diaSel])).sort((a, b) => minutos(a) - minutos(b));
+  $("semana").hidden = verTudo;
+  $("semana").replaceChildren(...(doDia.length ? doDia.map((c) => card(c, dias[diaSel], ehProx(c, dias[diaSel]))) : [el("div", { className: "vazio-dia", textContent: "Sem cultos neste dia. Veja os outros dias acima." })]));
+  $("semanaFull").hidden = !verTudo;
+  $("semanaFull").replaceChildren(...dias.flatMap((d, i) => {
+    const itens = semanaDados.filter((c) => c.dias.includes(d)).sort((a, b) => minutos(a) - minutos(b));
+    return itens.length ? [el("h3", { className: "dia-tit", textContent: i === 0 ? `Hoje · ${DIAS[d]}` : i === 1 ? `Amanhã · ${DIAS[d]}` : DIAS[d] }), ...itens.map((c) => el("div", { className: "mini-linha" }, el("b", { textContent: fmtHora(c.hora) }), el("span", { textContent: c.nome }), ...(c.detalhes ? [el("small", { textContent: c.detalhes })] : [])))] : [];
+  }));
+  $("verSemana").textContent = verTudo ? "Ver um dia de cada vez" : "Ver a semana completa";
+  $("verSemana").hidden = !semanaDados.length;
+}
+$("verSemana").onclick = () => { verTudo = !verTudo; desenharSemana(); };
+
+// Visitante deixa o contato; a liderança vê a lista no SINAL.
+$("vEnviar").onclick = async () => {
+  const nome = $("vNome").value.trim(), tel = $("vTel").value.trim(), digitos = tel.replace(/\D/g, ""), erro = (m) => { $("vErro").textContent = m; $("vErro").hidden = false; };
+  $("vErro").hidden = true;
+  if ($("vSite").value) return; // armadilha para robôs
+  if (nome.length < 2) return erro("Diga seu nome.");
+  if (digitos.length < 10) return erro("Confira o telefone, com DDD.");
+  if (!$("vAceite").checked) return erro("Marque a autorização para podermos te chamar.");
+  let ult = 0; try { ult = +localStorage.getItem("sinalVisitaEm") || 0; } catch {}
+  if (Date.now() - ult < 60000) return erro("Aguarde um minuto para enviar de novo.");
+  $("vEnviar").disabled = true;
+  try {
+    await addDoc(collection(db, "visitas"), { nome, telefone: tel, culto: $("vCulto").value, mensagem: $("vMsg").value.trim(), aceite: true, status: "novo", criadoEm: serverTimestamp() });
+    try { localStorage.setItem("sinalVisitaEm", String(Date.now())); } catch {}
+    $("visitaCampos").hidden = true; $("visitaOk").hidden = false;
+  } catch { erro("Não foi possível enviar agora. Tente de novo em instantes."); $("vEnviar").disabled = false; }
+};
+
+// Barra fixa embaixo depois que o topo sai da tela.
+new IntersectionObserver(([e]) => { const mostrar = !e.isIntersecting && $("cta").childElementCount > 0; $("cta").hidden = !mostrar; document.body.classList.toggle("com-cta", mostrar); }).observe($("hero"));
 onSnapshot(doc(db, "configuracoes", "app"), (s) => {
   const nome = s.data()?.nomeIgreja;
   if (nome) { nomeIgreja = nome; $("nomeIgreja").textContent = $("rodapeNome").textContent = document.title = nome; }
@@ -61,21 +110,18 @@ onSnapshot(doc(db, "configuracoes", "publica"), (s) => {
   preencher("avisos", "secAvisos", p.avisos.map((a) => el("div", { className: "aviso" }, ico("bell"), a)));
 
   const agora = new Date();
-  const cultos = p.cultos.map((c) => {
-    const d = diaIdx(c.dia || ""), [h, m] = horaMin(c.hora), q = new Date(agora);
-    let falta = 0;
-    if (d >= 0) { q.setHours(h, m, 0, 0); falta = (d - agora.getDay() + 7) % 7; if (falta === 0 && q < agora) falta = 7; q.setDate(q.getDate() + falta); }
-    return { ...c, d, falta, quando: d >= 0 ? q : null };
-  });
-  const ordem = cultos.filter((c) => c.quando).sort((a, b) => a.quando - b.quando);
-  const prox = ordem[0];
-  preencher("semana", "cultos", [...ordem, ...cultos.filter((c) => !c.quando)].map((c) => el("article", { className: "culto" + (c.quando && c.falta === 0 ? " hoje" : "") },
-    el("div", { className: "quando" }, el("small", { textContent: c.d >= 0 ? DIAS[c.d].slice(0, 3) : "" }), el("b", { textContent: fmtHora(c.hora) || "•" })),
-    el("div", { className: "info" },
-      ...(c.quando && c.falta === 0 ? [el("span", { className: "tag", textContent: "Hoje" })] : c === prox ? [el("span", { className: "tag", textContent: "Próximo" })] : []),
-      el("h3", { textContent: c.nome }), ...(c.detalhes || c.d >= 0 ? [el("p", { textContent: [c.d >= 0 ? DIAS[c.d] + (c.d > 0 && c.d < 6 ? "-feira" : "") : "", c.detalhes].filter(Boolean).join(" · ") })] : [])))));
+  semanaDados = p.cultos.map((c) => ({ ...c, prox: proxima(c, agora) }));
+  const prox = semanaDados.filter((c) => c.prox).sort((a, b) => a.prox.q - b.prox.q)[0];
+  proxCulto = prox;
+  $("cultos").hidden = !semanaDados.length;
+  desenharSemana();
   $("proximo").hidden = !prox;
-  if (prox) { $("proxNome").textContent = prox.nome; $("proxQuando").textContent = (prox.falta === 0 ? "Hoje" : prox.falta === 1 ? "Amanhã" : DIAS[prox.d] + (prox.d > 0 && prox.d < 6 ? "-feira" : "")) + (prox.hora ? `, ${fmtHora(prox.hora)}` : ""); }
+  if (prox) { $("proxNome").textContent = prox.nome; $("proxQuando").textContent = (prox.prox.falta === 0 ? "Hoje" : prox.prox.falta === 1 ? "Amanhã" : DIAS[prox.prox.d] + (prox.prox.d > 0 && prox.prox.d < 6 ? "-feira" : "")) + (prox.hora ? `, ${fmtHora(prox.hora)}` : ""); }
+
+  // formulário de visitantes
+  $("visitar").hidden = !p.visitas;
+  $("vCulto").replaceChildren(new Option("Qual culto você pretende vir?", ""), new Option("Ainda não sei", "Ainda não sei"),
+    ...semanaDados.filter((c) => c.dias.length).map((c) => new Option(`${diasTxt(c.dias)}, ${fmtHora(c.hora)} · ${c.nome}`, `${diasTxt(c.dias)}, ${fmtHora(c.hora)} · ${c.nome}`)));
 
   preencher("visitante", "primeira", p.visitante.map((v) => el("div", { className: "cartao" }, el("span", { className: "bola" }, ico(iconeDe(v.titulo + " " + v.texto))), el("div", {}, el("b", { textContent: v.titulo }), ...(v.texto ? [el("p", { textContent: v.texto })] : [])))));
   const pa = p.pastor;
@@ -90,18 +136,21 @@ onSnapshot(doc(db, "configuracoes", "publica"), (s) => {
   preencher("fotos", "galeria", p.galeria.filter(seguro).map((u) => el("img", { src: u, alt: "Foto da igreja", loading: "lazy", onclick: () => { $("zoom").firstChild.src = u; $("zoom").hidden = false; } })));
 
   const acoes = [], contato = [], zap = (p.whatsapp || "").replace(/\D/g, "");
+  const barra = [];
+  if (p.visitas) { acoes.push(botao("Quero visitar", "#visitar", "btn", "heart")); barra.push(botao("Quero visitar", "#visitar", "btn btn-primary")); }
   if (p.endereco) {
-    acoes.push(botao("Quero visitar", maps(p.endereco), "btn", "pin"));
+    acoes.push(botao("Como chegar", maps(p.endereco), "btn", "pin")); barra.push(botao("Como chegar", maps(p.endereco), p.visitas ? "btn" : "btn btn-primary"));
     contato.push(el("iframe", { className: "mapa", loading: "lazy", title: "Mapa", src: `https://maps.google.com/maps?q=${encodeURIComponent(p.endereco)}&output=embed` }),
       el("div", { className: "linha-v" }, ico("pin"), el("b", { textContent: p.endereco }), botao("Traçar rota", maps(p.endereco))));
   }
   if (zap.length >= 10) {
     const href = `https://wa.me/${zap.length <= 11 ? "55" + zap : zap}?text=${encodeURIComponent("Olá! Vim pela página da igreja.")}`;
-    acoes.push(botao("WhatsApp", href, "btn", "chat"));
+    acoes.push(botao("WhatsApp", href, "btn", "chat")); barra.push(botao("WhatsApp", href, "btn"));
     contato.push(el("div", { className: "linha-v" }, ico("chat"), el("b", { textContent: "Tem alguma dúvida? Fale com a gente" }), botao("Conversar", href, "btn wa")));
   }
   for (const l of p.links) if (seguro(l.url)) { contato.push(el("div", { className: "linha-v" }, ico("link"), el("b", { textContent: l.nome }), botao("Abrir", l.url))); if (acoes.length < 3) acoes.push(botao(l.nome, l.url)); }
   $("acoes").replaceChildren(...acoes);
+  $("cta").replaceChildren(...barra.slice(0, 3));
   preencher("visita", "contato", contato);
   preencher("pix", "secPix", p.pix.chave ? [el("div", { className: "linha-v" }, ico("heart"), el("div", { style: "flex:1;min-width:160px" }, el("b", { textContent: p.pix.texto || "Dízimos e ofertas (Pix)" }), el("div", { className: "pixc", textContent: p.pix.chave })), acao("Copiar chave", "copy", () => copiar(p.pix.chave, "Chave Pix copiada!")))] : []);
   atalhos();

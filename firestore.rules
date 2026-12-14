@@ -54,13 +54,26 @@ service cloud.firestore {
         && (get(/databases/$(database)/documents/eventos/$(id)).data.get('vagas', null) == null
             || getAfter(/databases/$(database)/documents/eventos/$(id)/contagem/total).data.n <= get(/databases/$(database)/documents/eventos/$(id)).data.vagas);
     }
-    // Modo TV: o telão lê sem login; só a equipe controla.
-    match /telao/{id}          { allow read: if true; allow write: if editor(); }
-    match /telaoHistorico/{id} { allow read, write: if editor(); }
-    match /louvores/{id}       { allow read: if ativo(); allow write: if editor(); }
-    match /playlists/{id}      { allow read: if ativo(); allow write: if editor(); }
-    match /telaoMidia/{id}     { allow read: if ativo(); allow write: if editor(); }
+    // Telão e painel de controle: o telão (projetor) lê sem login; SÓ ADMINISTRADOR controla.
+    // Membro sem autorização e visitante não leem nem escrevem nada daqui (inclui o modo ensaio).
+    match /telao/{id}          { allow read: if true; allow write: if admin(); }
+    match /telaoHistorico/{id} { allow read, write: if admin(); }
+    match /louvores/{id}       { allow read, write: if admin(); }
+    match /playlists/{id}      { allow read, write: if admin(); }
+    match /telaoMidia/{id}     { allow read, write: if admin(); }
     match /cultos/{id}         { allow read: if true; allow write: if editor(); }
+
+    // Visitantes que pedem visita pela página pública: qualquer pessoa cria (com validação); só admin lê e gerencia.
+    match /visitas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nome','telefone','culto','mensagem','aceite','status','criadoEm'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 80
+        && request.resource.data.telefone is string && request.resource.data.telefone.size() >= 8 && request.resource.data.telefone.size() <= 20
+        && request.resource.data.culto is string && request.resource.data.culto.size() <= 120
+        && request.resource.data.mensagem is string && request.resource.data.mensagem.size() <= 300
+        && request.resource.data.aceite == true && request.resource.data.status == 'novo'
+        && request.resource.data.criadoEm == request.time;
+      allow read, update, delete: if admin();
+    }
 
     // Senhas das contas: só quem edita (não visitante). Ideal futuro: gerenciador de senhas.
     match /senhas/{id} { allow read, write: if editor(); }

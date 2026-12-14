@@ -128,7 +128,9 @@ function desenhar() {
   qrCanto();
 }
 
-onSnapshot(doc(db, "telao", "estado"), (snap) => {
+const EM_ENSAIO = new URLSearchParams(location.search).has("ensaio");
+if (EM_ENSAIO) { document.title = "ENSAIO — Telão"; $("selo-ensaio").hidden = false; }
+onSnapshot(doc(db, "telao", EM_ENSAIO ? "ensaio" : "estado"), (snap) => {
   atual = snap.data() || {};
   const corte = atual.transicao === "corte";
   if (!corte) $("palco").classList.add("some");

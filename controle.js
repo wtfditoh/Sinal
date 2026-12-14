@@ -17,7 +17,8 @@ import { confirmarExclusao } from "./confirm.js";
 import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
 
 const $ = (id) => document.getElementById(id);
-const ref = doc(db, "telao", "estado");
+const REFS = { vivo: doc(db, "telao", "estado"), ensaio: doc(db, "telao", "ensaio") };
+let ref = REFS.vivo, ensaio = false, cancelaTelao = null;
 const hist = collection(db, "telaoHistorico");
 let atual = { v: 0, slides: [], idx: 0 };
 let uid;
@@ -177,7 +178,7 @@ async function gravar(dados) {
     });
     atual = novo;
     desenhar();
-    if (dados.slides) {
+    if (dados.slides && !ensaio) {
       addDoc(hist, {
         titulo: dados.titulo || "",
         slides: dados.slides,
@@ -266,28 +267,45 @@ $("enviar").onclick = async () => {
   await mudar({ titulo, slides, idx: 0, oculto: false });
 };
 
-let inscritoTelao = false;
 let inscritoHist = false;
 
+function ligarTelao() {
+  cancelaTelao?.();
+  $("status").textContent = "A ligar ao telão…";
+  cancelaTelao = onSnapshot(
+    ref,
+    { includeMetadataChanges: true },
+    (snap) => {
+      atual = snap.exists() ? snap.data() : { v: 0, slides: [], idx: 0 };
+      $("status").textContent = snap.metadata.fromCache ? "Sem conexão" : ensaio ? "Ensaio" : "Conectado";
+      $("status").toggleAttribute("data-off", snap.metadata.fromCache);
+      desenhar();
+    },
+    (err) => {
+      console.error("Erro no listener do telão:", err);
+      $("status").textContent = "Sem permissão ou erro de ligação ao telão.";
+    }
+  );
+}
+
+// Modo ensaio: tudo funciona igual, mas vai para um telão de teste. O telão ao vivo não muda.
+function modoEnsaio(ligado) {
+  ensaio = ligado;
+  ref = ligado ? REFS.ensaio : REFS.vivo;
+  atual = { v: 0, slides: [], idx: 0 };
+  document.body.classList.toggle("em-ensaio", ligado);
+  $("ensaioBanner").hidden = !ligado;
+  $("ensaio").setAttribute("aria-pressed", ligado);
+  document.querySelector("#expandir .chip").textContent = ligado ? "No ensaio" : "No telão";
+  $("abrirTelao").href = ligado ? "telao.html?ensaio=1" : "telao.html";
+  $("abrirTelao").textContent = ligado ? "Telão de ensaio" : "Abrir telão";
+  ligarTelao();
+}
+$("ensaio").onclick = () => modoEnsaio(!ensaio);
+$("sairEnsaio").onclick = () => modoEnsaio(false);
+
 function iniciarListeners() {
-  if (!inscritoTelao) {
-    inscritoTelao = true;
-    $("status").textContent = "A ligar ao telão…";
-    onSnapshot(
-      ref,
-      { includeMetadataChanges: true },
-      (snap) => {
-        atual = snap.exists() ? snap.data() : { v: 0, slides: [], idx: 0 };
-        $("status").textContent = snap.metadata.fromCache ? "Sem conexão" : "Conectado";
-        $("status").toggleAttribute("data-off", snap.metadata.fromCache);
-        desenhar();
-      },
-      (err) => {
-        console.error("Erro no listener do telão:", err);
-        $("status").textContent = "Sem permissão ou erro de ligação ao telão.";
-      }
-    );
-  }
+  ligarTelao();
 
   if (!inscritoHist) {
     inscritoHist = true;
@@ -320,9 +338,11 @@ onAuthStateChanged(auth, async (u) => {
   try {
     const userSnap = await getDoc(doc(db, "usuarios", uid));
     const p = userSnap.data();
-    if (!p || p.bloqueado || p.papel === "visitante") {
-      return location.replace("inicio.html");
-    }
+    // Cargos do SINAL: só administrador opera o telão. Visitante vai para a página pública;
+    // membro sem autorização volta para o início. (As regras do Firestore também bloqueiam.)
+    if (!p || p.bloqueado) return location.replace("index.html");
+    if (p.papel === "visitante") return location.replace("agenda.html");
+    if (p.papel !== "admin") return location.replace("inicio.html");
     iniciarListeners();
   } catch (err) {
     console.error("Falha ao verificar utilizador:", err);

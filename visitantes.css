@@ -1,0 +1,10 @@
+.page-visitantes main{padding-bottom:40px}.seg{margin:6px 0 16px}
+.vis{margin-bottom:12px;padding:16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow)}
+.vis.novo{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet),var(--shadow)}
+.vis-topo{display:flex;gap:12px;align-items:center}.avatar{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4B2FE0,#8A6CFF);color:#fff;font-weight:800;font-size:18px}
+.vis-topo b{display:block;font-size:17px}.vis-topo small{color:var(--dim);font-size:13px}.vis-topo .tag{margin-left:auto;padding:4px 10px;border-radius:99px;background:var(--violet);color:#fff;font-size:11px;font-weight:800}.vis-topo .tag.ok{background:var(--ok-soft,#DDF5EA);color:var(--ok)}
+.vis p{margin:10px 0 0;font-size:15px;line-height:1.45}.vis .culto{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:99px;background:var(--violet-soft);color:var(--violet);font-size:13px;font-weight:800}
+.vis-acoes{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:14px}.vis-acoes .btn{min-height:46px;font-size:14px}.vis-acoes .wa{background:#1FA855;border:0;color:#fff}
+.vis-acoes .full{grid-column:1/-1}.vis-acoes .perigo{color:var(--bad)}
+.vazio{padding:28px;border:1.5px dashed var(--line);border-radius:var(--r-lg);color:var(--dim);text-align:center}
+#toast{position:fixed;z-index:70;left:16px;right:16px;top:80px;max-width:480px;margin:auto;padding:14px;border-radius:var(--r-md);background:var(--ink);color:var(--bg);font-weight:700;text-align:center}

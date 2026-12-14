@@ -2,7 +2,7 @@ import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
-import { normalizar, DIAS } from "./publica.js";
+import { normalizar, ABREV, PRESETS, diasTxt } from "./publica.js";
 
 const $ = (id) => document.getElementById(id);
 const ref = doc(db, "configuracoes", "publica");
@@ -14,9 +14,8 @@ const marcar = () => { sujo = true; $("estado").textContent = "Alterações não
 
 // Cada lista: campos de cada linha e como começa uma linha nova.
 const LISTAS = {
-  cultos: { novo: () => ({ dia: "Domingo", hora: "18:00", nome: "", detalhes: "" }), campos: [
-    [{ k: "dia", tipo: "dia" }, { k: "hora", tipo: "time" }],
-    [{ k: "nome", ph: "Nome do culto (ex.: Culto da família)" }], [{ k: "detalhes", ph: "Detalhes (opcional)" }]] },
+  cultos: { novo: () => ({ dias: [0], hora: "18:00", nome: "", detalhes: "" }), campos: [
+    [{ tipo: "dias" }], [{ k: "hora", tipo: "time" }, { k: "nome", ph: "Nome do culto" }], [{ k: "detalhes", ph: "Detalhes (opcional)" }]] },
   avisos: { simples: true, novo: () => "", campos: [[{ tipo: "area", ph: "Ex.: Domingo tem batismo após o culto" }]] },
   visitante: { novo: () => ({ titulo: "", texto: "" }), campos: [[{ k: "titulo", ph: "Ex.: Crianças" }], [{ k: "texto", tipo: "area", ph: "Ex.: Temos cultinho infantil durante o culto" }]] },
   ministerios: { novo: () => ({ nome: "", descricao: "", quando: "", foto: "" }), campos: [
@@ -27,10 +26,17 @@ const LISTAS = {
 function campo(lista, item, i, c) {
   const ler = () => (LISTAS[lista].simples ? S[lista][i] : item[c.k]);
   const gravar = (v) => { LISTAS[lista].simples ? (S[lista][i] = v) : (item[c.k] = v); marcar(); };
+  if (c.tipo === "dias") {
+    const caixa = el("div", { className: "dias-sel" });
+    const pintar = () => caixa.replaceChildren(
+      el("div", { className: "chips-dia" }, ...ABREV.map((ab, d) => el("button", { type: "button", className: "dia-chip" + (item.dias.includes(d) ? " on" : ""), textContent: ab, ariaPressed: String(item.dias.includes(d)),
+        onclick: () => { item.dias = item.dias.includes(d) ? item.dias.filter((x) => x !== d) : [...item.dias, d].sort((a, b) => a - b); marcar(); pintar(); } }))),
+      el("div", { className: "presets" }, el("small", { textContent: item.dias.length ? diasTxt(item.dias) : "Escolha os dias" }), ...PRESETS.map(([n, ds]) => el("button", { type: "button", textContent: n, onclick: () => { item.dias = [...ds].sort((a, b) => a - b); marcar(); pintar(); } }))));
+    pintar(); return caixa;
+  }
   if (c.tipo === "foto") return fotoCampo(ler, (v) => { gravar(v); });
   let e;
-  if (c.tipo === "dia") e = el("select", {}, ...DIAS.map((d) => el("option", { value: d, textContent: d })));
-  else if (c.tipo === "area") e = el("textarea", { rows: 2 });
+  if (c.tipo === "area") e = el("textarea", { rows: 2 });
   else e = el("input", { type: c.tipo || "text" });
   if (c.ph) e.placeholder = c.ph;
   e.value = ler() || "";
@@ -92,6 +98,7 @@ $("fGaleria").onchange = async (e) => {
   e.target.value = "";
 };
 
+$("visitas").onchange = (e) => { S.visitas = e.target.checked; marcar(); };
 const SIMPLES = { boasVindas: "boasVindas", endereco: "endereco", whatsapp: "whatsapp" };
 const ANINHADOS = { vTexto: ["versiculo", "texto"], vRef: ["versiculo", "ref"], pNome: ["pastor", "nome"], pCargo: ["pastor", "cargo"], pMsg: ["pastor", "mensagem"], pixChave: ["pix", "chave"], pixTexto: ["pix", "texto"] };
 for (const [id, k] of Object.entries(SIMPLES)) $(id).oninput = (e) => { S[k] = e.target.value; marcar(); };
@@ -100,6 +107,7 @@ for (const [id, [a, b]] of Object.entries(ANINHADOS)) $(id).oninput = (e) => { S
 function tudo() {
   for (const [id, k] of Object.entries(SIMPLES)) $(id).value = S[k];
   for (const [id, [a, b]] of Object.entries(ANINHADOS)) $(id).value = S[a][b] || "";
+  $("visitas").checked = S.visitas !== false;
   Object.keys(LISTAS).forEach(desenharLista); fotosFixas(); galeria();
 }
 
@@ -111,6 +119,8 @@ onAuthStateChanged(auth, async (u) => {
 });
 $("salvar").onclick = async () => {
   if (!pronto) return;
+  const semDia = S.cultos.find((c) => c.nome.trim() && !c.dias.length);
+  if (semDia) return alert(`Escolha o(s) dia(s) do culto "${semDia.nome}".`);
   const limpo = { ...S, cultos: S.cultos.filter((c) => c.nome.trim()), avisos: S.avisos.map((a) => a.trim()).filter(Boolean),
     visitante: S.visitante.filter((v) => v.titulo.trim()), ministerios: S.ministerios.filter((m) => m.nome.trim()), links: S.links.filter((l) => l.nome.trim() && l.url.startsWith("https://")) };
   try { await setDoc(ref, limpo); S = limpo; tudo(); sujo = false; $("estado").textContent = "Tudo salvo"; $("estado").className = ""; alert("Página salva!"); }

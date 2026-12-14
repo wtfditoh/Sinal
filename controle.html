@@ -15,8 +15,9 @@
 <a class="skip-link" href="#main-controle">Ir para o controle</a>
 <div class="app-shell">
 <header id="topo">
+<div id="ensaioBanner" hidden><b>MODO ENSAIO</b> · nada vai para o telão ao vivo. <button id="sairEnsaio">Sair do ensaio</button></div>
 <div id="offline" role="alert" hidden>Sem internet. Os botões voltam sozinhos quando reconectar.</div>
-<div class="linha-topo"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><h1>Controle</h1><span id="status" role="status">Conectando…</span><a class="btn btn-primary" href="telao.html" target="_blank">Abrir telão</a></div>
+<div class="linha-topo"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><h1>Controle</h1><span id="status" role="status">Conectando…</span><button class="btn" id="ensaio" aria-pressed="false">Ensaio</button><a class="btn btn-primary" id="abrirTelao" href="telao.html" target="_blank">Abrir telão</a></div>
 <div id="live"><div id="previa" aria-label="Prévia do telão"><div id="previa-fundo"></div><div id="previa-palco"><img id="previa-img" alt="" hidden><div id="previa-texto"></div><div id="previa-rodape"></div></div></div>
 <button id="expandir" aria-expanded="false"><span class="chip">No telão</span><b id="agora">Nada em exibição</b><span id="prox"></span></button></div>
 <div id="videoctl" hidden><button class="btn btn-primary" id="vPlay">▶ Tocar</button><button class="btn" id="vReinicia" aria-label="Voltar ao início">↺</button><button class="btn" id="vMudo" aria-label="Som">🔊</button><input id="vVol" type="range" min="0" max="100" step="5" value="100" aria-label="Volume"><div class="saltos"><button class="btn" data-seek="-30">−30s</button><button class="btn" data-seek="-10">−10s</button><button class="btn" data-seek="10">+10s</button><button class="btn" data-seek="30">+30s</button></div></div>

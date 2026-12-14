@@ -1,4 +1,5 @@
 // Upload seguro de imagens: a chave ImgBB fica somente na função Netlify.
+import { auth } from "./firebase-config.js";
 export async function uploadImagemSinal(arquivo) {
   if (!(arquivo instanceof File)) throw new Error("Arquivo de imagem inválido.");
   if (!arquivo.type || !arquivo.type.startsWith("image/")) throw new Error("Selecione uma imagem válida.");
@@ -13,7 +14,7 @@ export async function uploadImagemSinal(arquivo) {
 
   const resposta = await fetch("/.netlify/functions/upload-imgbb", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
     body: JSON.stringify({ image: base64, mimeType: arquivo.type, name: arquivo.name })
   });
   let dados;

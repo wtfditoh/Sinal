@@ -4,7 +4,7 @@ import { collection, doc, addDoc, setDoc, onSnapshot, serverTimestamp } from "ht
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { mudar, lerVideo } from "./controle.js";
 import { somar } from "./playlists.js";
-import { normalizar, DIAS } from "./publica.js";
+import { normalizar, DIAS, PRESETS } from "./publica.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
@@ -59,17 +59,21 @@ $("qtProj").onclick = async () => {
 let linhas = [], mexeu = false;
 onSnapshot(doc(db, "configuracoes", "publica"), (s) => { if (!mexeu) { linhas = normalizar(s.data() || {}).cultos.map((c) => ({ ...c })); desenhar(); } }, () => {});
 const marcar = () => (mexeu = true);
+const OPCOES = [...DIAS.map((d, i) => [d, [i]]), ...PRESETS];
+const igual = (x, y) => JSON.stringify([...x].sort((a, b) => a - b)) === JSON.stringify([...y].sort((a, b) => a - b));
 function desenhar() {
   $("qcRows").replaceChildren(...linhas.map((c, i) => {
-    const dia = el("select", { ariaLabel: "Dia" }, ...DIAS.map((d) => el("option", { value: d, textContent: d })));
-    dia.value = c.dia;
+    c.dias ||= [];
+    const achou = OPCOES.find(([, ds]) => igual(ds, c.dias));
+    const dia = el("select", { ariaLabel: "Dia" }, ...OPCOES.map(([n]) => el("option", { value: n, textContent: n })), ...(achou ? [] : [el("option", { value: "Outros", textContent: "Vários dias", selected: true })]));
+    dia.value = achou ? achou[0] : "Outros";
     const hora = el("input", { type: "time", value: c.hora || "", ariaLabel: "Horário" });
     const nome = el("input", { value: c.nome || "", placeholder: "Nome do culto", ariaLabel: "Nome" });
-    dia.onchange = () => { c.dia = dia.value; marcar(); }; hora.oninput = () => { c.hora = hora.value; marcar(); }; nome.oninput = () => { c.nome = nome.value; marcar(); };
+    dia.onchange = () => { const o = OPCOES.find(([n]) => n === dia.value); if (o) c.dias = [...o[1]]; marcar(); }; hora.oninput = () => { c.hora = hora.value; marcar(); }; nome.oninput = () => { c.nome = nome.value; marcar(); };
     return el("div", { className: "rr" }, dia, hora, nome, el("button", { type: "button", className: "x", textContent: "✕", ariaLabel: "Remover", onclick: () => { linhas.splice(i, 1); marcar(); desenhar(); } }));
   }));
 }
-$("qcAdd").onclick = () => { linhas.push({ dia: "Domingo", hora: "18:00", nome: "", detalhes: "" }); marcar(); desenhar(); $("qcRows").lastElementChild.querySelector("input[placeholder]").focus(); };
+$("qcAdd").onclick = () => { linhas.push({ dias: [0], hora: "18:00", nome: "", detalhes: "" }); marcar(); desenhar(); $("qcRows").lastElementChild.querySelector("input[placeholder]").focus(); };
 const item = () => ({ titulo: "Cultos da semana", slides: [{ painel: "semana", itens: linhas.filter((c) => c.nome.trim()) }] });
 $("qcProj").onclick = async () => { if (!item().slides[0].itens.length) return alert("Coloque pelo menos um culto."); await mudar({ ...item(), idx: 0, oculto: false }); alert("No telão!"); };
 $("qcSomar").onclick = () => somar(item());

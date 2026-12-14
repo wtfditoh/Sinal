@@ -9,4 +9,8 @@ exigirLogin((usuario) => {
   aplicarModoVisitante(usuario);
   const admin = document.getElementById("cardAdmin");
   if (admin && usuario.papel === "admin") admin.style.display = "flex";
+  const vis = document.getElementById("cardVisitantes");
+  if (vis && usuario.papel === "admin") vis.style.display = "flex";
+  const controle = document.getElementById("cardControle");
+  if (controle && usuario.papel === "admin") controle.style.display = "flex";
 });
