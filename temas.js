@@ -19,7 +19,7 @@ const FAB = {
   criancas: (b) => { mk(b, "balao", 8, (i) => `--x:${rnd(4, 92).toFixed(0)}%;--s:${rnd(20, 34).toFixed(0)}px;--d:${rnd(10, 16).toFixed(1)}s;--a:${rnd(-16, 0).toFixed(1)}s;--k:${i % 4}`); mk(b, "nuvem", 4, (i) => `--x:${rnd(0, 78).toFixed(0)}%;--s:${rnd(44, 74).toFixed(0)}px;--d:${rnd(24, 40).toFixed(0)}s;--a:${rnd(-30, 0).toFixed(1)}s`); mk(b, "estrela-ceu", 7, solto); },
   homens: (b) => mk(b, "brilho", 1, () => ""),
   louvor: (b) => { mk(b, "orb", 12, solto); b.insertAdjacentHTML("beforeend", '<div class="eq">' + "<i></i>".repeat(20) + "</div>"); },
-  midia: (b) => b.insertAdjacentHTML("beforeend", '<div class="cena-midia"><i class="facho-midia"></i><i class="cruz-midia"></i><div class="pulpito-midia"><i></i></div><div class="camera-midia"><i class="lente-midia"></i><i class="led-midia"></i><i class="pe-midia"></i></div><i class="brilho-midia"></i></div>'),
+  midia: (b) => b.insertAdjacentHTML("beforeend", '<div class="cena-midia"><i class="facho-midia"></i><i class="cruz-midia"></i><div class="pulpito-midia"><i class="tampo-pulpito"></i><i class="frente-pulpito"></i></div><div class="camera-midia"><i class="alca-camera"></i><i class="visor-camera"></i><i class="topo-camera"></i><i class="lente-midia"><i></i></i><i class="botao-camera"></i><i class="led-midia"></i><i class="pe-midia"></i></div><i class="brilho-midia"></i></div>'),
 };
 export function fundoTema(tema) {
   const box = document.createElement("div");
