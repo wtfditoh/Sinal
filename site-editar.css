@@ -37,3 +37,56 @@
 .page-editar .linha-item .par{min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.page-editar .linha-item input,.page-editar .linha-item textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .page-editar .temas-sel{min-width:0;max-width:100%;overflow:hidden}.page-editar .temas-fila{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overscroll-behavior-x:contain}.page-editar .tema-op{flex:0 0 96px}
 @media(max-width:380px){.page-editar .linha-item .par{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Correção reforçada: lista de departamentos não pode alargar a página.
+   Os cartões de tema continuam em faixa horizontal, com rolagem própria. */
+.page-editar,
+.page-editar body,
+.page-editar main,
+.page-editar #l-ministerios,
+.page-editar #l-ministerios > *,
+.page-editar #l-ministerios .linha-item,
+.page-editar #l-ministerios .temas-sel,
+.page-editar #l-ministerios .temas-fila {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.page-editar #l-ministerios {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  overflow: hidden;
+}
+.page-editar #l-ministerios > .linha-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  overflow: hidden;
+}
+.page-editar #l-ministerios .temas-sel {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+.page-editar #l-ministerios .temas-fila {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.page-editar #l-ministerios .tema-op {
+  flex: 0 0 96px;
+}
+.page-editar #l-ministerios * {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .page-editar #l-ministerios .linha-item {
+    padding: 10px;
+  }
+}
