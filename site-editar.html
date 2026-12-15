@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="ui.css" rel="stylesheet"><link href="site-editar.css" rel="stylesheet"></head>
 <body class="page-editar"><div class="app-shell">
-<header class="topbar"><div class="brand"><a class="icon-btn" href="controle.html" aria-label="Voltar">‹</a><div class="brand-name">SINAL</div></div><a class="btn" href="agenda.html" target="_blank">Ver página</a></header>
+<header class="topbar"><div class="brand"><a class="icon-btn" href="controle.html" aria-label="Voltar">‹</a><div class="brand-name">SINAL</div></div><a class="btn" href="visitante.html" target="_blank">Ver página</a></header>
 <main>
 <section class="page-heading"><div><h1>Página pública</h1><p>Preencha os campos. O que ficar vazio some da página.</p></div></section>
 <p class="info"><b>Eventos</b> aparecem sozinhos a partir da aba Eventos, com o cartaz. <a href="eventos.html">Gerenciar eventos</a></p>
@@ -12,13 +12,14 @@
 <details class="sec" open><summary><i>1</i>Apresentação</summary><div class="corpo">
 <div class="field"><label>Foto de capa</label><div data-foto="capa"></div></div>
 <div class="field"><label for="boasVindas">Frase de boas-vindas</label><input id="boasVindas" placeholder="Venha como você é, aqui tem lugar pra você"></div>
+<div class="field"><label for="missao">Nossa missão</label><textarea id="missao" rows="3" placeholder="Compartilhar o amor de Cristo, anunciar o evangelho e acolher pessoas..."></textarea><small class="dica">Uma apresentação curta sobre o propósito da igreja. Aparece em uma seção própria na página pública.</small></div>
 <div class="field"><label for="vTexto">Versículo</label><textarea id="vTexto" rows="2" placeholder="O Senhor é o meu pastor; nada me faltará."></textarea></div>
 <div class="field"><label for="vRef">Referência</label><input id="vRef" placeholder="Salmos 23:1"></div></div></details>
 
 <details class="sec"><summary><i>2</i>Cultos da semana <em id="n-cultos"></em></summary><div class="corpo"><div class="lista" id="l-cultos"></div><button class="btn add" data-add="cultos">+ Adicionar culto</button></div></details>
 <details class="sec"><summary><i>3</i>Avisos <em id="n-avisos"></em></summary><div class="corpo"><div class="lista" id="l-avisos"></div><button class="btn add" data-add="avisos">+ Adicionar aviso</button></div></details>
-<details class="sec"><summary><i>4</i>Primeira vez por aqui? <em id="n-visitante"></em></summary><div class="corpo"><p class="dica">Responda o que o visitante quer saber antes de vir.</p><div class="lista" id="l-visitante"></div><button class="btn add" data-add="visitante">+ Adicionar informação</button></div></details>
-<details class="sec"><summary><i>5</i>Ministérios <em id="n-ministerios"></em></summary><div class="corpo"><div class="lista" id="l-ministerios"></div><button class="btn add" data-add="ministerios">+ Adicionar ministério</button></div></details>
+<details class="sec"><summary><i>4</i>Primeira vez por aqui? <em id="n-visitante"></em></summary><div class="corpo"><p class="dica">Responda o que o visitante quer saber antes de vir: crianças, estacionamento, acolhimento, acessibilidade e outros detalhes.</p><div class="lista" id="l-visitante"></div><button class="btn add" data-add="visitante">+ Adicionar informação</button></div></details>
+<details class="sec"><summary><i>5</i>Departamentos e ministérios <em id="n-ministerios"></em></summary><div class="corpo"><div class="lista" id="l-ministerios"></div><button class="btn add" data-add="ministerios">+ Adicionar ministério</button></div></details>
 <details class="sec"><summary><i>6</i>Pastor ou liderança</summary><div class="corpo">
 <div class="field"><label>Foto</label><div data-foto="pastor.foto"></div></div>
 <div class="field"><label for="pNome">Nome</label><input id="pNome" placeholder="Pr. João Silva"></div>

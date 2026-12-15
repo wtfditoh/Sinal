@@ -1152,7 +1152,7 @@ if (btnPublicarAgenda) {
 
       // Notificação opcional
       if (notificar) {
-        const linkCompleto = `${window.location.origin}/agenda.html`;
+        const linkCompleto = `${window.location.origin}/visitante.html`;
         const dataFormatada = `${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")}`;
         const tituloNotif = tipo === "evento" ? `🎉 ${titulo}` : `📅 ${titulo}`;
         const msgNotif = `${dataFormatada}${horario ? " às " + horario : ""}${local ? " · " + local : ""}. Confira a agenda.`;
@@ -1162,7 +1162,7 @@ if (btnPublicarAgenda) {
           mensagem: msgNotif,
           tipo: tipo === "evento" ? "evento" : "culto",
           cor: tipo === "evento" ? "#6D28D9" : "#FFB020",
-          destino: "agenda.html",
+          destino: "visitante.html",
           imagemUrl: bannerUrl || null,
           enviadoPor: usuarioAtual?.email || "admin",
           data: serverTimestamp(),

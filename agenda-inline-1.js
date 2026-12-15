@@ -7,6 +7,123 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
+
+// Cenas animadas dos departamentos: cada card recebe uma composição própria em Canvas.
+const cenasDepartamento = (() => {
+  const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const paletas = {
+    jovens: ["#a855f7", "#ec4899", "#7c3aed"],
+    "novo-viver": ["#b7f36b", "#39d98a", "#0d805d"],
+    senhoras: ["#ffd0e2", "#f6a6c8", "#d88b57"],
+    missoes: ["#8cecff", "#2bb6c9", "#f8d58a"],
+    familia: ["#ffe3a0", "#f5a84c", "#fff3cf"],
+    criancas: ["#9ce7ff", "#f6a8ff", "#ffe58a"],
+    geral: ["#c4b5fd", "#8b5cf6", "#67e8f9"]
+  };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  function criar(card, tema) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "min-cena";
+    canvas.setAttribute("aria-hidden", "true");
+    card.prepend(canvas);
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+    const cores = paletas[tema] || paletas.geral;
+    const particulas = Array.from({ length: tema === "senhoras" || tema === "familia" ? 22 : 38 }, () => ({
+      x: Math.random(), y: Math.random(), r: rand(1, 3.4), v: rand(.000025, .00011), a: rand(.2, .7), fase: rand(0, 6.28), tipo: Math.random()
+    }));
+    let w = 0, h = 0, dpr = 1, tempo = 0, ultimo = 0, visivel = false, rafId = 0;
+    function tamanho() {
+      const rect = card.getBoundingClientRect();
+      w = Math.max(1, rect.width); h = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function brilho(x, y, raio, cor, alpha) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, raio);
+      g.addColorStop(0, `${cor}${Math.round(alpha * 255).toString(16).padStart(2, "0")}`);
+      g.addColorStop(1, `${cor}00`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, raio, 0, Math.PI * 2); ctx.fill();
+    }
+    function desenhar(t) {
+      if (!visivel || !card.isConnected) return;
+      const dt = Math.min(40, t - (ultimo || t)); ultimo = t; tempo += dt;
+      ctx.clearRect(0, 0, w, h);
+      // Luz volumétrica suave, com deslocamento lento para dar profundidade.
+      const lx = w * (.76 + Math.sin(tempo * .00016) * .09), ly = h * (.18 + Math.cos(tempo * .00013) * .08);
+      brilho(lx, ly, Math.max(w, h) * .72, cores[0], .18);
+      if (tema === "jovens") {
+        // Feixes de luz diagonais e partículas de energia.
+        ctx.save(); ctx.globalCompositeOperation = "screen";
+        for (let i = 0; i < 5; i++) {
+          const x = ((i * .29 + tempo * .000018) % 1.5) * w - w * .25;
+          const g = ctx.createLinearGradient(x, 0, x + w * .35, h);
+          g.addColorStop(0, "#ffffff00"); g.addColorStop(.5, `${cores[i % 3]}22`); g.addColorStop(1, "#ffffff00");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + w * .18, 0); ctx.lineTo(x + w * .52, h); ctx.lineTo(x + w * .34, h); ctx.fill();
+        }
+        ctx.restore();
+      } else if (tema === "novo-viver") {
+        // Silhuetas de folhas que balançam como brotos ao vento.
+        for (let i = 0; i < 7; i++) {
+          const x = w * (.12 + i * .14), y = h * (.92 - (i % 3) * .12), sway = Math.sin(tempo * .0007 + i) * 9;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(-.65 + Math.sin(tempo * .0005 + i) * .12);
+          ctx.fillStyle = `${cores[i % 3]}22`; ctx.beginPath(); ctx.ellipse(sway, -h * .18, 8 + (i % 3) * 3, h * .15, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = `${cores[i % 3]}55`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sway, -h * .16, sway, -h * .3); ctx.stroke(); ctx.restore();
+        }
+      } else if (tema === "senhoras") {
+        // Pétalas delicadas girando lentamente.
+        particulas.forEach((p, i) => {
+          const x = (p.x * w + Math.sin(tempo * .00022 + p.fase) * 16 + w) % w;
+          const y = (p.y * h + tempo * p.v * .22) % (h + 12) - 6;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(tempo * .00018 + p.fase);
+          ctx.fillStyle = `${cores[i % 3]}88`; ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.3, p.r * 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        });
+      } else if (tema === "missoes") {
+        // Ondas sobrepostas e horizonte luminoso.
+        for (let j = 0; j < 4; j++) {
+          const base = h * (.66 + j * .085), amp = 5 + j * 2;
+          ctx.beginPath(); ctx.moveTo(0, base);
+          for (let x = 0; x <= w + 8; x += 8) ctx.lineTo(x, base + Math.sin(x * .018 + tempo * (.00055 + j * .0001) + j) * amp);
+          ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = `${cores[j % 3]}${j === 0 ? "20" : "12"}`; ctx.fill();
+        }
+        const horizon = ctx.createLinearGradient(0, h * .48, 0, h * .78); horizon.addColorStop(0, "#fff0"); horizon.addColorStop(1, `${cores[2]}30`); ctx.fillStyle = horizon; ctx.fillRect(0, h * .45, w, h * .4);
+      } else if (tema === "familia") {
+        // Luz quente de janela e poeira iluminada.
+        ctx.save(); ctx.translate(w * .82, h * .2); ctx.rotate(-.35);
+        ctx.fillStyle = "#ffe6a018"; ctx.fillRect(-w * .18, -h * .5, w * .36, h * 1.2);
+        ctx.strokeStyle = "#fff0c033"; ctx.lineWidth = 2; ctx.strokeRect(-w * .18, -h * .5, w * .36, h * 1.2); ctx.beginPath(); ctx.moveTo(0, -h * .5); ctx.lineTo(0, h * .7); ctx.moveTo(-w * .18, 0); ctx.lineTo(w * .18, 0); ctx.stroke(); ctx.restore();
+      } else if (tema === "criancas") {
+        // Pequenas estrelas com brilho pulsante e trilhas curvas.
+        for (let i = 0; i < 9; i++) {
+          const x = w * ((i * .173 + .08) % 1), y = h * ((i * .271 + .12) % .85), pulse = .45 + .45 * Math.sin(tempo * .0012 + i * 2);
+          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+          ctx.strokeStyle = `${cores[i % 3]}${Math.round(pulse * 170).toString(16).padStart(2, "0")}`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.moveTo(0, -5); ctx.lineTo(0, 5); ctx.stroke(); ctx.restore();
+        }
+      } else {
+        for (let i = 0; i < 3; i++) brilho(w * (.2 + i * .3), h * (.3 + .12 * Math.sin(tempo * .0003 + i)), 45 + i * 15, cores[i], .16);
+      }
+      if (tema !== "senhoras") {
+        particulas.forEach((p, i) => {
+          p.y -= p.v * dt * (tema === "novo-viver" ? .55 : 1);
+          if (p.y < -.04) { p.y = 1.04; p.x = Math.random(); }
+          const x = p.x * w + Math.sin(tempo * .00035 + p.fase) * 7, y = p.y * h;
+          brilho(x, y, p.r * (tema === "criancas" ? 2.5 : 2), cores[i % 3], p.a * (tema === "familia" ? .45 : .7));
+        });
+      }
+      if (!reduzido) rafId = requestAnimationFrame(desenhar);
+    }
+    tamanho();
+    const iniciar = () => { if (visivel) return; visivel = true; ultimo = 0; if (!reduzido) raf = requestAnimationFrame(desenhar); else desenhar(performance.now()); };
+    const parar = () => { visivel = false; cancelAnimationFrame(rafId); };
+    const obs = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting ? iniciar() : parar()), { rootMargin: "80px" });
+    obs.observe(card);
+    const resize = new ResizeObserver(tamanho); resize.observe(card);
+  }
+  return { criar };
+})();
+
 const ICONES = {
   pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   chat: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z"/>',
@@ -94,7 +211,7 @@ $("compartilhar").onclick = () => navigator.share ? navigator.share({ title: nom
 $("zoom").onclick = () => ($("zoom").hidden = true);
 
 function atalhos() {
-  const ids = [["cultos", "Cultos"], ["eventos-sec", "Eventos"], ["primeira", "Primeira vez"], ["ministerios", "Ministérios"], ["contato", "Visite-nos"]];
+  const ids = [["cultos", "Cultos"], ["eventos-sec", "Eventos"], ["missao", "Nossa missão"], ["primeira", "Primeira vez"], ["ministerios", "Departamentos"], ["contato", "Visite-nos"]];
   const vis = ids.filter(([id]) => !$(id).hidden);
   $("atalhos").replaceChildren(...vis.map(([id, nome]) => el("a", { href: "#" + id, textContent: nome })));
   $("atalhos").hidden = vis.length < 2;
@@ -107,6 +224,7 @@ onSnapshot(doc(db, "configuracoes", "publica"), (s) => {
   $("hero").classList.toggle("com-capa", seguro(p.capa));
   if (seguro(p.capa)) $("hero").style.setProperty("--capa", `url(${JSON.stringify(p.capa)})`);
   $("versiculo").hidden = !p.versiculo.texto; $("vTexto").textContent = p.versiculo.texto || ""; $("vRef").textContent = p.versiculo.ref || "";
+  $("missao").hidden = !p.missao.trim(); $("missaoTexto").textContent = p.missao.trim();
   preencher("avisos", "secAvisos", p.avisos.map((a) => el("div", { className: "aviso" }, ico("bell"), a)));
 
   const agora = new Date();
@@ -129,8 +247,15 @@ onSnapshot(doc(db, "configuracoes", "publica"), (s) => {
     ...(seguro(pa.foto) ? [el("img", { src: pa.foto, alt: pa.nome, loading: "lazy" })] : []),
     el("div", {}, ...(pa.mensagem ? [el("q", { textContent: pa.mensagem })] : []), ...(pa.nome ? [el("b", { textContent: pa.nome })] : []), ...(pa.cargo ? [el("small", { textContent: pa.cargo })] : []))] : []);
   preencher("minist", "ministerios", p.ministerios.map((m) => {
-    const c = el("div", { className: "min" + (seguro(m.foto) ? " com-foto" : "") }, el("b", { textContent: m.nome }), ...(m.descricao ? [el("p", { textContent: m.descricao })] : []), ...(m.quando ? [el("span", { className: "tag", textContent: m.quando })] : []));
-    if (seguro(m.foto)) c.style.setProperty("--f", `url(${JSON.stringify(m.foto)})`);
+    const nome = (m.nome || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const automatico = /senhoras|circulo de oracao|mulheres/.test(nome) ? "senhoras" : /novo viver/.test(nome) ? "novo-viver" : /crianca|infantil|kids/.test(nome) ? "criancas" : /jovens|rede teen|adolescentes/.test(nome) ? "jovens" : /miss/.test(nome) ? "missoes" : /famil/.test(nome) ? "familia" : "geral";
+    const tema = ["jovens", "novo-viver", "senhoras", "missoes", "familia", "criancas", "geral"].includes(m.tema) ? m.tema : automatico;
+    const c = el("div", { className: `min tema-${tema}` });
+    cenasDepartamento.criar(c, tema);
+    const cab = el("div", { className: "min-cab" });
+    if (seguro(m.foto)) cab.append(el("img", { className: "min-logo", src: m.foto, alt: `Logo ${m.nome}`, loading: "lazy" }));
+    cab.append(el("b", { textContent: m.nome }));
+    c.append(cab, ...(m.descricao ? [el("p", { textContent: m.descricao })] : []), ...(m.quando ? [el("span", { className: "tag", textContent: m.quando })] : []));
     return c;
   }));
   preencher("fotos", "galeria", p.galeria.filter(seguro).map((u) => el("img", { src: u, alt: "Foto da igreja", loading: "lazy", onclick: () => { $("zoom").firstChild.src = u; $("zoom").hidden = false; } })));

@@ -341,7 +341,7 @@ onAuthStateChanged(auth, async (u) => {
     // Cargos do SINAL: só administrador opera o telão. Visitante vai para a página pública;
     // membro sem autorização volta para o início. (As regras do Firestore também bloqueiam.)
     if (!p || p.bloqueado) return location.replace("index.html");
-    if (p.papel === "visitante") return location.replace("agenda.html");
+    if (p.papel === "visitante") return location.replace("visitante.html");
     if (p.papel !== "admin") return location.replace("inicio.html");
     iniciarListeners();
   } catch (err) {

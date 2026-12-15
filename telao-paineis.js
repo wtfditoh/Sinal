@@ -2,7 +2,7 @@
 import { desenharQR } from "./qr.js";
 import { DIAS, diaIdx, horaMin, fmtHora, diasTxt, proxima } from "./publica.js";
 
-export const LINK = location.origin + "/agenda.html";
+export const LINK = location.origin + "/visitante.html";
 const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 const mk = (tag, cls, txt, ...filhos) => { const e = Object.assign(document.createElement(tag), { className: cls || "", textContent: txt || "" }); e.append(...filhos); return e; };
 const seguro = (u) => typeof u === "string" && u.startsWith("https://");

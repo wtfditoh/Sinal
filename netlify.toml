@@ -9,6 +9,11 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/agenda.html"
+  to = "/visitante.html"
+  status = 301
+
+[[redirects]]
   from = "/evento/:id"
   to = "/.netlify/functions/evento-preview?id=:id"
   status = 200

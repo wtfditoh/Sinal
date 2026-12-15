@@ -39,7 +39,7 @@ export function normalizar(p = {}) {
   const [vt, vr] = P(typeof p.versiculo === "string" ? p.versiculo : "");
   const [chave, ptxt] = L(typeof p.pix === "string" ? p.pix : "");
   return {
-    boasVindas: p.boasVindas || "", capa: p.capa || "", endereco: p.endereco || "", whatsapp: p.whatsapp || "",
+    boasVindas: p.boasVindas || "", missao: p.missao || "", capa: p.capa || "", endereco: p.endereco || "", whatsapp: p.whatsapp || "",
     versiculo: typeof p.versiculo === "object" && p.versiculo ? p.versiculo : { texto: vt || "", ref: vr || "" },
     cultos: (lista(p.cultos) || L(p.semana).map((l) => { const [dia, hora, nome, ...r] = P(l); return { dia: DIAS[diaIdx(dia)] || dia, hora: hhmm(hora), nome: nome || dia, detalhes: r.join(" · ") }; })).map((c) => ({ dias: diasDe(c), hora: c.hora || "", nome: c.nome || "", detalhes: c.detalhes || "" })),
     avisos: lista(p.avisos) || L(p.avisos),

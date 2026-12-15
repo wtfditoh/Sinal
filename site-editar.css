@@ -26,3 +26,5 @@
 .presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.presets small{flex:1 0 100%;font-size:12px;font-weight:800;color:var(--violet)}.presets button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink)}
 .opcao{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;padding:6px 2px;font-weight:700;font-size:14px}.opcao input{width:24px!important;min-height:24px!important;accent-color:var(--violet)}
 .linha-item .par:has(input[type=time]){grid-template-columns:110px 1fr}
+
+.campo-tema{display:grid;gap:5px}.campo-tema small{font-size:12px;font-weight:800;color:var(--dim)}

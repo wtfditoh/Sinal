@@ -18,8 +18,8 @@ const LISTAS = {
     [{ tipo: "dias" }], [{ k: "hora", tipo: "time" }, { k: "nome", ph: "Nome do culto" }], [{ k: "detalhes", ph: "Detalhes (opcional)" }]] },
   avisos: { simples: true, novo: () => "", campos: [[{ tipo: "area", ph: "Ex.: Domingo tem batismo após o culto" }]] },
   visitante: { novo: () => ({ titulo: "", texto: "" }), campos: [[{ k: "titulo", ph: "Ex.: Crianças" }], [{ k: "texto", tipo: "area", ph: "Ex.: Temos cultinho infantil durante o culto" }]] },
-  ministerios: { novo: () => ({ nome: "", descricao: "", quando: "", foto: "" }), campos: [
-    [{ k: "nome", ph: "Nome (ex.: Jovens)" }], [{ k: "descricao", ph: "Descrição curta" }], [{ k: "quando", ph: "Quando (ex.: Sextas, 20h)" }], [{ k: "foto", tipo: "foto" }]] },
+  ministerios: { novo: () => ({ nome: "", descricao: "", quando: "", foto: "", tema: "" }), campos: [
+    [{ k: "nome", ph: "Nome (ex.: Jovens)" }], [{ k: "descricao", ph: "Descrição curta" }], [{ k: "quando", ph: "Quando (ex.: Sextas, 20h)" }], [{ k: "foto", tipo: "foto", label: "Logo do departamento" }], [{ k: "tema", tipo: "select", label: "Estilo visual", opcoes: [["", "Automático pelo nome"], ["jovens", "Jovens — vibrante"], ["novo-viver", "Novo Viver — natureza"], ["senhoras", "Senhoras — delicado"], ["missoes", "Missões — caminhos"], ["familia", "Família — acolhedor"], ["criancas", "Crianças — divertido"], ["geral", "Clássico"]] }]] },
   links: { novo: () => ({ nome: "", url: "" }), campos: [[{ k: "nome", ph: "Nome (ex.: Instagram)" }, { k: "url", tipo: "url", ph: "https://" }]] },
 };
 
@@ -34,13 +34,17 @@ function campo(lista, item, i, c) {
       el("div", { className: "presets" }, el("small", { textContent: item.dias.length ? diasTxt(item.dias) : "Escolha os dias" }), ...PRESETS.map(([n, ds]) => el("button", { type: "button", textContent: n, onclick: () => { item.dias = [...ds].sort((a, b) => a - b); marcar(); pintar(); } }))));
     pintar(); return caixa;
   }
-  if (c.tipo === "foto") return fotoCampo(ler, (v) => { gravar(v); });
+  if (c.tipo === "foto") return fotoCampo(ler, (v) => { gravar(v); }, c.label || "Foto");
   let e;
   if (c.tipo === "area") e = el("textarea", { rows: 2 });
-  else e = el("input", { type: c.tipo || "text" });
+  else if (c.tipo === "select") {
+    e = el("select");
+    for (const [valor, nome] of c.opcoes || []) e.append(el("option", { value: valor, textContent: nome }));
+  } else e = el("input", { type: c.tipo || "text" });
   if (c.ph) e.placeholder = c.ph;
   e.value = ler() || "";
   e.oninput = e.onchange = () => gravar(e.value);
+  if (c.tipo === "select") return el("label", { className: "campo-tema" }, el("small", { textContent: c.label || "Estilo" }), e);
   return e;
 }
 
@@ -63,10 +67,10 @@ document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => {
 }));
 
 // Foto: envia pelo mesmo upload seguro do resto do app.
-function fotoCampo(ler, gravar) {
-  const mini = el("div", { className: "mini", textContent: "Sem foto" }), entrada = el("input", { type: "file", accept: "image/*", hidden: true });
-  const btn = el("label", { className: "btn" }, "Enviar foto", entrada), rem = el("button", { type: "button", className: "btn", textContent: "Remover", hidden: true });
-  const pintar = () => { const u = ler(); mini.style.backgroundImage = u ? `url(${JSON.stringify(u)})` : ""; mini.textContent = u ? "" : "Sem foto"; rem.hidden = !u; };
+function fotoCampo(ler, gravar, rotulo = "Foto") {
+  const mini = el("div", { className: "mini", textContent: `Sem ${rotulo.toLowerCase()}` }), entrada = el("input", { type: "file", accept: "image/*", hidden: true });
+  const btn = el("label", { className: "btn" }, `Enviar ${rotulo.toLowerCase()}`, entrada), rem = el("button", { type: "button", className: "btn", textContent: "Remover", hidden: true });
+  const pintar = () => { const u = ler(); mini.style.backgroundImage = u ? `url(${JSON.stringify(u)})` : ""; mini.textContent = u ? "" : `Sem ${rotulo.toLowerCase()}`; rem.hidden = !u; };
   entrada.onchange = async () => {
     if (!entrada.files[0]) return;
     mini.textContent = "Enviando…";
@@ -99,7 +103,7 @@ $("fGaleria").onchange = async (e) => {
 };
 
 $("visitas").onchange = (e) => { S.visitas = e.target.checked; marcar(); };
-const SIMPLES = { boasVindas: "boasVindas", endereco: "endereco", whatsapp: "whatsapp" };
+const SIMPLES = { boasVindas: "boasVindas", missao: "missao", endereco: "endereco", whatsapp: "whatsapp" };
 const ANINHADOS = { vTexto: ["versiculo", "texto"], vRef: ["versiculo", "ref"], pNome: ["pastor", "nome"], pCargo: ["pastor", "cargo"], pMsg: ["pastor", "mensagem"], pixChave: ["pix", "chave"], pixTexto: ["pix", "texto"] };
 for (const [id, k] of Object.entries(SIMPLES)) $(id).oninput = (e) => { S[k] = e.target.value; marcar(); };
 for (const [id, [a, b]] of Object.entries(ANINHADOS)) $(id).oninput = (e) => { S[a][b] = e.target.value; marcar(); };

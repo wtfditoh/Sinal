@@ -129,7 +129,7 @@ carregarEventos();
 
 // QR Code (node-qrcode)
 function gerarQR() {
-  const url = window.location.origin + "/agenda.html";
+  const url = window.location.origin + "/visitante.html";
   document.getElementById("qrUrl").textContent = url;
 
   const canvas = document.getElementById("qrCanvas");
