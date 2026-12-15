@@ -91,7 +91,7 @@ footer{margin-top:6px;padding:20px 16px 0;text-align:center;display:grid;gap:12p
 .dep-logo{flex:none;width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 .dep.t-senhoras .dep-logo{filter:drop-shadow(0 3px 8px rgba(74,29,58,.25))}
 .dep p{margin:0;font-size:14px;line-height:1.4;opacity:.95}.dep .tag{margin-top:6px;background:rgba(255,255,255,.25);backdrop-filter:blur(6px)}
-.dep.t-midia{background:linear-gradient(145deg,#101522,#332b2a 58%,#090d16)}\n.dep.t-senhoras{color:#4A1D3A;text-shadow:none}.dep.t-senhoras .tag{background:rgba(74,29,58,.12);color:#4A1D3A}
+.dep.t-senhoras{color:#4A1D3A;text-shadow:none}.dep.t-senhoras .tag{background:rgba(74,29,58,.12);color:#4A1D3A}
 /* quem somos */
 .sobre{display:grid;gap:12px}.missao{padding:26px 22px;border-radius:28px;color:#fff;background:radial-gradient(120% 120% at 100% 0,#8A6CFF,transparent 60%),linear-gradient(150deg,#2A1496,#5B3DF5)}
 .missao small,.sobre-card small{display:block;margin-bottom:8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.8}.missao p{margin:0;font-size:clamp(16px,4vw,19px);font-weight:600;line-height:1.55;letter-spacing:0;max-width:62ch}

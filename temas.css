@@ -6,22 +6,7 @@
 @keyframes giraT{to{transform:rotate(360deg)}}@keyframes pulsaT{0%{transform:scale(.3);opacity:.9}100%{transform:scale(2.4);opacity:0}}
 .ft-padrao{background:radial-gradient(90% 90% at 90% 0,#8A6CFF,transparent 60%),linear-gradient(150deg,#2A1496,#5B3DF5)}
 .ft .orb{left:var(--x);bottom:-10%;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),transparent 70%);animation:sobeT var(--d) linear var(--a) infinite}
-/* jovens: chama acesa, brasas e luz quente sobre fundo escuro */
-.ft-jovens{background:radial-gradient(65% 80% at 50% 105%,#7C2D12 0%,#35130F 48%,transparent 78%),linear-gradient(155deg,#08090B,#17110F 58%,#090909)}
-.ft-jovens::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(249,115,22,.26),transparent 58%),linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.35))}
-.fogo-jovem{position:absolute;inset:0;overflow:hidden}
-.fogo-jovem .chama{position:absolute;bottom:-20%;width:42%;height:78%;border-radius:50% 50% 18% 18%;filter:blur(18px);opacity:.58;transform-origin:50% 100%;background:radial-gradient(ellipse at 50% 80%,#FFF1B8 0%,#FDBA4D 18%,#F97316 42%,rgba(220,38,38,.16) 70%,transparent 75%);animation:chamaViva 3.8s ease-in-out infinite alternate}
-.fogo-jovem .chama-a{left:9%;transform:rotate(-9deg) scaleY(.9)}.fogo-jovem .chama-b{right:7%;height:66%;width:38%;animation-delay:-1.8s;transform:rotate(10deg) scaleY(1.1)}
-@keyframes chamaViva{0%{transform:skewX(-5deg) scaleY(.82);opacity:.42}50%{transform:skewX(4deg) scaleY(1.08);opacity:.68}100%{transform:skewX(-2deg) scaleY(.94);opacity:.52}}
-.fogo-jovem .brasa,.ft-jovens .brasa-solta{border-radius:50%;background:#FFB45B;box-shadow:0 0 8px 2px #F97316,0 0 18px #EA580C;animation:brasaSobe 7s linear infinite}
-.fogo-jovem .brasa{width:4px;height:4px;bottom:8%;left:30%}.fogo-jovem .brasa-b{left:70%;animation-delay:-3s}.fogo-jovem .brasa-c{left:52%;bottom:2%;animation-delay:-5s}
-.ft-jovens .brasa-solta{left:var(--x);bottom:-5%;width:var(--s);height:var(--s);max-width:4px;max-height:4px;animation:brasaSobe var(--d) linear var(--a) infinite}
-@keyframes brasaSobe{0%{transform:translate3d(0,0,0) scale(.5);opacity:0}15%{opacity:.9}80%{opacity:.7}100%{transform:translate3d(18px,-360px,0) scale(.15);opacity:0}}
-.fogo-jovem .faisca{position:absolute;width:2px;height:24px;bottom:12%;background:linear-gradient(180deg,transparent,#FFD18A,transparent);filter:blur(1px);animation:faiscaF 2.8s ease-in-out infinite}
-.fogo-jovem .faisca-a{left:42%;transform:rotate(24deg)}.fogo-jovem .faisca-b{left:62%;animation-delay:-1.3s;transform:rotate(-20deg)}
-@keyframes faiscaF{0%,100%{opacity:0;transform:translateY(10px) rotate(20deg)}45%{opacity:.8}70%{opacity:0;transform:translateY(-30px) rotate(20deg)}}
-.fogo-jovem .luz-fogo{position:absolute;inset:auto 0 0;height:34%;background:radial-gradient(ellipse at 50% 100%,rgba(249,115,22,.28),transparent 70%);animation:pulsaLuz 4s ease-in-out infinite}
-@keyframes pulsaLuz{50%{opacity:.45;transform:scaleY(.8)}}
+/*JOVENS*/
 /* novo viver: uma plantinha que cresce */
 .ft-novoviver{background:radial-gradient(80% 60% at 50% 110%,#D9F99D,transparent 70%),linear-gradient(180deg,#064E3B,#10B981 80%,#A7F3D0)}
 .ft-novoviver .broto{right:6%;bottom:0;width:44%;height:90%;overflow:visible}.broto .caule{fill:none;stroke:#ECFCCB;stroke-width:3;stroke-linecap:round;stroke-dasharray:90;animation:crescT 9s ease-in-out infinite}
@@ -74,30 +59,25 @@
 .ft-louvor .eq i:nth-child(3n){animation-duration:.8s}.ft-louvor .eq i:nth-child(3n+1){animation-duration:1.4s;animation-delay:-.3s}.ft-louvor .eq i:nth-child(5n){animation-delay:-.6s}@keyframes eqT{0%,100%{height:12%}50%{height:90%}}
 @media(prefers-reduced-motion:reduce){.ft *,.ft::before{animation:none!important}}
 
-/* mídia: câmera em primeiro plano e púlpito ao fundo, com luz difusa */
-.ft-midia{background:radial-gradient(ellipse at 70% 42%,rgba(173,116,68,.24),transparent 48%),linear-gradient(145deg,#101722 0%,#25252a 55%,#11151b 100%)}
-.cena-midia{position:absolute;inset:0;overflow:hidden;isolation:isolate}
-.facho-midia{z-index:0;left:37%;top:-36%;width:66%;height:145%;border-radius:50%;background:radial-gradient(ellipse at 50% 45%,rgba(255,224,174,.25) 0%,rgba(244,177,105,.13) 32%,rgba(244,177,105,.045) 57%,transparent 73%);filter:blur(19px);transform:rotate(13deg);animation:luzM 7s ease-in-out infinite alternate}
-@keyframes luzM{from{opacity:.65;transform:rotate(10deg) scale(.96)}to{opacity:1;transform:rotate(15deg) scale(1.05)}}
-.cruz-midia{z-index:1;left:66%;top:13%;width:3px;height:29px;border-radius:2px;background:linear-gradient(90deg,#8f7659,#f0d8ad,#8f7659);opacity:.72;box-shadow:0 0 9px rgba(255,214,160,.3)}
-.cruz-midia:after{content:"";position:absolute;left:-8px;top:8px;width:19px;height:3px;border-radius:2px;background:linear-gradient(180deg,#f0d8ad,#8f7659)}
-.pulpito-midia{position:absolute;z-index:2;left:59%;bottom:10%;width:23%;height:37%;border-radius:3px;background:linear-gradient(90deg,#39251d 0%,#795239 18%,#a87950 48%,#67432f 78%,#33231d 100%);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);box-shadow:0 9px 16px rgba(0,0,0,.34)}
-.pulpito-midia:before{content:"";position:absolute;left:-7%;top:0;width:114%;height:13%;border-radius:3px;background:linear-gradient(180deg,#c29668,#825638 72%,#3d2a20);box-shadow:0 3px 5px #0006}
-.pulpito-midia .tampo-pulpito{position:absolute;z-index:2;left:18%;top:10%;width:64%;height:5px;border-radius:2px;background:rgba(235,194,145,.35)}
-.pulpito-midia .frente-pulpito{position:absolute;left:16%;right:16%;top:29%;bottom:8%;border:1px solid rgba(226,181,132,.16);border-radius:2px;background:linear-gradient(90deg,rgba(30,19,15,.25),rgba(230,181,130,.12),rgba(30,19,15,.28))}
-.camera-midia{position:absolute;z-index:4;left:10%;bottom:24%;width:35%;height:30%;border:1px solid #77818b;border-radius:9px 8px 10px 10px;background:linear-gradient(145deg,#68717b 0%,#333d49 23%,#151d28 68%,#0b111a 100%);box-shadow:0 10px 18px rgba(0,0,0,.48),inset 0 1px 1px rgba(255,255,255,.35),inset 0 -4px 8px rgba(0,0,0,.5);transform:rotate(-5deg)}
-.camera-midia:before{content:"";position:absolute;left:22%;top:-14%;width:45%;height:17%;border:1px solid #77818b;border-bottom:0;border-radius:5px 5px 0 0;background:linear-gradient(180deg,#59636e,#252e39)}
-.camera-midia:after{content:"";position:absolute;right:7%;top:18%;width:18%;height:64%;border-radius:3px;background:linear-gradient(90deg,#111923,#3a4652 45%,#151c25);box-shadow:inset 1px 0 2px #8b929a55}
-.camera-midia .alca-camera{position:absolute;left:7%;top:12%;width:10%;height:73%;border-radius:4px;background:linear-gradient(90deg,#111820,#69727c,#202833);box-shadow:0 0 0 1px #87909a66}
-.camera-midia .visor-camera{position:absolute;left:34%;top:-28%;width:22%;height:15%;border:1px solid #8b949c;border-radius:3px 3px 1px 1px;background:linear-gradient(145deg,#7d8790,#202a35 65%);box-shadow:0 2px 3px #0008}
-.camera-midia .topo-camera{position:absolute;left:64%;top:-12%;width:13%;height:9%;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#8a939c,#333d48);box-shadow:0 1px 2px #0008}
-.lente-midia{z-index:3;left:-13%;top:13%;width:49%;height:78%;border-radius:50%;border:3px solid #87929b;background:radial-gradient(circle at 36% 30%,rgba(180,224,235,.9) 0 3%,rgba(65,119,143,.8) 9%,#172e42 23%,#07111e 48%,#263d50 57%,#080f19 69%,#75808a 74%,#202a34 81%);box-shadow:0 0 0 3px #222c37,0 0 0 5px rgba(8,12,18,.8),inset 0 0 9px #000,0 2px 5px #0009}
-.lente-midia:before{content:"";position:absolute;inset:12%;border:1px solid rgba(199,225,231,.42);border-radius:50%;box-shadow:inset 0 0 8px #000}
-.lente-midia:after{content:"";position:absolute;left:19%;top:15%;width:24%;height:12%;border-radius:50%;background:rgba(220,245,255,.5);filter:blur(2px);transform:rotate(-35deg)}
-.lente-midia i{position:absolute;left:28%;bottom:16%;width:12%;height:12%;border-radius:50%;background:#8bb5c6;filter:blur(2px);opacity:.6}
-.camera-midia .botao-camera{position:absolute;left:73%;top:-16%;width:8%;height:7%;border-radius:50%;background:linear-gradient(145deg,#c4cbd0,#313a44);box-shadow:0 1px 2px #000}
-.led-midia{z-index:5;right:13%;top:9%;width:5px;height:5px;border-radius:50%;background:#ff514b;box-shadow:0 0 5px 2px rgba(255,55,48,.7),0 0 12px rgba(255,55,48,.35);animation:ledM 1.8s steps(2,end) infinite}
-@keyframes ledM{50%{opacity:.28}}
-.pe-midia{left:44%;top:100%;width:3px;height:48px;border-radius:2px;background:linear-gradient(90deg,#303944,#9ba2a8,#343c45);transform:rotate(5deg);transform-origin:top;box-shadow:1px 0 2px #0008}
-.brilho-midia{z-index:1;left:0;right:0;bottom:0;height:32%;background:radial-gradient(ellipse at 69% 100%,rgba(225,163,103,.22),transparent 68%);filter:blur(5px)}
-@media(prefers-reduced-motion:reduce){.facho-midia{animation:none}}
+/* jovens: cidade que brilha, luzes varrendo o céu */
+.ft-jovens{background:linear-gradient(180deg,#0B0420 0%,#2A0B5E 46%,#B3126F 80%,#FF7A59 100%)}
+.ft-jovens .j-sol{left:50%;bottom:14%;width:96%;height:62%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,rgba(255,122,89,.6),rgba(255,60,140,.2) 45%,transparent 70%);animation:solPulsa 6s ease-in-out infinite}@keyframes solPulsa{50%{opacity:.65}}
+.ft-jovens .j-luz{bottom:-8%;width:46px;height:125%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 88%);clip-path:polygon(42% 100%,58% 100%,100% 0,0 0);filter:blur(3px);opacity:.32;transform-origin:50% 100%;animation:varreJ 8s ease-in-out infinite alternate}
+.ft-jovens .j-luz1{left:18%}.ft-jovens .j-luz2{left:70%;animation-duration:11s;animation-direction:alternate-reverse}@keyframes varreJ{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.ft-jovens .j-estrela{left:var(--x);top:var(--y);width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 5px #fff;animation:piscaT 3s ease-in-out var(--a) infinite}
+.ft-jovens .j-cadente{top:10%;left:78%;width:64px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:cadenteJ 9s linear infinite}
+@keyframes cadenteJ{0%,78%{opacity:0;transform:translate(0,0) rotate(-30deg)}81%{opacity:1}92%{opacity:0;transform:translate(-170px,98px) rotate(-30deg)}100%{opacity:0}}
+.ft-jovens .j-cidade{left:0;right:0;bottom:0;width:100%;height:80%}.j-cidade .jn{fill:#FFD36B;animation:jnPisca 7s ease-in-out infinite}.j-cidade .jn.c{fill:#7DE7FF}@keyframes jnPisca{0%,42%,58%,100%{opacity:.95}50%{opacity:.12}}
+.ft-jovens::after{background:linear-gradient(180deg,transparent 50%,rgba(5,3,20,.6))}
+/* mídia: linha do tempo de vídeo */
+.ft-midia{background:radial-gradient(90% 70% at 50% 0,rgba(99,102,241,.22),transparent 70%),linear-gradient(160deg,#080B16,#121A33 62%,#0A0F20)}
+.ft-midia .m-regua{left:0;right:0;top:0;height:10%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 1px,transparent 1px 16px) 0 100%/100% 45% no-repeat,rgba(255,255,255,.04);animation:reguaM 4s linear infinite}@keyframes reguaM{to{background-position:-16px 100%}}
+.ft-midia .m-faixa{position:absolute;left:0;width:200%;height:13%;animation:rolaM var(--d) linear infinite}@keyframes rolaM{to{transform:translateX(-50%)}}
+.m-faixa i{position:absolute;top:0;bottom:0;border-radius:5px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 70%);opacity:.92;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 6px rgba(0,0,0,.3)}
+.m-faixa i::after{content:"";position:absolute;left:8%;right:8%;top:38%;height:2px;border-radius:2px;background:rgba(255,255,255,.4)}
+.ft-midia .m-onda{left:6%;right:6%;top:57%;height:18%;display:flex;align-items:center;gap:1.2%}.m-onda i{position:static;flex:1;height:100%;border-radius:3px;background:linear-gradient(180deg,#67E8F9,#818CF8);transform:scaleY(.15);animation:ondaM 1s ease-in-out infinite}@keyframes ondaM{50%{transform:scaleY(1)}}
+.ft-midia .m-cabeca{left:38%;top:0;bottom:0;width:2px;background:#FF3B5C;box-shadow:0 0 10px #FF3B5C}.m-cabeca::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:#FF3B5C;border-bottom:0}
+.m-rec{position:absolute;z-index:3;right:12px;top:10px;padding:3px 9px 3px 20px;border-radius:99px;background:rgba(255,59,92,.2);color:#FFB4C0;font-family:inherit;font-weight:800;font-size:10px;line-height:1.4;letter-spacing:.08em}
+.m-rec::before{content:"";position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#FF3B5C;box-shadow:0 0 8px #FF3B5C;animation:ledM 1.2s steps(2,end) infinite}@keyframes ledM{50%{opacity:.25}}
+.ft-midia::after{background:linear-gradient(180deg,transparent 40%,rgba(5,8,20,.85) 80%)}
+.ft-midia .m-regua,.ft-midia .m-onda,.ft-midia .m-cabeca{position:absolute}
