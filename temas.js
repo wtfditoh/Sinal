@@ -1,7 +1,7 @@
 // Fundos animados por departamento (só CSS + formas simples, funcionam offline).
-export const TEMAS = { padrao: "Padrão", jovens: "Jovens", novoviver: "Novo Viver", senhoras: "Senhoras", missoes: "Missões", familia: "Família", criancas: "Crianças", homens: "Homens", louvor: "Louvor" };
+export const TEMAS = { padrao: "Padrão", jovens: "Jovens", novoviver: "Novo Viver", senhoras: "Senhoras", missoes: "Missões", familia: "Família", criancas: "Crianças", homens: "Homens", louvor: "Louvor", midia: "Mídia" };
 const AUTO = [[/jovem|jovens|teen|adolesc|juventude/i, "jovens"], [/novo viver|nova vida|novos convertidos|discipul/i, "novoviver"], [/senhora|mulher|irm[aã]s|feminin/i, "senhoras"],
-  [/miss[aã]o|miss[oõ]es|mission/i, "missoes"], [/fam[ií]lia|casais|casal/i, "familia"], [/crian|infantil|kids|mirim/i, "criancas"], [/homem|homens|var[oõ]es|masculin/i, "homens"], [/louvor|adora|m[uú]sica|banda/i, "louvor"]];
+  [/miss[aã]o|miss[oõ]es|mission/i, "missoes"], [/fam[ií]lia|casais|casal/i, "familia"], [/crian|infantil|kids|mirim/i, "criancas"], [/homem|homens|var[oõ]es|masculin/i, "homens"], [/louvor|adora|m[uú]sica|banda/i, "louvor"], [/m[ií]dia|comunica[cç][aã]o|audiovisual|foto|v[ií]deo/i, "midia"]];
 export const temaPorNome = (nome) => AUTO.find(([re]) => re.test(nome || ""))?.[1] || "padrao";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -19,6 +19,7 @@ const FAB = {
   criancas: (b) => { mk(b, "balao", 8, (i) => `--x:${rnd(4, 92).toFixed(0)}%;--s:${rnd(20, 34).toFixed(0)}px;--d:${rnd(10, 16).toFixed(1)}s;--a:${rnd(-16, 0).toFixed(1)}s;--k:${i % 4}`); mk(b, "nuvem", 4, (i) => `--x:${rnd(0, 78).toFixed(0)}%;--s:${rnd(44, 74).toFixed(0)}px;--d:${rnd(24, 40).toFixed(0)}s;--a:${rnd(-30, 0).toFixed(1)}s`); mk(b, "estrela-ceu", 7, solto); },
   homens: (b) => mk(b, "brilho", 1, () => ""),
   louvor: (b) => { mk(b, "orb", 12, solto); b.insertAdjacentHTML("beforeend", '<div class="eq">' + "<i></i>".repeat(20) + "</div>"); },
+  midia: (b) => { b.insertAdjacentHTML("beforeend", '<div class="cena-midia"><div class="facho facho-a"></div><div class="facho facho-b"></div><div class="lente-midia"><i class="anel anel-1"></i><i class="anel anel-2"></i><i class="iris-midia"></i><i class="reflexo-midia"></i></div><div class="visor-midia"><i></i><i></i><i></i><i></i></div><div class="linha-scan"></div></div>'); mk(b, "pixel-midia", 18, solto); },
 };
 export function fundoTema(tema) {
   const box = document.createElement("div");
