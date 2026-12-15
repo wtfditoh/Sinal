@@ -11,12 +11,12 @@ const BROTO = '<svg class="broto" viewBox="0 0 100 100"><path class="caule" d="M
 const GLOBO = '<svg class="globo" viewBox="-50 -50 100 100"><circle r="40"/><path d="M-40 0H40M-35 -20H35M-35 20H35"/><ellipse class="mer" rx="40" ry="40"/><ellipse class="mer m2" rx="40" ry="40"/><ellipse class="mer m3" rx="40" ry="40"/></svg>';
 const FAB = {
   padrao: (b) => mk(b, "orb", 14, solto),
-  jovens: (b) => { mk(b, "faixas", 1, () => ""); mk(b, "fig", 12, solto); },
+  jovens: (b) => { b.insertAdjacentHTML("beforeend", '<div class="palco"><i class="beam beam-a"></i><i class="beam beam-b"></i><i class="beam beam-c"></i><div class="onda">' + "<i></i>".repeat(22) + '</div><div class="luz luz-a"></div><div class="luz luz-b"></div><div class="texto-luz">GERAÇÃO <b>EM MOVIMENTO</b></div></div>'); mk(b, "spark", 10, solto); },
   novoviver: (b) => { b.insertAdjacentHTML("beforeend", BROTO); mk(b, "polen", 12, solto); },
   senhoras: (b) => mk(b, "petala", 14, solto),
   missoes: (b) => { b.insertAdjacentHTML("beforeend", GLOBO); mk(b, "ping", 7, () => `--x:${rnd(6, 94).toFixed(0)}%;--y:${rnd(8, 88).toFixed(0)}%;--a:${rnd(-4, 0).toFixed(1)}s`); },
-  familia: (b) => mk(b, "coracao", 12, solto),
-  criancas: (b) => { mk(b, "bola", 8, (i) => `--x:${rnd(4, 92).toFixed(0)}%;--s:${rnd(20, 42).toFixed(0)}px;--d:${rnd(2.4, 4.2).toFixed(1)}s;--a:${rnd(-4, 0).toFixed(1)}s;--k:${i % 4}`); mk(b, "estrela", 9, solto); },
+  familia: (b) => b.insertAdjacentHTML("beforeend", '<div class="cena-casa"><div class="parede"></div><div class="janela"><i class="vidro"></i><i class="raio raio-a"></i><i class="raio raio-b"></i><i class="sol"></i></div><div class="chao"></div><div class="familia-palitos"><i class="pessoa adulto"></i><i class="pessoa adulta"></i><i class="pessoa crianca"></i><i class="pessoa crianca dois"></i></div><div class="mesa-casa"></div></div>'),
+  criancas: (b) => mk(b, "balao", 7, (i) => `--x:${rnd(5, 92).toFixed(0)}%;--s:${rnd(22, 34).toFixed(0)}px;--d:${rnd(8, 14).toFixed(1)}s;--a:${rnd(-14, 0).toFixed(1)}s;--k:${i % 4}`),
   homens: (b) => mk(b, "brilho", 1, () => ""),
   louvor: (b) => { mk(b, "orb", 12, solto); b.insertAdjacentHTML("beforeend", '<div class="eq">' + "<i></i>".repeat(20) + "</div>"); },
 };
