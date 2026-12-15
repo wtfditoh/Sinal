@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Conheça nossa igreja</title><meta name="description" content="Cultos, eventos e tudo para você nos visitar">
+<title>Programação da igreja</title><meta name="description" content="Cultos, eventos e tudo para você nos visitar">
 <meta name="theme-color" content="#3B22C9"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="ui.css" rel="stylesheet"><link href="agenda.css" rel="stylesheet"></head>
+<link href="ui.css" rel="stylesheet"><link href="temas.css" rel="stylesheet"><link href="publico.css" rel="stylesheet"></head>
 <body class="page-agenda">
 <header id="hero"><div class="hero-in">
 <p class="selo">Venha como você é</p><h1 id="nomeIgreja">Nossa igreja</h1><p id="boasVindas"></p>
@@ -15,10 +15,10 @@
 <section id="secAvisos" hidden><div id="avisos" class="avisos"></div></section>
 <section id="cultos" hidden><h2>Nossos cultos</h2><p class="sub">Esteja com a gente durante a semana</p><div id="diasTab" class="dias-tab" role="tablist"></div><div id="semana" class="cultos"></div><button class="btn" id="verSemana">Ver a semana completa</button><div id="semanaFull" hidden></div></section>
 <section id="eventos-sec"><h2>Próximos eventos</h2><p class="sub">Programe-se e venha com a família</p><div id="eventos" class="eventos"><div class="skeleton skeleton-culto"></div></div></section>
+<section id="sobre" hidden><h2>Quem somos</h2><p class="sub">O que nos move como igreja</p><div id="sobreCard" class="sobre"></div></section>
 <section id="primeira" hidden><h2>Primeira vez por aqui?</h2><p class="sub">Tudo o que você precisa saber antes de vir</p><div id="visitante" class="cartoes"></div></section>
-<section id="missao" class="missao" hidden><div class="missao-inner"><span class="missao-selo">Nossa missão</span><p id="missaoTexto"></p></div></section>
 <section id="pastor" hidden><div id="pastorCard" class="pastor"></div></section>
-<section id="ministerios" hidden><h2>Ministérios</h2><p class="sub">Um lugar para cada pessoa</p><div id="minist" class="trilho"></div></section>
+<section id="ministerios" hidden><h2>Departamentos</h2><p class="sub">Um lugar para cada pessoa servir e crescer</p><div id="minist" class="trilho"></div></section>
 <section id="galeria" hidden><h2>Um pouco da nossa casa</h2><div id="fotos" class="trilho fotos"></div></section>
 <section id="visitar" hidden><h2>Quero fazer uma visita</h2><p class="sub">Deixe seu contato e a gente te recebe com carinho.</p>
 <div id="visitaCard" class="x-card visita-form">
@@ -34,4 +34,4 @@
 <footer><b id="rodapeNome"></b><button class="btn" id="compartilhar"></button><small>Feito com SINAL</small></footer>
 <div id="cta" hidden></div>
 <div id="zoom" hidden><img alt=""></div><div id="toast" role="status" hidden></div>
-<script type="module" src="agenda-inline-1.js"></script></body></html>
+<script type="module" src="publico.js"></script></body></html>

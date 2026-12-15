@@ -39,12 +39,13 @@ export function normalizar(p = {}) {
   const [vt, vr] = P(typeof p.versiculo === "string" ? p.versiculo : "");
   const [chave, ptxt] = L(typeof p.pix === "string" ? p.pix : "");
   return {
-    boasVindas: p.boasVindas || "", missao: p.missao || "", capa: p.capa || "", endereco: p.endereco || "", whatsapp: p.whatsapp || "",
+    boasVindas: p.boasVindas || "", capa: p.capa || "", endereco: p.endereco || "", whatsapp: p.whatsapp || "",
     versiculo: typeof p.versiculo === "object" && p.versiculo ? p.versiculo : { texto: vt || "", ref: vr || "" },
     cultos: (lista(p.cultos) || L(p.semana).map((l) => { const [dia, hora, nome, ...r] = P(l); return { dia: DIAS[diaIdx(dia)] || dia, hora: hhmm(hora), nome: nome || dia, detalhes: r.join(" · ") }; })).map((c) => ({ dias: diasDe(c), hora: c.hora || "", nome: c.nome || "", detalhes: c.detalhes || "" })),
     avisos: lista(p.avisos) || L(p.avisos),
     visitante: lista(p.visitante) || L(p.visitante).map((l) => { const [titulo, ...r] = P(l); return { titulo, texto: r.join(" | ") }; }),
-    ministerios: lista(p.ministerios) || L(p.ministerios).map((l) => { const [nome, descricao, quando] = P(l); return { nome, descricao: descricao || "", quando: quando || "", foto: "" }; }),
+    ministerios: (lista(p.ministerios) || L(p.ministerios).map((l) => { const [nome, descricao, quando] = P(l); return { nome, descricao: descricao || "", quando: quando || "" }; })).map((m) => ({ nome: m.nome || "", descricao: m.descricao || "", quando: m.quando || "", logo: m.logo || m.foto || "", tema: m.tema || "" })),
+    missao: p.missao || "", visao: p.visao || "", valores: lista(p.valores) || [],
     links: lista(p.links) || L(p.links).map((l) => { const [nome, url] = P(l); return { nome, url: url || "" }; }),
     pix: typeof p.pix === "object" && p.pix ? p.pix : { chave: chave || "", texto: ptxt || "" },
     pastor: p.pastor || { nome: "", cargo: "", foto: "", mensagem: "" },

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Página pública</title>
 <meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="ui.css" rel="stylesheet"><link href="site-editar.css" rel="stylesheet"></head>
+<link href="ui.css" rel="stylesheet"><link href="temas.css" rel="stylesheet"><link href="site-editar.css" rel="stylesheet"></head>
 <body class="page-editar"><div class="app-shell">
 <header class="topbar"><div class="brand"><a class="icon-btn" href="controle.html" aria-label="Voltar">‹</a><div class="brand-name">SINAL</div></div><a class="btn" href="visitante.html" target="_blank">Ver página</a></header>
 <main>
@@ -12,26 +12,29 @@
 <details class="sec" open><summary><i>1</i>Apresentação</summary><div class="corpo">
 <div class="field"><label>Foto de capa</label><div data-foto="capa"></div></div>
 <div class="field"><label for="boasVindas">Frase de boas-vindas</label><input id="boasVindas" placeholder="Venha como você é, aqui tem lugar pra você"></div>
-<div class="field"><label for="missao">Nossa missão</label><textarea id="missao" rows="3" placeholder="Compartilhar o amor de Cristo, anunciar o evangelho e acolher pessoas..."></textarea><small class="dica">Uma apresentação curta sobre o propósito da igreja. Aparece em uma seção própria na página pública.</small></div>
 <div class="field"><label for="vTexto">Versículo</label><textarea id="vTexto" rows="2" placeholder="O Senhor é o meu pastor; nada me faltará."></textarea></div>
 <div class="field"><label for="vRef">Referência</label><input id="vRef" placeholder="Salmos 23:1"></div></div></details>
 
 <details class="sec"><summary><i>2</i>Cultos da semana <em id="n-cultos"></em></summary><div class="corpo"><div class="lista" id="l-cultos"></div><button class="btn add" data-add="cultos">+ Adicionar culto</button></div></details>
 <details class="sec"><summary><i>3</i>Avisos <em id="n-avisos"></em></summary><div class="corpo"><div class="lista" id="l-avisos"></div><button class="btn add" data-add="avisos">+ Adicionar aviso</button></div></details>
-<details class="sec"><summary><i>4</i>Primeira vez por aqui? <em id="n-visitante"></em></summary><div class="corpo"><p class="dica">Responda o que o visitante quer saber antes de vir: crianças, estacionamento, acolhimento, acessibilidade e outros detalhes.</p><div class="lista" id="l-visitante"></div><button class="btn add" data-add="visitante">+ Adicionar informação</button></div></details>
-<details class="sec"><summary><i>5</i>Departamentos e ministérios <em id="n-ministerios"></em></summary><div class="corpo"><div class="lista" id="l-ministerios"></div><button class="btn add" data-add="ministerios">+ Adicionar ministério</button></div></details>
-<details class="sec"><summary><i>6</i>Pastor ou liderança</summary><div class="corpo">
+<details class="sec"><summary><i>4</i>Quem somos <em id="n-valores"></em></summary><div class="corpo">
+<div class="field"><label for="missao">Missão da igreja</label><textarea id="missao" rows="3" placeholder="Ex.: Levar o amor de Cristo a cada pessoa da nossa cidade."></textarea></div>
+<div class="field"><label for="visao">Visão</label><textarea id="visao" rows="3" placeholder="Ex.: Ser uma igreja saudável, que forma discípulos e transforma vidas."></textarea></div>
+<h3>Valores</h3><div class="lista" id="l-valores"></div><button class="btn add" data-add="valores">+ Adicionar valor</button></div></details>
+<details class="sec"><summary><i>5</i>Primeira vez por aqui? <em id="n-visitante"></em></summary><div class="corpo"><p class="dica">Responda o que o visitante quer saber antes de vir.</p><div class="lista" id="l-visitante"></div><button class="btn add" data-add="visitante">+ Adicionar informação</button></div></details>
+<details class="sec"><summary><i>6</i>Departamentos <em id="n-ministerios"></em></summary><div class="corpo"><div class="lista" id="l-ministerios"></div><button class="btn add" data-add="ministerios">+ Adicionar departamento</button></div></details>
+<details class="sec"><summary><i>7</i>Pastor ou liderança</summary><div class="corpo">
 <div class="field"><label>Foto</label><div data-foto="pastor.foto"></div></div>
 <div class="field"><label for="pNome">Nome</label><input id="pNome" placeholder="Pr. João Silva"></div>
 <div class="field"><label for="pCargo">Cargo</label><input id="pCargo" placeholder="Pastor presidente"></div>
 <div class="field"><label for="pMsg">Mensagem aos visitantes</label><textarea id="pMsg" rows="3" placeholder="Nosso desejo é que você se sinta em casa."></textarea></div></div></details>
-<details class="sec"><summary><i>7</i>Fotos da igreja <em id="n-galeria"></em></summary><div class="corpo"><div class="galeria" id="l-galeria"></div><label class="btn add">+ Adicionar fotos<input type="file" id="fGaleria" accept="image/*" multiple hidden></label></div></details>
-<details class="sec"><summary><i>8</i>Contato e endereço</summary><div class="corpo">
+<details class="sec"><summary><i>8</i>Fotos da igreja <em id="n-galeria"></em></summary><div class="corpo"><div class="galeria" id="l-galeria"></div><label class="btn add">+ Adicionar fotos<input type="file" id="fGaleria" accept="image/*" multiple hidden></label></div></details>
+<details class="sec"><summary><i>9</i>Contato e endereço</summary><div class="corpo">
 <div class="field"><label for="endereco">Endereço</label><input id="endereco" placeholder="Rua das Flores, 120 - Centro, Cidade"></div>
 <div class="field"><label for="whatsapp">WhatsApp</label><input id="whatsapp" type="tel" inputmode="tel" placeholder="(11) 91234-5678"></div>
 <label class="opcao"><span>Mostrar o formulário “Quero visitar”</span><input id="visitas" type="checkbox" checked></label>
 <h3>Redes e links</h3><div class="lista" id="l-links"></div><button class="btn add" data-add="links">+ Adicionar link</button></div></details>
-<details class="sec"><summary><i>9</i>Dízimos e ofertas (Pix)</summary><div class="corpo">
+<details class="sec"><summary><i>10</i>Dízimos e ofertas (Pix)</summary><div class="corpo">
 <div class="field"><label for="pixChave">Chave Pix</label><input id="pixChave" placeholder="CNPJ, e-mail ou telefone"></div>
 <div class="field"><label for="pixTexto">Texto</label><input id="pixTexto" placeholder="Dízimos e ofertas"></div></div></details>
 </main>

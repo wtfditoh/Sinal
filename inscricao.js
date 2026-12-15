@@ -91,16 +91,10 @@ function desenhar() {
   if (ev.descricao) $("evDesc").textContent = ev.descricao; else $("evDesc").hidden = true;
   const imagensGaleria = [...new Set((ev.galeria || []).filter(Boolean))].slice(0, 12);
   if (imagensGaleria.length) {
-    $("evGaleria").innerHTML = imagensGaleria.map((url, i) => `<img src="${esc(url)}" alt="Imagem ${i + 1} do evento" loading="lazy">`).join("");
+    $("evGaleria").innerHTML = imagensGaleria.map((url, i) => `<img src="${esc(url)}" alt="Imagem ${i + 1} do evento" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join("");
     $("blGaleria").hidden = false;
   }
-  const camisaUrl = typeof ev.camisa === "string" ? ev.camisa : (ev.camisa?.url || ev.camisa?.link || ev.camisa?.src || ev.camisaUrl || "");
-  if (camisaUrl) {
-    $("evCamisa").onerror = () => { $("blCamisa").hidden = true; };
-    $("evCamisa").onload = () => { $("blCamisa").hidden = false; };
-    $("evCamisa").src = camisaUrl; $("evCamisa").alt = `Camisa oficial de ${ev.nome || "evento"}`;
-    if ($("evCamisa").complete && $("evCamisa").naturalWidth) $("blCamisa").hidden = false;
-  } else { $("blCamisa").hidden = true; }
+  if (ev.camisa) { $("evCamisa").referrerPolicy = "no-referrer"; $("evCamisa").onerror = () => { $("blCamisa").hidden = true; }; $("evCamisa").src = ev.camisa; $("blCamisa").hidden = false; }
   if (ev.avisos?.length) {
     $("evAvisos").innerHTML = ev.avisos.slice(0, 20).map(aviso => `<div class="aviso-item"><span aria-hidden="true">✦</span><p>${esc(aviso)}</p></div>`).join("");
     $("blAvisos").hidden = false;

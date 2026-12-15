@@ -25,12 +25,6 @@ function escapeHtml(texto) {
   return div.innerHTML;
 }
 
-function urlImagem(valor) {
-  const url = String(valor || "").trim();
-  const drive = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*?id=)([a-zA-Z0-9_-]+)/);
-  return drive ? `https://drive.google.com/uc?export=view&id=${drive[1]}` : url;
-}
-
 iniciarMenuMais();
 exigirLogin((usuario) => {
   usuarioAtual = usuario;
@@ -53,10 +47,7 @@ function carregarLogos() {
     logosCache.clear();
     snapshot.docs.forEach((docSnap) => logosCache.set(docSnap.id, docSnap.data()));
     renderLogos();
-  }, (erro) => {
-    console.error("Erro ao carregar logos:", erro);
-    listaLogos.innerHTML = `<div class="empty-state" style="display:block;grid-column:1/-1"><p>Não foi possível carregar as logos. Confira sua conexão e tente novamente.</p></div>`;
-  });
+  }, (erro) => console.error("Erro ao carregar logos:", erro));
 }
 
 function renderLogos() {
@@ -74,12 +65,12 @@ function renderLogos() {
     card.style.animationDelay = `${index * 0.03}s`;
     card.innerHTML = `
       <div class="cartaz-thumb carregando">
-        <img src="${escapeHtml(urlImagem(l.link))}" alt="Logo ${escapeHtml(l.departamento)}">
+        <img src="${escapeHtml(l.link)}" alt="" referrerpolicy="no-referrer">
       </div>
       <div class="cartaz-body">
         <div class="cartaz-titulo">${escapeHtml(l.departamento)}</div>
         <div class="cartaz-actions">
-          <button class="btn btn-icone" data-baixar="${escapeHtml(urlImagem(l.link))}" data-nome="${escapeHtml(l.departamento)}" title="Baixar imagem">
+          <button class="btn btn-icone" data-baixar="${escapeHtml(l.link)}" data-nome="${escapeHtml(l.departamento)}" title="Baixar imagem">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
           </button>
           <button class="btn" data-id="${id}" data-action="editar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Editar</button>
@@ -89,18 +80,10 @@ function renderLogos() {
         </div>
       </div>
     `;
+    const img = card.querySelector(".cartaz-thumb img");
+    img.addEventListener("load", () => card.querySelector(".cartaz-thumb").classList.remove("carregando"));
+    img.addEventListener("error", () => { const t = card.querySelector(".cartaz-thumb"); t.classList.remove("carregando"); t.classList.add("falhou"); img.hidden = true; });
     listaLogos.appendChild(card);
-    const thumb = card.querySelector(".cartaz-thumb"), img = card.querySelector(".cartaz-thumb img");
-    img.loading = "lazy";
-    img.addEventListener("load", () => thumb.classList.remove("carregando"), { once: true });
-    img.addEventListener("error", () => {
-      thumb.classList.remove("carregando"); thumb.classList.add("imagem-indisponivel");
-      img.remove(); thumb.textContent = "Imagem indisponível";
-    }, { once: true });
-    if (img.complete) {
-      if (img.naturalWidth) thumb.classList.remove("carregando");
-      else { thumb.classList.remove("carregando"); thumb.classList.add("imagem-indisponivel"); img.remove(); thumb.textContent = "Imagem indisponível"; }
-    }
   });
 
   listaLogos.querySelectorAll("[data-baixar]").forEach((btn) => {
@@ -136,7 +119,7 @@ let editandoId = null;
 linkInput.addEventListener("input", () => {
   const url = linkInput.value.trim();
   if (url) {
-    previewImg.src = urlImagem(url);
+    previewImg.src = url;
     previewBox.style.display = "block";
   } else {
     previewBox.style.display = "none";
@@ -175,7 +158,7 @@ function abrirModalEdicao(id) {
   document.getElementById("lDepartamento").value = l.departamento || "";
   document.getElementById("lLink").value = l.link || "";
   if (l.link) {
-    previewImg.src = urlImagem(l.link);
+    previewImg.src = l.link;
     previewBox.style.display = "block";
   }
   modalOverlay.classList.add("active");

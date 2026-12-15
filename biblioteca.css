@@ -48,5 +48,5 @@
 #listaLogos .cartaz-actions .btn-icone,#listaLogos .cartaz-actions .btn-excluir{flex:0 0 40px}
 #listaLogos .cartaz-thumb{background:repeating-conic-gradient(color-mix(in srgb,var(--violet-soft) 55%,transparent) 0 25%,transparent 0 50%) 0 0/18px 18px,var(--bg)}
 
-#listaLogos .cartaz-thumb.imagem-indisponivel{background:var(--bg);color:var(--dim);font-size:13px;font-weight:700;text-align:center;padding:18px}
-#listaLogos .cartaz-thumb:not(.carregando) img{opacity:1}
+.cartaz-thumb.falhou{display:grid;place-items:center;background:var(--violet-soft);text-align:center;padding:10px}
+.cartaz-thumb.falhou::after{content:"Imagem indisponível. Envie a logo de novo.";font-size:12px;font-weight:700;color:var(--dim);line-height:1.3}
