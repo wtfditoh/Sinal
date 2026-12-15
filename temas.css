@@ -74,47 +74,19 @@
 .ft-louvor .eq i:nth-child(3n){animation-duration:.8s}.ft-louvor .eq i:nth-child(3n+1){animation-duration:1.4s;animation-delay:-.3s}.ft-louvor .eq i:nth-child(5n){animation-delay:-.6s}@keyframes eqT{0%,100%{height:12%}50%{height:90%}}
 @media(prefers-reduced-motion:reduce){.ft *,.ft::before{animation:none!important}}
 
-/* Mídia: bastidores de um culto assembleiano — câmera registrando o púlpito. */
-.ft-midia{background:linear-gradient(180deg,#101522 0%,#1b1c25 54%,#090d16 100%)}
-.ft-midia::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 48% 32%,rgba(255,190,112,.22),transparent 55%),linear-gradient(90deg,rgba(5,8,16,.22),transparent 42%,rgba(5,8,16,.3))}
-.cena-midia{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.fundo-igreja{position:absolute;inset:0;background:linear-gradient(180deg,#1b1b27 0%,#29232a 62%,#11131b 100%)}
-.fundo-igreja:before{content:"";position:absolute;left:0;right:0;top:0;height:70%;background:repeating-linear-gradient(90deg,transparent 0 13%,rgba(255,255,255,.025) 13.2% 13.5%,transparent 13.8% 25%);opacity:.7}
-.fundo-igreja:after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.55))}
-.cruz-midia{position:absolute;z-index:1;left:52%;top:9%;width:4px;height:46px;background:linear-gradient(90deg,#b78d5b,#f6d6a0,#8b6544);box-shadow:0 0 13px rgba(255,196,119,.34)}
-.cruz-midia:after{content:"";position:absolute;width:25px;height:4px;left:50%;top:12px;transform:translateX(-50%);background:#d6b17d;box-shadow:0 0 10px rgba(255,196,119,.25)}
-.cortina-midia{position:absolute;inset:0 0 auto;height:66%;background:linear-gradient(90deg,rgba(73,32,35,.65),transparent 18% 82%,rgba(73,32,35,.6));clip-path:polygon(0 0,100% 0,100% 100%,88% 82%,78% 100%,65% 82%,50% 100%,35% 82%,22% 100%,10% 82%,0 100%)}
-.luz-janela{position:absolute;left:34%;top:-16%;width:42%;height:95%;background:linear-gradient(180deg,rgba(255,218,159,.3),rgba(255,178,91,.04));filter:blur(13px);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%)}
-.pulpito-midia{position:absolute;z-index:2;left:47%;bottom:13%;width:23%;height:39%;transform:translateX(-50%);background:linear-gradient(90deg,#39231c,#865238 18%,#b47b4d 48%,#70432f 82%,#2b1d1b);clip-path:polygon(12% 0,88% 0,100% 100%,0 100%);box-shadow:0 7px 14px #0008}
-.pulpito-midia:before{content:"";position:absolute;left:0;right:0;top:0;height:13%;background:linear-gradient(180deg,#d1a16d,#75452f);border-radius:2px}
-.pulpito-midia .frente-pulpito{position:absolute;left:15%;right:15%;top:25%;bottom:8%;border:1px solid rgba(255,218,164,.17);background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,220,165,.08),rgba(0,0,0,.2))}
-.pulpito-midia .biblia-midia{position:absolute;z-index:2;left:28%;top:-8%;width:44%;height:12%;background:linear-gradient(90deg,#241b1b 0 48%,#d8c19a 49% 52%,#352020 53%);transform:skewY(-7deg);box-shadow:0 2px 3px #0008}
-.luz-palco{position:absolute;top:-5%;width:28%;height:90%;filter:blur(12px);opacity:.4;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
-.luz-um{left:17%;background:linear-gradient(#ffe1a8,transparent)}
-.luz-dois{right:14%;background:linear-gradient(#f4b879,transparent);opacity:.22}
-.camera-midia{position:absolute;z-index:5;right:10%;bottom:9%;width:35%;height:56%;filter:drop-shadow(0 8px 8px rgba(0,0,0,.65))}
-.corpo-camera{position:absolute;right:4%;top:12%;width:70%;height:40%;border-radius:7px 9px 8px 5px;background:linear-gradient(145deg,#414650,#171b24 65%,#080b11);border:1px solid #737985;box-shadow:inset 0 2px 5px #ffffff24}
-.corpo-camera:before{content:"";position:absolute;left:12%;top:-12%;width:42%;height:14%;border-radius:4px 4px 0 0;background:linear-gradient(#4e5560,#20242d)}
-.lente-camera{position:absolute;z-index:2;left:-4%;top:20%;width:46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 42% 38%,#7b8d9d 0 5%,#23364a 13%,#080d16 30%,#26394b 38%,#05080d 58%,#59616a 64%,#151a22 72%);border:3px solid #747d88;box-shadow:0 0 0 3px #171c25,0 0 13px rgba(111,190,220,.25)}
-.lente-camera b{position:absolute;left:26%;top:18%;width:24%;height:13%;border-radius:50%;background:#d5e9ef;filter:blur(3px);opacity:.6;transform:rotate(-30deg)}
-.visor-camera{position:absolute;right:0;top:0;width:30%;height:13%;border:2px solid #555e6b;border-radius:3px;background:#121923;transform:rotate(-8deg)}
-.led-camera{position:absolute;right:12%;top:17%;width:5px;height:5px;border-radius:50%;background:#ff3d48;box-shadow:0 0 5px 2px #ff263b;animation:ledRec 1.5s steps(2,end) infinite}
-@keyframes ledRec{50%{opacity:.25}}
-.camera-pe{position:absolute;right:30%;top:51%;width:6%;height:12%;background:#303641}
-.tripe{position:absolute;z-index:-1;top:53%;height:48%;width:3px;border-radius:3px;background:linear-gradient(90deg,#161b22,#727985,#202630);transform-origin:top}
-.tripe-a{left:52%;transform:rotate(8deg)}.tripe-b{left:52%;transform:rotate(30deg)}.tripe-c{left:52%;transform:rotate(-29deg)}
-.monitor-midia{position:absolute;z-index:4;left:6%;bottom:13%;width:28%;height:22%;transform:perspective(90px) rotateY(5deg);filter:drop-shadow(0 4px 5px #0008)}
-.moldura-monitor{position:absolute;inset:0;border:4px solid #252b34;border-radius:4px;background:#070b12}
-.imagem-monitor{position:absolute;inset:5px;background:linear-gradient(180deg,#40303a,#8c5d48 60%,#17131a);overflow:hidden}
-.imagem-monitor:before{content:"";position:absolute;left:43%;top:12%;width:3px;height:22%;background:#f2d3a0;box-shadow:0 0 6px #ffe0a9}
-.imagem-monitor:after{content:"";position:absolute;left:34%;bottom:0;width:24%;height:47%;background:#67432f;clip-path:polygon(15% 0,85% 0,100% 100%,0 100%)}
-.imagem-monitor b{position:absolute;left:48%;top:13%;height:22%;width:1px;background:#f6d8a6}
-.imagem-monitor em{position:absolute;left:0;right:0;bottom:0;height:1px;background:#fff8}
-.rec-monitor{position:absolute;z-index:2;right:7px;top:5px;font:600 5px/1 Arial,sans-serif;letter-spacing:.4px;color:#ff646b;text-shadow:0 0 4px #f00}
-.rec-monitor:before{content:"";display:inline-block;width:4px;height:4px;margin-right:3px;border-radius:50%;background:#f33;box-shadow:0 0 4px #f33}
-.onda-monitor{position:absolute;z-index:2;left:7px;bottom:5px;width:22%;height:1px;background:#8ee4df;box-shadow:4px -2px #8ee4df,8px 1px #8ee4df,12px -3px #8ee4df}
-.poeira-midia{position:absolute;z-index:3;width:2px;height:2px;border-radius:50%;background:#ffe2b5;box-shadow:0 0 5px #ffd59a;animation:poeiraCulto 7s ease-in-out infinite}
-.poeira-um{left:40%;top:38%}.poeira-dois{left:73%;top:25%;animation-delay:-3s}.poeira-tres{left:20%;top:56%;animation-delay:-5s}
-@keyframes poeiraCulto{0%,100%{transform:translate(0,0);opacity:.15}50%{transform:translate(7px,-12px);opacity:.8}}
-.reflexo-lente{position:absolute;z-index:6;right:17%;top:37%;width:22%;height:8%;border-radius:50%;background:rgba(255,220,174,.14);filter:blur(8px);transform:rotate(-28deg)}
-@media(prefers-reduced-motion:reduce){.ft-midia *{animation:none!important}}
+/* mídia: mini-ilustração leve de uma câmera registrando o púlpito */
+.ft-midia{background:linear-gradient(145deg,#151923,#34302d 58%,#11151d)}
+.cena-midia{position:absolute;inset:0;overflow:hidden}
+.facho-midia{left:42%;top:-18%;width:34%;height:85%;background:rgba(255,205,137,.15);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(5px)}
+.cruz-midia{left:57%;top:13%;width:3px;height:30px;background:#d8bd94;opacity:.7}
+.cruz-midia:after{content:"";position:absolute;left:-8px;top:8px;width:19px;height:3px;background:#d8bd94}
+.pulpito-midia{position:absolute;left:53%;bottom:12%;width:22%;height:34%;background:linear-gradient(90deg,#573a2b,#a9784f 50%,#563729);clip-path:polygon(10% 0,90% 0,100% 100%,0 100%);box-shadow:0 4px 9px #0005}
+.pulpito-midia:before{content:"";position:absolute;left:-5%;top:0;width:110%;height:10%;background:#c09363}
+.pulpito-midia i{left:35%;top:-8%;width:32%;height:8%;background:#30251f;transform:skewY(-8deg)}
+.camera-midia{position:absolute;left:13%;bottom:28%;width:30%;height:24%;background:linear-gradient(145deg,#525966,#171d28 65%);border:1px solid #78808a;border-radius:5px;box-shadow:0 5px 8px #0006}
+.camera-midia:before{content:"";position:absolute;left:17%;top:-17%;width:45%;height:18%;background:#333b47;border-radius:3px 3px 0 0}
+.lente-midia{left:-17%;top:17%;width:43%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 35%,#9db8c7 0 5%,#294257 20%,#080e18 55%,#64717b 65%,#17202a 72%);border:2px solid #929aa2;box-shadow:0 0 0 2px #222a35}
+.led-midia{right:12%;top:17%;width:4px;height:4px;border-radius:50%;background:#ff5555;box-shadow:0 0 5px #f33;animation:ledM 1.8s steps(2,end) infinite}
+@keyframes ledM{50%{opacity:.25}}
+.pe-midia{left:49%;top:100%;width:3px;height:42px;background:#626a74;transform:rotate(5deg);transform-origin:top}
+.brilho-midia{left:0;right:0;bottom:0;height:24%;background:radial-gradient(ellipse at 57% 100%,rgba(237,170,102,.2),transparent 70%)}
