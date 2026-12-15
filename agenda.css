@@ -106,7 +106,7 @@ footer{margin-top:6px;padding:20px 16px 0;text-align:center;display:grid;gap:12p
 .min-cab,.min>p,.min>.tag{position:relative;z-index:1}
 .min-cab{filter:drop-shadow(0 2px 8px rgba(0,0,0,.2))}
 .min-logo{position:relative;z-index:2}
-.min.tema-jovens{background:radial-gradient(ellipse at 78% 15%,#a855f755,transparent 48%),linear-gradient(135deg,#170c38,#3c176e 55%,#781e69)}
+.min.tema-midia{background:linear-gradient(145deg,#101522,#332b2a 58%,#090d16)}\n.min.tema-jovens{background:radial-gradient(ellipse at 78% 15%,#a855f755,transparent 48%),linear-gradient(135deg,#170c38,#3c176e 55%,#781e69)}
 .min.tema-novo-viver{background:radial-gradient(ellipse at 80% 15%,#c4f58a66,transparent 48%),linear-gradient(145deg,#062d26,#087653 58%,#174d37)}
 .min.tema-senhoras{background:radial-gradient(ellipse at 80% 12%,#ffe2ef66,transparent 48%),linear-gradient(145deg,#472039,#873b66 58%,#a45b62)}
 .min.tema-missoes{background:radial-gradient(ellipse at 75% 18%,#b9f5ff55,transparent 48%),linear-gradient(160deg,#061d36,#07516a 58%,#087b83)}
