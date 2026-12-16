@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>SINAL — Diário</title>
+<meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="ui.css" rel="stylesheet"><link href="diario.css" rel="stylesheet"></head>
+<body class="page-diario"><div class="app-shell">
+<header class="topbar"><div class="brand"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><div class="brand-name">Diário</div></div><button class="btn" id="abrirImport">Importar do WhatsApp</button></header>
+<main>
+<section class="hero" id="hero"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+<small>Te devem</small><div class="saldo" id="saldo">R$ 0,00</div><p class="saldo-sub" id="saldoSub"></p>
+<div class="stats"><div><small>Ganhei</small><b id="stGanhei">R$ 0,00</b></div><div><small>Recebi</small><b id="stRecebi">R$ 0,00</b></div><div><small>Diárias</small><b id="stDiarias">0</b></div></div><p class="antigo" id="antigo" hidden></p></section>
+<section id="rapidos" hidden><h2>Lançar rápido</h2><div class="chips" id="chipsRapidos"></div></section>
+<section id="pessoas" hidden><h2>Quem te deve</h2><div class="trilho" id="cartoesPessoas"></div></section>
+<nav class="seg" id="periodo" aria-label="Período"><button class="seg-btn" data-p="semana">Semana</button><button class="seg-btn ativo" data-p="mes">Mês</button><button class="seg-btn" data-p="tudo">Tudo</button></nav>
+<div id="linha"></div>
+</main>
+<button class="fab" id="novo" aria-label="Novo lançamento"><span>+</span></button>
+<div class="sheet-fundo" id="fundoSheet" hidden></div>
+<div class="sheet" id="folha" hidden role="dialog" aria-label="Lançamento">
+<div class="puxador"></div><h3 id="folhaTitulo">Novo lançamento</h3>
+<div class="tipo" id="tipo"><button type="button" class="saiu on" data-t="saiu">Diária</button><button type="button" class="entrou" data-t="entrou">Recebi</button></div>
+<div class="valor-box"><span>R$</span><input id="fValor" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+<input id="fQuem" list="listaQuem" placeholder="Quem paga? (ex.: Pai, Vanessa)" autocomplete="off"><datalist id="listaQuem"></datalist>
+<div class="chips" id="chipsQuem"></div>
+<input id="fNota" placeholder="Onde ou observação (ex.: obra Comebom, lanchonete)" autocomplete="off">
+<div class="datas"><button type="button" data-d="0" class="on">Hoje</button><button type="button" data-d="-1">Ontem</button><input type="date" id="fData" aria-label="Outra data"></div>
+<div class="botoes"><button class="btn btn-excluir" id="fExcluir" hidden>Excluir</button><button class="btn btn-primary" id="fSalvar">Adicionar</button></div></div>
+<div class="sheet" id="folhaPagar" hidden role="dialog" aria-label="Receber pagamento"><div class="puxador"></div><h3 id="pagarTitulo">Pagamento</h3><p class="sub" id="pagarSub"></p>
+<div class="valor-box"><span>R$</span><input id="pgValor" inputmode="decimal" autocomplete="off"></div><div class="botoes"><button class="btn btn-primary" id="pgConfirmar">Confirmar pagamento ✅</button></div></div>
+<div class="sheet" id="folhaImp" hidden role="dialog" aria-label="Importar"><div class="puxador"></div><h3>Importar do WhatsApp</h3>
+<p class="sub">Cole aqui suas anotações do jeito que estão. Eu entendo os dias da semana, os valores com + e - e o "pagou".</p>
+<textarea id="impTexto" rows="7" placeholder="[15/12, 11:47] Você: 420 - antigo&#10;- Sexta&#10;-50 Pai&#10;-50 Vanessa&#10;Pai pagou +150 ✅"></textarea>
+<button class="btn" id="impLer">Ler anotações</button><div id="impPrevia"></div><div class="botoes"><button class="btn btn-primary" id="impConfirmar" hidden>Importar</button></div></div>
+<div id="toast" role="status" hidden><span id="toastTxt"></span><button id="toastDesfazer" hidden>Desfazer</button></div>
+<canvas id="confete" aria-hidden="true"></canvas>
+</div><script type="module" src="diario.js"></script></body></html>

@@ -75,6 +75,15 @@ service cloud.firestore {
       allow read, update, delete: if admin();
     }
 
+    // Diário financeiro pessoal: cada pessoa lê e escreve somente o próprio.
+    match /diario/{uid}/lancamentos/{id} {
+      allow read, delete: if ativo() && request.auth.uid == uid;
+      allow create, update: if ativo() && request.auth.uid == uid
+        && request.resource.data.valor is number && request.resource.data.quem is string && request.resource.data.quem.size() <= 60
+        && request.resource.data.data is string && request.resource.data.data.size() == 10
+        && (!('nota' in request.resource.data) || (request.resource.data.nota is string && request.resource.data.nota.size() <= 200));
+    }
+
     // Senhas das contas: só quem edita (não visitante). Ideal futuro: gerenciador de senhas.
     match /senhas/{id} { allow read, write: if editor(); }
 
