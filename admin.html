@@ -233,10 +233,15 @@
 </div>
 <div class="main-corpo">
 <div class="modulo">
-<div class="modulo-titulo">Criar novo evento</div>
-<p class="ae-form-intro">Preencha o básico primeiro. As outras informações são opcionais e podem ser abertas conforme precisar.</p>
+<div class="modulo-titulo">Criar novo evento ou venda</div>
+<div class="ae-mode-picker" role="group" aria-label="Tipo de publicação">
+  <label class="ae-mode-option"><input type="radio" name="eventoModo" value="evento" checked><span class="ae-mode-icon">✦</span><b>Evento</b><small>Inscrições, programação e entrada</small></label>
+  <label class="ae-mode-option"><input type="radio" name="eventoModo" value="cantina"><span class="ae-mode-icon">🥟</span><b>Cantina / vendas</b><small>Cardápio, encomendas e retiradas</small></label>
+</div>
+<p class="ae-form-intro" id="eventoModoAjuda">Preencha as informações do evento. Os campos opcionais podem ser abertos quando precisar.</p>
+
 <details class="ae-form-section" open>
-<summary><span class="ae-step">1</span><span><b>Informações principais</b><small>Nome, data, horário, local e descrição</small></span></summary>
+<summary><span class="ae-step">1</span><span><b>Apresentação</b><small>Nome, data ou prazo, local e descrição</small></span></summary>
 <div class="field">
 <label>Nome do evento</label>
 <input id="eventoNome" maxlength="60" placeholder="Ex.: Congresso de Jovens" type="text"/>
@@ -261,7 +266,7 @@
 </div>
 </details>
 <details class="ae-form-section">
-<summary><span class="ae-step">2</span><span><b>Imagens e apresentação</b><small>Capa, galeria e camisa oficial</small></span></summary>
+<summary><span class="ae-step">2</span><span><b>Imagens e apresentação</b><small>Capa e imagens extras</small></span></summary>
 <div class="field">
 <label>Imagem principal / capa</label>
 <input id="eventoBanner" placeholder="Link da imagem (ou envie um arquivo abaixo)" type="url"/><div class="ae-upload"><input id="eventoBannerArquivo" accept="image/*" type="file"/><small id="eventoBannerStatus">Imagem principal do evento (máx. 4 MB).</small></div>
@@ -273,7 +278,7 @@
 <div class="ae-upload"><input id="eventoCamisaArquivo" accept="image/*" type="file"/><small id="eventoCamisaStatus">Imagem para apresentar a camisa do evento.</small></div><div class="size-picker"><label>Tamanhos disponíveis para o participante</label><div id="eventoTamanhos" class="size-options"><label><input type="checkbox" value="PP"/> PP</label><label><input type="checkbox" value="P"/> P</label><label><input type="checkbox" value="M"/> M</label><label><input type="checkbox" value="G"/> G</label><label><input type="checkbox" value="GG"/> GG</label><label><input type="checkbox" value="XGG"/> XGG</label></div><small>Marque os tamanhos que estarão disponíveis. A seleção aparece na inscrição quando houver camisa.</small></div></div>
 </details>
 <details class="ae-form-section">
-<summary><span class="ae-step">3</span><span><b>Inscrições e ingressos</b><small>Tipos de ingresso, valores, vagas e pagamento</small></span></summary>
+<summary><span class="ae-step">3</span><span><b>Produtos e pagamento</b><small>Cardápio, opções, valores e Pix</small></span></summary>
 <div class="field"><label>Avisos do evento — um por linha (opcional)</label><textarea id="eventoAvisos" rows="3" placeholder="Leve sua Bíblia&#10;Retirada das camisas a partir das 18h"></textarea></div>
 <div class="field"><label class="ae-check"><input id="eventoControleEntrada" type="checkbox"/> Ativar comprovante individual com QR Code para controle de entrada</label><small>O participante poderá acessar e baixar o ingresso pelo link individual. Para inscrições pagas, libera após a confirmação. Ao cadastrar produtos ou combos, o QR Code é ativado automaticamente para controlar as retiradas.</small></div>
 <div class="field"><label>Endereço completo</label><input id="eventoEndereco" placeholder="Rua, número, bairro, cidade" type="text"/></div>

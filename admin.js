@@ -610,7 +610,10 @@ if (btnPublicarEvento) {
   btnPublicarEvento.addEventListener("click", async () => {
 
     const nome = document.getElementById("eventoNome").value.trim();
-    const dataInput = document.getElementById("eventoData").value;
+    const modo = document.querySelector('input[name="eventoModo"]:checked')?.value || "evento";
+    const amanha = new Date(); amanha.setDate(amanha.getDate()+1);
+    const dataLocalAmanha = `${amanha.getFullYear()}-${String(amanha.getMonth()+1).padStart(2,"0")}-${String(amanha.getDate()).padStart(2,"0")}`;
+    const dataInput = modo === "cantina" ? dataLocalAmanha : document.getElementById("eventoData").value;
     const horario = document.getElementById("eventoHorario").value.trim();
     const local = document.getElementById("eventoLocal").value.trim();
     const descricao = document.getElementById("eventoDescricao").value.trim();
@@ -619,8 +622,8 @@ if (btnPublicarEvento) {
     const vagas = vagasTxt ? Math.max(1, parseInt(vagasTxt, 10) || 0) : null;
     const inscricoesAbertas = document.getElementById("eventoInscricoes").checked;
 
-    if (!nome || !dataInput) {
-      mostrarToast("Atenção", "Preenche pelo menos o nome e a data do evento.");
+    if (!nome || (modo === "evento" && !dataInput)) {
+      mostrarToast("Atenção", modo === "cantina" ? "Informe o nome da cantina ou venda." : "Preenche pelo menos o nome e a data do evento.");
       return;
     }
     if (_v("eventoPix") && (!_v("eventoPixNome") || !_v("eventoPixCidade"))) {
@@ -641,10 +644,20 @@ if (btnPublicarEvento) {
 
       let eventoSalvo = false;
       const camposEvento = EventoCampos.get("create");
+      if (modo === "cantina") {
+        camposEvento.ingressos = [];
+        if (!camposEvento.produtos.length) { mostrarToast("Cardápio vazio", "Adicione pelo menos um produto antes de publicar a cantina."); return; }
+        const jaVinculados = new Set(camposEvento.ingressos.filter(t=>t.tipo==="produto").flatMap(t=>(t.itensInclusos||[]).map(x=>String(x.produtoId))));
+        camposEvento.produtos.forEach(prod=>{
+          if (jaVinculados.has(String(prod.id))) return;
+          camposEvento.ingressos.push({id:`venda-${prod.id}`,nome:prod.nome,descricao:prod.descricao||"",preco:Number(prod.preco)||0,vagas:null,tipo:"produto",itensInclusos:[{produtoId:prod.id,quantidade:1}]});
+        });
+      }
       const controleQR = document.getElementById("eventoControleEntrada");
-      if (camposEvento.produtos.length || camposEvento.ingressos.some(t => ["combo","produto"].includes(t.tipo))) if (controleQR) controleQR.checked = true;
+      if (modo !== "cantina" && (camposEvento.produtos.length || camposEvento.ingressos.some(t => ["combo","produto"].includes(t.tipo)))) if (controleQR) controleQR.checked = true;
       await addDoc(collection(db, "eventos"), {
         nome,
+        modo: modo === "cantina" ? "cantina" : "evento",
         data: dataEvento,
         horario: horario || null,
         local: local || null,
@@ -654,7 +667,7 @@ if (btnPublicarEvento) {
         camisa: _v("eventoCamisa") || null,
         tamanhosCamisa: [...document.querySelectorAll("#eventoTamanhos input:checked")].map(x=>x.value),
         avisos: _linhas("eventoAvisos").slice(0, 20),
-        controleEntrada: document.getElementById("eventoControleEntrada")?.checked === true,
+        controleEntrada: modo !== "cantina" && document.getElementById("eventoControleEntrada")?.checked === true,
         corCapa: lerCorCapa(document.getElementById("eventoBanner")),
         vagas: vagas || null,
         inscricoesAbertas,
@@ -664,7 +677,7 @@ if (btnPublicarEvento) {
         pixNome: _v("eventoPixNome") || null,
         pixCidade: _v("eventoPixCidade") || null,
         ...camposEvento,
-        controleEntrada: controleQR?.checked === true,
+        controleEntrada: modo !== "cantina" && controleQR?.checked === true,
         criadoPor: usuarioAtual?.uid || "admin",
         criadoEm: serverTimestamp()
       });
@@ -675,10 +688,10 @@ if (btnPublicarEvento) {
       try {
       const linkCompleto = `${window.location.origin}/eventos.html`;
       const dataFormatada = `${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")}`;
-      const mensagemNotificacao = `${nome} — ${dataFormatada}${horario ? " às " + horario : ""}. Confira no app.`;
+      const mensagemNotificacao = modo === "cantina" ? `${nome} está com pedidos abertos. Confira o cardápio e faça sua reserva pelo app.` : `${nome} — ${dataFormatada}${horario ? " às " + horario : ""}. Confira no app.`;
 
       const registro = await addDoc(collection(db, "notificacoes"), {
-        titulo: `🎉 Novo evento: ${nome}`,
+        titulo: modo === "cantina" ? `🥟 Nova cantina: ${nome}` : `🎉 Novo evento: ${nome}`,
         mensagem: mensagemNotificacao,
         tipo: "evento",
         cor: "#FFB020",
@@ -691,7 +704,7 @@ if (btnPublicarEvento) {
       });
 
       const resposta = await chamarFuncao("enviar-notificacao", {
-          titulo: `🎉 Novo evento: ${nome}`,
+          titulo: modo === "cantina" ? `🥟 Nova cantina: ${nome}` : `🎉 Novo evento: ${nome}`,
           mensagem: mensagemNotificacao,
           link: linkCompleto,
           imagem: banner || null
@@ -705,7 +718,7 @@ if (btnPublicarEvento) {
         });
       }
 
-      mostrarToast("Sucesso", "Evento publicado e notificação enviada.");
+      mostrarToast("Sucesso", modo === "cantina" ? "Cantina publicada e notificação enviada." : "Evento publicado e notificação enviada.");
       } catch (errNotif) {
         console.error("Evento salvo, mas a notificação falhou:", errNotif);
         mostrarToast("Evento publicado", "Salvo com sucesso, mas a notificação não foi enviada.");
@@ -718,7 +731,7 @@ if (btnPublicarEvento) {
       console.error("Erro ao publicar evento:", error);
       mostrarToast("Erro ao publicar", "Não foi possível salvar o evento (" + (error?.code || error?.message || "erro desconhecido") + ").");
     } finally {
-      if (eventoBtnText) eventoBtnText.textContent = "Publicar evento";
+      if (eventoBtnText) eventoBtnText.textContent = document.querySelector('input[name="eventoModo"]:checked')?.value === "cantina" ? "Publicar cantina" : "Publicar evento";
       if (eventoBtnIcon) eventoBtnIcon.textContent = "🎉";
     }
 

@@ -54,3 +54,27 @@
 .evb-includes label{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--text,#eef0f8)}
 .evb-includes label input[type=checkbox]{width:16px;height:16px;accent-color:#a78bfa}
 .evb-includes label input[type=number]{width:62px;margin-left:auto;padding:6px;border-radius:7px;border:1px solid var(--border,rgba(150,155,180,.2));background:var(--input-bg,rgba(0,0,0,.12));color:var(--text,#eef0f8)}
+
+/* Cantina: escolha de modalidade e confirmação de pedido */
+.ae-mode-picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
+.ae-mode-option{position:relative;display:grid;gap:5px;padding:15px;border:1px solid var(--border);border-radius:15px;background:var(--card2);cursor:pointer;transition:border-color .2s,background .2s}
+.ae-mode-option input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.ae-mode-option:has(input:checked){border-color:#9b83ff;background:rgba(139,105,255,.12);box-shadow:inset 0 0 0 1px rgba(155,131,255,.18)}
+.ae-mode-icon{font-size:22px}.ae-mode-option b{font-size:14px}.ae-mode-option small{font-size:11px;line-height:1.4;color:var(--dim)}
+.ae-whatsapp-confirm{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:6px;padding:8px 11px;border-radius:10px;background:rgba(37,184,102,.12);color:#21a765!important;text-decoration:none;font-size:12px;font-weight:800}
+.ae-pagamento{padding:15px;margin:8px 0;border:1px solid var(--border);border-radius:14px;background:var(--card2)}
+@media(max-width:560px){.ae-mode-picker{grid-template-columns:1fr 1fr}.ae-mode-option{padding:12px}.ae-mode-option small{font-size:10px}}
+
+.evb-field input[type=file]{padding:8px;background:var(--card2)}
+.ae-whatsapp-confirm{border:0;cursor:pointer;font-family:inherit}
+
+.ae-payment-actions [data-marcar-retirada]{background:rgba(37,184,102,.12);border-color:rgba(37,184,102,.3);color:#20a363}
+.ae-order-card{align-items:stretch;gap:14px}
+.ae-order-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ae-order-top>b{font-size:15px}
+.ae-order-total{font-size:17px;font-weight:900;color:var(--text);white-space:nowrap}
+.ae-order-items{padding:10px 12px;border-radius:11px;background:var(--card);border:1px solid var(--border);font-size:12px;line-height:1.55;color:var(--text)}
+.ae-order-card .ae-status{display:inline-flex;width:max-content;max-width:100%;padding:5px 9px;border-radius:99px;background:rgba(217,154,43,.10)}
+.ae-order-card .ae-status.ok{background:rgba(34,160,107,.11)}
+.ae-order-card .ae-payment-actions{align-content:center;max-width:180px}
+@media(max-width:560px){.ae-order-card .ae-payment-actions{max-width:none}.ae-order-top{align-items:flex-start}.ae-order-total{font-size:16px}}

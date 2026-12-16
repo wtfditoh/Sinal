@@ -32,7 +32,10 @@ function rowCard(scope,kind,item,index){
   <div class="evb-card-head"><b>Produto ${index+1}</b>${remove}</div>
   <div class="evb-grid">${field("Nome do produto","nome",item.nome)}${field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field("Estoque","estoque",item.estoque ?? "","number","Sem limite")}</div>
   ${field("Descrição (opcional)","descricao",item.descricao)}
-  <small class="evb-hint">Vincule este produto a uma opção “Só produto” ou a um combo para controlar venda, estoque e retirada.</small>
+  ${field("Foto do produto (link da imagem)","imagem",item.imagem||"","url","https://...")}
+  <label class="evb-field"><span>Ou envie uma foto do aparelho</span><input type="file" accept="image/*" data-product-image></label>
+  <label class="evb-field"><span>Sabores / opções (um por linha, opcional)</span><textarea data-key="sabores" rows="3" placeholder="Frango&#10;Frango com catupiry&#10;Queijo">${esc(Array.isArray(item.sabores)?item.sabores.join("\n"):item.sabores||"")}</textarea></label>
+  <small class="evb-hint">Ex.: cadastre Coxinha, coloque a foto e informe os sabores. Na cantina, a pessoa escolhe o sabor antes de adicionar à sacola.</small>
  </article>`;
 }
 function normalize(kind,items){
@@ -113,7 +116,7 @@ function get(scope){
  const tickets=s.tickets.map(({_id,...x})=>({...x,id:x.id||uid(),itensInclusos:Array.isArray(x.itensInclusos)?x.itensInclusos.map(y=>({produtoId:y.produtoId,quantidade:Math.max(1,Number(y.quantidade)||1)})):[],nome:String(x.nome||"").trim(),preco:x.tipo==="produto"?s.products.reduce((sum,p)=>{const inc=(x.itensInclusos||[]).find(y=>String(y.produtoId)===String(p.id));return sum+(inc?(num(p.preco))*Math.max(1,Number(inc.quantidade)||1):0);},0):(Number(String(x.preco??0).replace(",","."))||0),vagas:x.vagas===""||x.vagas==null?null:Math.max(0,Number(x.vagas)||0),tipo:["acesso","produto","combo"].includes(String(x.tipo).toLowerCase())?String(x.tipo).toLowerCase():"acesso"})).filter(x=>x.nome);
  const schedule=s.schedule.map(({_id,...x})=>({dia:String(x.dia||"").trim(),hora:String(x.hora||"").trim(),titulo:String(x.titulo||"").trim()})).filter(x=>x.titulo);
  const faq=s.faq.map(({_id,...x})=>({p:String(x.p||"").trim(),r:String(x.r||"").trim()})).filter(x=>x.p&&x.r);
- const products=s.products.map(({_id,...x})=>({...x,id:x.id||uid(),nome:String(x.nome||"").trim(),preco:Number(String(x.preco??0).replace(",","."))||0,estoque:x.estoque===""||x.estoque==null?null:Math.max(0,Number(x.estoque)||0),descricao:String(x.descricao||"").trim()})).filter(x=>x.nome);
+ const products=s.products.map(({_id,...x})=>({...x,id:x.id||uid(),nome:String(x.nome||"").trim(),preco:Number(String(x.preco??0).replace(",","."))||0,estoque:x.estoque===""||x.estoque==null?null:Math.max(0,Number(x.estoque)||0),descricao:String(x.descricao||"").trim(),imagem:String(x.imagem||"").trim(),sabores:(Array.isArray(x.sabores)?x.sabores:String(x.sabores||"").split("\n")).map(v=>String(v).trim()).filter(Boolean).slice(0,20)})).filter(x=>x.nome);
  return {ingressos:tickets,programacao:schedule,faq,produtos:products};
 }
 function clear(scope){set(scope,{});}

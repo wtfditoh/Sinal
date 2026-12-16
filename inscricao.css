@@ -237,3 +237,18 @@ details>div{padding:0 18px 18px;color:var(--dim);line-height:1.6}.sessao{display
     justify-content: space-between;
   }
 }
+
+/* Apresentação visual dos itens na cantina */
+.tk-cantina{overflow:hidden;align-items:stretch;padding:12px;gap:12px}
+.tk-photo{grid-column:1/-1;width:100%;aspect-ratio:16/8;overflow:hidden;border-radius:15px;background:var(--bg)}
+.tk-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.tk-cantina:active .tk-photo img{transform:scale(1.025)}
+.tk-cantina .tk-info{padding:3px 2px 2px}
+.tk-cantina .tk-heading h3{font-size:17px}
+.tk-cantina .tk-type{background:color-mix(in srgb,var(--p) 12%,transparent);color:var(--p)}
+@media(max-width:600px){.tk-cantina{grid-template-columns:minmax(0,1fr) 116px;grid-template-rows:auto auto auto}.tk-photo{grid-column:1/-1;grid-row:1;aspect-ratio:16/7}.tk-cantina .tk-info{display:contents}.tk-cantina .tk-heading{grid-column:1;grid-row:2}.tk-cantina .tk-side{grid-column:2;grid-row:2}}
+
+.tk-flavor{display:grid;gap:6px;margin-top:10px;max-width:100%;font-size:11px;font-weight:800;color:var(--dim)}
+.tk-flavor select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font:600 13px "Plus Jakarta Sans",system-ui,sans-serif}
+
+@media(max-width:600px){.tk-cantina .tk-flavor{grid-column:1/-1;grid-row:3}.tk-cantina .tk-description{grid-column:1/-1}}

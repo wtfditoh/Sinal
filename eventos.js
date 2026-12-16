@@ -9,6 +9,8 @@ import {
   collection, query, orderBy, onSnapshot, doc, getDoc, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+let eventosEmTela = [];
+const snapshotEventoPorId = id => eventosEmTela.find(e => e.id === id);
 const MESES_ABREV = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const DIAS_ABREV = ["dom","seg","ter","qua","qui","sex","sáb"];
 
@@ -51,10 +53,13 @@ function carregarEventos() {
     // Só mostra eventos de hoje pra frente (eventos passados somem sozinhos)
     const hoje = new Date(); hoje.setHours(0,0,0,0);
     const eventos = snapshot.docs.filter((d) => {
-      const dt = d.data().data?.toDate();
+      const dados=d.data();
+      if(dados.modo==="cantina") return dados.inscricoesAbertas !== false;
+      const dt = dados.data?.toDate();
       return dt && dt >= hoje;
     });
 
+    eventosEmTela = eventos.map(d => ({id:d.id,...d.data()}));
     if (eventos.length === 0) {
       container.innerHTML = "";
       empty.style.display = "block";
@@ -65,8 +70,9 @@ function carregarEventos() {
     container.innerHTML = eventos.map((docSnap, index) => {
       const e = docSnap.data();
       const id = docSnap.id;
+      const cantina = e.modo === "cantina";
       const dias = diasRestantes(e.data);
-      const label = dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : `Em ${dias} dias`;
+      const label = cantina ? "Pedidos abertos" : dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : `Em ${dias} dias`;
       const d = e.data.toDate();
       const meta = [e.horario ? "🕖 " + escapeHtml(e.horario) : "", e.local ? "📍 " + escapeHtml(e.local) : ""].filter(Boolean).join(" · ");
       return `
@@ -74,23 +80,23 @@ function carregarEventos() {
           ${e.banner ? `<div class="ev-banner"><img src="${escapeHtml(e.banner)}" alt="" loading="lazy"></div>` : ""}
           <div class="ev-corpo">
             <div class="ev-topo">
-              <div class="esc-data"><small>${DIAS_ABREV[d.getDay()].toUpperCase()}</small><b>${String(d.getDate()).padStart(2, "0")}</b><small>${MESES_ABREV[d.getMonth()].toUpperCase()}</small></div>
+              ${cantina ? '<div class="esc-data ev-cantina-icon"><span>🥟</span><small>CANTINA</small></div>' : `<div class="esc-data"><small>${DIAS_ABREV[d.getDay()].toUpperCase()}</small><b>${String(d.getDate()).padStart(2, "0")}</b><small>${MESES_ABREV[d.getMonth()].toUpperCase()}</small></div>`}
               <div class="grow">
                 <span class="ev-chip ${dias === 0 ? "hoje" : ""}">${label}</span>
                 <h2 class="ev-nome">${escapeHtml(e.nome)}</h2>
-                ${meta ? `<p class="ev-meta">${meta}</p>` : ""}
+                ${cantina ? '<p class="ev-meta">🥟 Cardápio e reservas pelo SINAL</p>' : meta ? `<p class="ev-meta">${meta}</p>` : ""}
               </div>
             </div>
-            ${e.descricao ? `<p class="ev-desc">${escapeHtml(e.descricao)}</p>` : ""}
+            ${e.descricao ? `<p class="ev-desc">${escapeHtml(e.descricao)}</p>` : cantina ? '<p class="ev-desc">Escolha seus produtos, monte sua sacola e faça seu pedido de forma simples.</p>' : ""}
             ${e.inscricoesAbertas ? `
               <div class="ev-insc">
-                <div class="ev-insc-topo"><span class="ev-insc-cont" data-cont="${id}" data-vagas="${e.vagas || ""}">Inscrições abertas</span></div>
+                <div class="ev-insc-topo">${cantina ? '<span class="ev-insc-cont">Pedidos abertos · escolha seus produtos</span>' : `<span class="ev-insc-cont" data-cont="${id}" data-vagas="${e.vagas || ""}">Inscrições abertas</span>`}</div>
                 ${e.vagas ? `<span class="x-barra"><span data-barra="${id}"></span></span>` : ""}
-                <a class="btn btn-primary ev-participar" href="inscricao.html?e=${id}">Quero participar</a>
+                <a class="btn btn-primary ev-participar" href="inscricao.html?e=${id}">${cantina ? "Ver cardápio e pedir" : "Quero participar"}</a>
                 <div class="ev-insc-acoes">
                   <button class="btn" data-copiar="${id}" type="button">Copiar link</button>
                   <button class="btn" data-compartilhar="${id}" data-nome="${escapeHtml(e.nome)}" type="button">WhatsApp</button>
-                  <button class="btn" data-lista="${id}" data-nome="${escapeHtml(e.nome)}" type="button" style="display:none;">Ver inscritos</button>
+                  <button class="btn" data-lista="${id}" data-nome="${escapeHtml(e.nome)}" type="button" style="display:none;">${cantina ? "Ver pedidos" : "Ver inscritos"}</button>
                   ${e.banner ? `<button class="btn" data-baixar="${escapeHtml(e.banner)}" data-nome="${escapeHtml(e.nome)}" type="button">Baixar banner</button>` : ""}
                 </div>
                 <div class="ev-lista" id="lista-${id}" style="display:none;"></div>
@@ -135,7 +141,8 @@ function ativarInscricoes(container) {
   container.querySelectorAll("[data-compartilhar]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const url = `${location.origin}/evento/${encodeURIComponent(btn.dataset.compartilhar)}`;
-      const texto = `🎉 ${btn.dataset.nome}\nConfira as informações e faça sua inscrição:\n${url}`;
+      const evento = snapshotEventoPorId(btn.dataset.compartilhar);
+      const texto = evento?.modo === "cantina" ? `🥟 *${btn.dataset.nome}*\n\nTem coisa gostosa te esperando! 😋\nConfira o cardápio, escolha seus produtos e faça sua reserva:\n${url}\n\nCompartilhe com a família! ✨` : `🎉 *${btn.dataset.nome}*\n\nConfira as informações e faça sua inscrição:\n${url}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     });
   });
@@ -144,12 +151,15 @@ function ativarInscricoes(container) {
       const box = document.getElementById("lista-" + btn.dataset.lista);
       if (box.style.display !== "none") { box.style.display = "none"; return; }
       const snap = await getDocs(collection(db, "eventos", btn.dataset.lista, "inscricoes"));
-      const itens = snap.docs.map((d) => d.data()).filter(i=>i.permiteEntrada!==false).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+      const info=snapshotEventoPorId(btn.dataset.lista);
+      const itens = snap.docs.map((d) => d.data()).filter(i=>info?.modo==="cantina"||i.permiteEntrada!==false).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
       box.innerHTML = itens.length ? itens.map((i) => {
-        const tel = String(i.telefone || "").replace(/\D/g, "");
+        const tel = String(i.telefone || "").replace(/\D/g, "").replace(/^55/,"");
         const total = 1 + (i.acompanhantes || 0);
-        return `<div class="ev-pessoa"><div><b>${escapeHtml(i.nome)}</b><small>${total > 1 ? "+" + (total - 1) + " acompanhante(s)" : "sozinho(a)"}${i.ingresso ? " · " + escapeHtml(i.ingresso) : ""}${i.status ? " · " + escapeHtml(i.status) : ""}${i.obs ? " · " + escapeHtml(i.obs) : ""}</small></div><a href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a></div>`;
-      }).join("") : '<div class="ev-pessoa"><small>Ninguém se inscreveu ainda.</small></div>';
+        const resumo=(i.itensEntregas||[]).map(x=>`${x.quantidade}x ${x.nome}${x.variacao?" · "+x.variacao:""}`).join(", ");
+        const detalhe=info?.modo==="cantina"?`${resumo||"Pedido"} · ${i.status||"aguardando pagamento"}`:`${total > 1 ? "+" + (total - 1) + " acompanhante(s)" : "sozinho(a)"}${i.ingresso ? " · " + escapeHtml(i.ingresso) : ""}${i.status ? " · " + escapeHtml(i.status) : ""}${i.obs ? " · " + escapeHtml(i.obs) : ""}`;
+        return `<div class="ev-pessoa"><div><b>${escapeHtml(i.nome)}</b><small>${escapeHtml(detalhe)}</small></div>${tel?`<a href="https://wa.me/55${tel}" target="_blank" rel="noopener">WhatsApp</a>`:""}</div>`;
+      }).join("") : '<div class="ev-pessoa"><small>Nenhum pedido ou inscrição ainda.</small></div>';
       box.style.display = "block";
     });
   });

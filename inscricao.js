@@ -8,6 +8,7 @@ const MAX = 10; // limite por pedido (regra do Firestore)
 const brl = (n) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (s) => { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); };
 let ev = null, ocupadas = 0, ingressos = [], qtd = [], produtos = [], inicio = null, aberto = false, timer = null;
+const saboresSelecionados = {};
 
 // A página inteira usa a identidade cromática salva no evento. Se não houver
 // cor salva, usa a cor do cartaz; se a imagem não puder ser lida, usa o nome.
@@ -80,13 +81,22 @@ async function carregar() {
 }
 
 function desenhar() {
-  $("blRecuperar").hidden = !ev.controleEntrada;
+  $("blRecuperar").hidden = !ev.controleEntrada || ev.modo === "cantina";
   inicio = dataInicio(ev);
   $("carregando").hidden = true; $("evento").hidden = false;
-  document.title = `${ev.nome} · Inscrição`;
+  const modoCantina = ev.modo === "cantina";
+  document.title = `${ev.nome} · ${modoCantina ? "Cantina" : "Inscrição"}`;
+  if (modoCantina) {
+    $("chipStatus").textContent = ev.inscricoesAbertas === false ? "Pedidos encerrados" : "Pedidos abertos";
+    $("evQuando").textContent = "🥟 Faça seu pedido";
+    $("evLocal").textContent = ev.local ? "📍 " + ev.local : "";
+    $("ingressos").querySelector("h2").textContent = "Escolha seus produtos";
+    $("ingressos").querySelector(".sub").textContent = "Toque nos itens, escolha a quantidade e monte sua sacola.";
+    $("topCta").textContent = "Fazer pedido";
+  }
   $("evNome").textContent = ev.nome;
   const dia = inicio.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  $("evQuando").textContent = "📅 " + dia.charAt(0).toUpperCase() + dia.slice(1) + (ev.horario ? ` · ${ev.horario}` : "");
+  if (!modoCantina) $("evQuando").textContent = "📅 " + dia.charAt(0).toUpperCase() + dia.slice(1) + (ev.horario ? ` · ${ev.horario}` : "");
   if (ev.local) $("evLocal").textContent = "📍 " + ev.local;
   if (ev.descricao) $("evDesc").textContent = ev.descricao; else $("evDesc").hidden = true;
   const imagensGaleria = [...new Set((ev.galeria || []).filter(Boolean))].slice(0, 12);
@@ -111,7 +121,7 @@ function desenhar() {
   ingressos = (ev.ingressos && ev.ingressos.length ? ev.ingressos : [{ id:"legacy-ticket-0", nome: "Inscrição", preco: 0 }]).map((t,i) => ({ ...t, id:t.id||`legacy-ticket-${i}`, nome: t.nome || "Ingresso", preco: Number(t.preco) || 0, vagas: t.vagas == null ? null : Math.max(0,Number(t.vagas)-Number((ev.ingressosVendidos||{})[t.id||`legacy-ticket-${i}`]||0)), tipo:t.tipo||"acesso", itensInclusos:Array.isArray(t.itensInclusos)?t.itensInclusos:[] }));
   qtd = ingressos.map(() => 0);
   const livres = ev.vagas ? Math.max(0, ev.vagas - ocupadas) : Infinity;
-  const passou = inicio < new Date(Date.now() - 6 * 3600 * 1000);
+  const passou = ev.modo !== "cantina" && inicio < new Date(Date.now() - 6 * 3600 * 1000);
   const temOpcaoProduto = ingressos.some(t=>t.tipo==="produto");
   const motivo = !ev.inscricoesAbertas ? "As inscrições deste evento não estão abertas." : passou ? "Este evento já aconteceu." : livres <= 0 && !temOpcaoProduto ? "As vagas acabaram. Fale com a equipe para entrar na lista de espera." : "";
   aberto = !motivo;
@@ -122,14 +132,24 @@ function desenhar() {
     $("topCta").hidden = false;
     $("listaIngressos").innerHTML = ingressos.map((t, i) => {
       const inclusos=(t.itensInclusos||[]).map(x=>{const p=produtos.find(y=>String(y.id)===String(x.produtoId));return p?`${Math.max(1,Number(x.quantidade)||1)}x ${p.nome}`:null;}).filter(Boolean);
-      const tipoLabel=t.tipo==="produto"?"Retirada no evento":t.tipo==="combo"?"Entrada + itens inclusos":"Acesso ao evento";
+      const tipoLabel=modoCantina?"Disponível para pedido":t.tipo==="produto"?"Retirada no evento":t.tipo==="combo"?"Entrada + itens inclusos":"Acesso ao evento";
+      const produtoPrincipal=(t.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(t.itensInclusos[0].produtoId)):null;
+      const fotoProduto=produtoPrincipal?.imagem||"";
+      const sabores=Array.isArray(produtoPrincipal?.sabores)?produtoPrincipal.sabores:[];
+      const seletorSabor=modoCantina&&sabores.length?`<label class="tk-flavor"><span>Escolha o sabor</span><select data-sabor="${i}" required ${qtd[i]>0?"disabled":""}><option value="">Selecione uma opção</option>${sabores.map(s=>`<option value="${esc(s)}" ${saboresSelecionados[i]===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
       const estoqueOpcao=(t.itensInclusos||[]).length?Math.min(MAX,...(t.itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));})):MAX;
       const configInvalida=["produto","combo"].includes(t.tipo)&&!inclusos.length;
       const semEstoque=(t.itensInclusos||[]).length>0&&estoqueOpcao<=0;
-      return `<article class="tk"><div class="tk-info"><div class="tk-heading"><h3>${esc(t.nome)}</h3><span class="tk-type ${t.tipo==="produto"?"is-product":t.tipo==="combo"?"is-combo":""}">${tipoLabel}</span></div>${inclusos.length?`<div class="tk-includes"><span>Inclui</span>${inclusos.map(x=>`<em>${esc(x)}</em>`).join("")}</div>`:""}${t.descricao?`<p class="tk-description">${esc(t.descricao)}</p>`:""}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="tk-side"><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(t.nome)}">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(t.nome)}" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div></article>`;
+      return `<article class="tk ${modoCantina?"tk-cantina":""}">${fotoProduto?`<div class="tk-photo"><img src="${esc(fotoProduto)}" alt="${esc(t.nome)}" loading="lazy" onerror="this.parentElement.remove()"></div>`:""}<div class="tk-info"><div class="tk-heading"><h3>${esc(t.nome)}</h3><span class="tk-type ${t.tipo==="produto"?"is-product":t.tipo==="combo"?"is-combo":""}">${tipoLabel}</span></div>${inclusos.length?`<div class="tk-includes"><span>Inclui</span>${inclusos.map(x=>`<em>${esc(x)}</em>`).join("")}</div>`:""}${t.descricao?`<p class="tk-description">${esc(t.descricao)}</p>`:""}${seletorSabor}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="tk-side"><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(t.nome)}">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(t.nome)}" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div></article>`;
     }).join("");
+    $("listaIngressos").addEventListener("change", e => {
+      const select=e.target.closest("[data-sabor]"); if(select){saboresSelecionados[Number(select.dataset.sabor)]=select.value;select.setCustomValidity("");}
+    });
     $("listaIngressos").addEventListener("click", (e) => {
       const b = e.target.closest("[data-q]"); if (!b) return;
+      const index=Number(b.dataset.q);
+      const prodRef=(ingressos[index]?.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(ingressos[index].itensInclusos[0].produtoId)):null;
+      if(b.dataset.d==="1"&&modoCantina&&Array.isArray(prodRef?.sabores)&&prodRef.sabores.length&&!saboresSelecionados[index]){const sel=$(`[data-sabor="${index}"]`);if(sel){sel.focus();sel.reportValidity();}return;}
       const i = +b.dataset.q, d = +b.dataset.d, novo = qtd[i] + d;
       const isProduto = ingressos[i]?.tipo === "produto";
       const limitesEstoque=(ingressos[i].itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));});
@@ -139,11 +159,13 @@ function desenhar() {
           (d > 0 && isProduto && novo > limiteProduto) ||
           (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres)) ||
           (d > 0 && totalRegistrosPedido() + (isProduto ? (qtd[i] === 0 ? 1 : 0) : 1) > MAX)) return;
-      qtd[i] = novo; $("q" + i).textContent = novo; barra();
+      qtd[i] = novo; $("q" + i).textContent = novo;
+      const seletor=$(`[data-sabor="${i}"]`); if(seletor) seletor.disabled=novo>0;
+      barra();
     });
     $("barra").hidden = false;
   }
-  if (inicio > new Date()) { $("contagem").hidden = false; relogio(); timer = setInterval(relogio, 1000); }
+  if (inicio > new Date() && !modoCantina) { $("contagem").hidden = false; relogio(); timer = setInterval(relogio, 1000); }
 
   if (ev.programacao?.length) {
     const grupos = {}; ev.programacao.forEach((p) => (grupos[p.dia || "Programação"] ||= []).push(p));
@@ -186,7 +208,7 @@ $("barBtn").addEventListener("click", () => {
 
 let lista = [];
 function montarForm() {
-  lista = []; ingressos.forEach((t, i) => { if(t.tipo==="produto"&&qtd[i]>0)lista.push({...t,ingressoIndex:i,pedidoQuantidade:qtd[i]});else for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i,pedidoQuantidade:1}); });
+  lista = []; ingressos.forEach((t, i) => { if(t.tipo==="produto"&&qtd[i]>0)lista.push({...t,ingressoIndex:i,pedidoQuantidade:qtd[i],variacao:saboresSelecionados[i]||""});else for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i,pedidoQuantidade:1,variacao:saboresSelecionados[i]||""}); });
   const tamanhos = Array.isArray(ev.tamanhosCamisa) ? ev.tamanhosCamisa.filter(Boolean) : [];
   const somenteProdutos = lista.length>0 && lista.every(t=>t.tipo==="produto");
   const temProdutoCamisa=lista.some(t=>(t.itensInclusos||[]).some(x=>/camis(a|eta)/i.test(produtos.find(p=>String(p.id)===String(x.produtoId))?.nome||"")));
@@ -207,6 +229,8 @@ function validar() {
   const e = $("formErro"); e.textContent = "";
   const ps = lerForm();
   for (let i = 0; i < ps.length; i++) {
+    const prodRef=(ps[i].ing.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(ps[i].ing.itensInclusos[0].produtoId)):null;
+    if(ev.modo==="cantina"&&Array.isArray(prodRef?.sabores)&&prodRef.sabores.length&&!ps[i].ing.variacao)return(e.textContent=`Escolha o sabor de ${ps[i].ing.nome}.`,false);
     if (ps[i].nome.length < 2) return (e.textContent = `Confira o nome informado.`, false);
     const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `WhatsApp inválido (com DDD).`, false);
     if (["produto","combo"].includes(ps[i].ing.tipo) && !(ps[i].ing.itensInclusos||[]).length) return (e.textContent = `A opção “${ps[i].ing.nome}” ainda não tem produtos vinculados.`, false);
@@ -281,13 +305,18 @@ function gerarPixCopiaECola(chave, nome, cidade, valor) {
 }
 
 function montarPagamento() {
-  const linhas = ingressos.map((t, i) => qtd[i] ? `<div><span>${qtd[i]}x ${esc(t.nome)}</span><span>${brl(t.preco * qtd[i])}</span></div>` : "").join("");
+  const linhas = ingressos.map((t, i) => {
+    if(!qtd[i])return "";
+    const prodRef=(t.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(t.itensInclusos[0].produtoId)):null;
+    const detalhe=ev.modo==="cantina"&&prodRef&&saboresSelecionados[i]?` · ${saboresSelecionados[i]}`:"";
+    return `<div><span>${qtd[i]}x ${esc(t.nome+detalhe)}</span><span>${brl(t.preco * qtd[i])}</span></div>`;
+  }).join("");
   $("resumo").innerHTML = `<h3 style="margin:0 0 8px">Resumo do pedido</h3>${linhas}<div class="tot"><span>Total a pagar</span><span>${brl(total())}</span></div>`;
   const pixPayload = ev.pix ? gerarPixCopiaECola(ev.pix, ev.pixNome, ev.pixCidade, total()) : null;
   const qrPixUrl = pixPayload ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data=${encodeURIComponent(pixPayload)}` : "";
   $("boxPix").innerHTML = ev.pix
-    ? `<h3 style="margin:0">Pagamento via Pix</h3><p>Escaneie o QR Code ou copie o código Pix. O valor já está preenchido: <b>${brl(total())}</b>. Sua inscrição ficará aguardando a confirmação da equipe.</p>${pixPayload ? `<div class="pix-qr-wrap"><img class="pix-qr" src="${qrPixUrl}" alt="QR Code Pix no valor de ${brl(total())}"/><span>PIX · ${brl(total())}</span></div><label class="pix-copy-label" for="pixCopiaCola">Pix copia e cola</label><textarea id="pixCopiaCola" readonly rows="4">${esc(pixPayload)}</textarea><button class="btn sec" id="pixCopiar" type="button" style="width:100%">Copiar código Pix</button>` : `<p class="pix-config-alert">Para gerar o QR Code com valor, o organizador precisa preencher o nome do titular e a cidade no cadastro do evento. Por enquanto, você pode copiar a chave Pix.</p><code id="pixChave">${esc(ev.pix)}</code><button class="btn sec" id="pixCopiarChave" type="button" style="width:100%">Copiar chave Pix</button>`}<button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">Já paguei — concluir inscrição</button>`
-    : `<p>O pagamento deste evento é combinado com a equipe. Conclua para reservar sua vaga e fale com a organização pelo WhatsApp.</p><button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">Concluir inscrição</button>`;
+    ? `<h3 style="margin:0">Pagamento via Pix</h3><p>Escaneie o QR Code ou copie o código Pix. O valor já está preenchido: <b>${brl(total())}</b>. ${ev.modo === "cantina" ? "Seu pedido ficará aguardando a confirmação da equipe." : "Sua inscrição ficará aguardando a confirmação da equipe."}</p>${pixPayload ? `<div class="pix-qr-wrap"><img class="pix-qr" src="${qrPixUrl}" alt="QR Code Pix no valor de ${brl(total())}"/><span>PIX · ${brl(total())}</span></div><label class="pix-copy-label" for="pixCopiaCola">Pix copia e cola</label><textarea id="pixCopiaCola" readonly rows="4">${esc(pixPayload)}</textarea><button class="btn sec" id="pixCopiar" type="button" style="width:100%">Copiar código Pix</button>` : `<p class="pix-config-alert">Para gerar o QR Code com valor, o organizador precisa preencher o nome do titular e a cidade no cadastro do evento. Por enquanto, você pode copiar a chave Pix.</p><code id="pixChave">${esc(ev.pix)}</code><button class="btn sec" id="pixCopiarChave" type="button" style="width:100%">Copiar chave Pix</button>`}<button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">${ev.modo === "cantina" ? "Já paguei — finalizar pedido" : "Já paguei — concluir inscrição"}</button>`
+    : `<p>${ev.modo === "cantina" ? "O pagamento será combinado com a equipe. Conclua para registrar seu pedido." : "O pagamento deste evento é combinado com a equipe. Conclua para reservar sua vaga e fale com a organização pelo WhatsApp."}</p><button class="btn" id="pixOk" type="button" style="width:100%;margin-top:12px">${ev.modo === "cantina" ? "Confirmar meu pedido" : "Concluir inscrição"}</button>`;
   $("pixOk").addEventListener("click", concluir);
   $("pixCopiar")?.addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(pixPayload); e.target.textContent = "Código Pix copiado ✓"; } catch { $("pixCopiaCola").focus(); $("pixCopiaCola").select(); alert("Copie o código Pix selecionado."); } });
   $("pixCopiarChave")?.addEventListener("click", async (e) => { try { await navigator.clipboard.writeText(ev.pix); e.target.textContent = "Chave copiada ✓"; } catch { prompt("Copie a chave Pix:", ev.pix); } });
@@ -307,7 +336,7 @@ async function concluir() {
       if (credencial) linksIngressos.push({ nome:p.nome, telefone:p.tel, codigo:codigoRecuperacao, token:credencial.token, url:`${location.origin}/ingresso.html?e=${encodeURIComponent(eventoId)}&t=${credencial.token}` });
       participantes.push({
         nome:p.nome,telefone:p.tel,email:p.email,obs:p.obs,tamanhoCamisa:p.tamanhoCamisa,
-        ingressoId:p.ing.id,ingressoIndex:p.ing.ingressoIndex,quantidadeOpcao:p.ing.pedidoQuantidade||1,
+        ingressoId:p.ing.id,ingressoIndex:p.ing.ingressoIndex,quantidadeOpcao:p.ing.pedidoQuantidade||1,variacao:p.ing.variacao||null,
         ...(credencial?{ticketId:credencial.ticketId,ticketTokenHash:credencial.hash,recoveryCodeHash}:{})
       });
     }
@@ -338,8 +367,10 @@ function sucesso(nome, n, valor, linksIngressos = [], somenteProdutos = false) {
   clearInterval(timer);
   ["ingressos", "identificacao", "pagamento", "contagem", "barra"].forEach((id) => { $(id).hidden = true; });
   $("sucesso").hidden = false;
-  $("sucTitulo").textContent = valor > 0 ? "Quase lá!" : (somenteProdutos ? "Pedido registrado!" : "Inscrição confirmada!");
-  $("sucTexto").textContent = somenteProdutos
+  $("sucTitulo").textContent = ev.modo === "cantina" ? (valor > 0 ? "Pedido recebido!" : "Reserva confirmada!") : valor > 0 ? "Quase lá!" : (somenteProdutos ? "Pedido registrado!" : "Inscrição confirmada!");
+  $("sucTexto").textContent = ev.modo === "cantina"
+    ? `${nome.split(" ")[0]}, recebemos seu pedido! ${valor>0?"Assim que a equipe confirmar o Pix, sua reserva estará confirmada.":"Sua reserva está confirmada. Obrigado por apoiar nossa igreja!"}`
+    : somenteProdutos
     ? `${nome.split(" ")[0]}, seu pedido de produtos foi registrado. ${valor>0?"Assim que a equipe confirmar o Pix, o QR Code de retirada será liberado.":"Seu QR Code de retirada já está disponível abaixo."}`
     : `${nome.split(" ")[0]}, ${n > 1 ? `reservamos ${n} lugares` : "seu lugar está reservado"}.` + (valor > 0 ? " Assim que a equipe conferir o Pix, sua inscrição é confirmada." : " Te esperamos lá!") + (ev.controleEntrada ? (valor > 0 ? " Após a confirmação do pagamento, seu ingresso ficará disponível neste link." : " Seu ingresso com QR Code já está disponível abaixo.") : "");
   const areaIngresso = $("areaComprovante");
@@ -350,10 +381,12 @@ function sucesso(nome, n, valor, linksIngressos = [], somenteProdutos = false) {
     areaIngresso.querySelectorAll("[data-copy-ticket]").forEach(btn => btn.addEventListener("click", async () => { const item = linksIngressos[Number(btn.dataset.copyTicket)]; try { await navigator.clipboard.writeText(item.url); btn.textContent = "Link copiado ✓"; } catch { prompt("Copie seu link individual:", item.url); } }));
   }
   const fim = new Date(inicio.getTime() + 2 * 3600 * 1000);
-  $("btnAgenda").hidden = somenteProdutos;
+  $("btnAgenda").hidden = somenteProdutos || ev.modo === "cantina";
   $("btnAgenda").href = "https://calendar.google.com/calendar/render?action=TEMPLATE" + `&text=${encodeURIComponent(ev.nome)}&dates=${fmtCal(inicio)}/${fmtCal(fim)}` + `&location=${encodeURIComponent(ev.endereco || ev.local || "")}&details=${encodeURIComponent(ev.descricao || "")}`;
   const linkCompartilhavel = `${location.origin}/evento/${encodeURIComponent(eventoId)}`;
-  $("btnZap").href = "https://wa.me/?text=" + encodeURIComponent(`Bora? ${ev.nome} — faça sua inscrição: ${linkCompartilhavel}`);
+  $("btnZap").hidden = false;
+  $("btnZap").textContent = ev.modo === "cantina" ? "Compartilhar cardápio" : "Compartilhar evento";
+  $("btnZap").href = "https://wa.me/?text=" + encodeURIComponent(ev.modo === "cantina" ? `🥟 *${ev.nome}*\n\nTem coisa gostosa te esperando! 😋\nConfira o cardápio, escolha seus produtos e faça sua reserva por aqui:\n${linkCompartilhavel}\n\nCompartilhe com a família! ✨` : `🎉 *${ev.nome}*\n\nConfira as informações e faça sua inscrição:\n${linkCompartilhavel}`);
   if (valor > 0 && ev.whatsapp) {
     const a = document.createElement("a"); a.className = "btn zap"; a.target = "_blank"; a.rel = "noopener"; a.style.marginTop = "10px"; a.textContent = "Enviar comprovante no WhatsApp";
     a.href = `https://wa.me/55${ev.whatsapp}?text=${encodeURIComponent(`Olá! Segue o comprovante da inscrição de ${nome} em ${ev.nome} (${brl(valor)}).`)}`;

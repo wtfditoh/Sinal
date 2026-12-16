@@ -39,3 +39,5 @@
 .ev-card.colorido .ev-participar{background:#fff;color:hsl(var(--ev-h) 75% 28%);border:0;box-shadow:0 14px 28px -14px rgba(0,0,0,.55)}
 .ev-card.colorido .ev-insc-acoes .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
 .ev-card.colorido .ev-lista{background:rgba(0,0,0,.22)}.ev-card.colorido .ev-pessoa small{color:rgba(255,255,255,.7)}.ev-card.colorido .ev-pessoa+.ev-pessoa{border-top-color:rgba(255,255,255,.12)}
+
+.ev-cantina-icon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:66px;min-height:66px;border-radius:18px;background:rgba(255,190,90,.16);color:#f1a640}.ev-cantina-icon span{font-size:25px;line-height:1}.ev-cantina-icon small{font-size:9px;font-weight:900;letter-spacing:.08em}
