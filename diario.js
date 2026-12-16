@@ -57,11 +57,11 @@ function contar(elem, de, para) {
 function desenhar() {
   calcular();
   const vis = lista.filter(noPeriodo).filter((e) => e.tipo !== "saldo");
-  const ganhei = vis.filter((e) => e.valor < 0).reduce((t, e) => t - cents(e.valor), 0), recebi = vis.filter((e) => e.valor > 0).reduce((t, e) => t + cents(e.valor), 0);
+  const recebi = vis.filter((e) => e.valor > 0).reduce((t, e) => t + cents(e.valor), 0);
   const devem = pessoas.filter((p) => p.aberto < 0), receber = devem.reduce((t, p) => t - p.aberto, 0);
   contar($("saldo"), saldoAntes, receber); saldoAntes = receber;
   $("saldoSub").textContent = !lista.length ? "Comece anotando a primeira diária" : devem.length ? `${devem.length} pessoa${devem.length > 1 ? "s" : ""} ${devem.length > 1 ? "devem" : "deve"} a você` : "Tudo em dia ✅";
-  $("stGanhei").textContent = brl.format(ganhei / 100); $("stRecebi").textContent = brl.format(recebi / 100); $("stDiarias").textContent = vis.filter((e) => e.valor < 0).length;
+  $("stRecebi").textContent = brl.format(recebi / 100); $("stDiarias").textContent = vis.filter((e) => e.valor < 0).length;
   const antigo = lista.filter((e) => e.tipo === "saldo").reduce((t, e) => t + cents(e.valor), 0);
   $("antigo").hidden = !antigo; $("antigo").textContent = `Valor antigo anotado: ${brl.format(antigo / 100)}`;
 

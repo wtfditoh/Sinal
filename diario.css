@@ -52,3 +52,23 @@
 #confete{position:fixed;inset:0;z-index:90;pointer-events:none;width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){.hero .orb,.fab{animation:none}.lanc,.pessoa{animation:none}}
 .antigo{margin:12px 2px 0;font-size:12.5px;opacity:.85}@media(prefers-color-scheme:dark){.lanc .v.neg{color:#C4B8FF}}
+
+/* Refinamento do resumo do Diário */
+.page-diario main{max-width:760px;margin-inline:auto}
+.page-diario .hero{padding:23px 20px 18px;border-radius:28px;background:linear-gradient(145deg,#241078 0%,#5135d9 58%,#755cf0 100%);box-shadow:0 20px 44px -28px #3920bd}
+.page-diario .hero-label{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.page-diario .hero-label small{font-size:11px;letter-spacing:.09em;font-weight:800;opacity:.82}
+.page-diario .hero-dot{width:8px;height:8px;border-radius:50%;background:#9ef0c5;box-shadow:0 0 0 4px #9ef0c522}
+.page-diario .saldo{font-size:clamp(38px,11vw,52px);margin:0 0 5px}
+.page-diario .saldo-sub{max-width:34ch;min-height:0;margin:0 0 18px;font-size:13px;line-height:1.45;opacity:.86}
+.page-diario .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.page-diario .stats>div{min-width:0;padding:12px 13px;border-radius:17px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.17);backdrop-filter:blur(9px)}
+.page-diario .stats small{font-size:11px;line-height:1.35;min-height:2.7em;display:flex;align-items:center}
+.page-diario .stats b{font-size:17px;overflow-wrap:anywhere}
+.page-diario #periodo{position:sticky;top:calc(var(--topbar-h,60px) + 6px);z-index:8;padding:5px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 5px 18px #0000000a}
+.page-diario .dia{margin-top:20px}
+.page-diario .lanc{border-radius:17px;padding:12px 13px}
+.page-diario .pessoa{border-radius:21px}
+.page-diario .vazio{background:var(--card)}
+@media(max-width:380px){.page-diario .hero{padding:20px 16px 16px}.page-diario .stats{gap:7px}.page-diario .stats>div{padding:10px}.page-diario .stats b{font-size:15px}.page-diario .saldo{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.page-diario .hero .orb{animation:none}}
