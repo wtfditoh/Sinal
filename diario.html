@@ -9,6 +9,8 @@
 <section class="hero" id="hero"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
 <div class="hero-label"><span class="hero-dot"></span><small>AINDA FALTA RECEBER</small></div><div class="saldo" id="saldo">R$ 0,00</div><p class="saldo-sub" id="saldoSub">Soma das diárias que ainda não foram quitadas.</p>
 <div class="stats"><div><small>Já recebi no período</small><b id="stRecebi">R$ 0,00</b></div><div><small>Diárias lançadas</small><b id="stDiarias">0</b></div></div><p class="antigo" id="antigo" hidden></p></section>
+<section class="diario-tools"><button class="tool-btn" id="toggleCalendario"><span>▦</span><b>Calendário</b><small>Ver dias lançados</small></button><button class="tool-btn" id="abrirHistoricoGeral"><span>↗</span><b>Histórico</b><small>Consultar pessoas</small></button><button class="tool-btn" id="exportarPdf"><span>⇩</span><b>Exportar PDF</b><small>Relatório financeiro</small></button></section>
+<section class="cal-wrap" id="calWrap" hidden><div class="cal-head"><div><h2>Calendário de diárias</h2><p>Toque em um dia para ver os lançamentos.</p></div><div class="cal-nav"><button id="calAnterior" aria-label="Mês anterior">‹</button><b id="calMes"></b><button id="calProximo" aria-label="Próximo mês">›</button></div></div><div class="cal-grid" id="calGrid"></div><div class="cal-foot"><span><i class="dot-diaria"></i> Diária</span><span><i class="dot-pagamento"></i> Pagamento</span><button id="limparDia" hidden>Limpar filtro</button></div></section>
 <section id="rapidos" hidden><h2>Lançar rápido</h2><div class="chips" id="chipsRapidos"></div></section>
 <section id="pessoas" hidden><h2>Quem te deve</h2><div class="trilho" id="cartoesPessoas"></div></section>
 <nav class="seg" id="periodo" aria-label="Período"><button class="seg-btn" data-p="semana">Semana</button><button class="seg-btn ativo" data-p="mes">Mês</button><button class="seg-btn" data-p="tudo">Tudo</button></nav>
@@ -25,12 +27,13 @@
 <input id="fNota" placeholder="Onde ou observação (ex.: obra Comebom, lanchonete)" autocomplete="off">
 <div class="datas"><button type="button" data-d="0" class="on">Hoje</button><button type="button" data-d="-1">Ontem</button><input type="date" id="fData" aria-label="Outra data"></div>
 <div class="botoes"><button class="btn btn-excluir" id="fExcluir" hidden>Excluir</button><button class="btn btn-primary" id="fSalvar">Adicionar</button></div></div>
-<div class="sheet" id="folhaPagar" hidden role="dialog" aria-label="Receber pagamento"><div class="puxador"></div><h3 id="pagarTitulo">Pagamento</h3><p class="sub" id="pagarSub"></p>
-<div class="valor-box"><span>R$</span><input id="pgValor" inputmode="decimal" autocomplete="off"></div><div class="botoes"><button class="btn btn-primary" id="pgConfirmar">Confirmar pagamento ✅</button></div></div>
+<div class="sheet" id="folhaPagar" hidden role="dialog" aria-label="Receber pagamento"><div class="puxador"></div><h3 id="pagarTitulo">Registrar pagamento</h3><p class="sub" id="pagarSub"></p>
+<div class="valor-box"><span>R$</span><input id="pgValor" inputmode="decimal" autocomplete="off"></div><div class="botoes"><button class="btn btn-primary" id="pgConfirmar">Registrar pagamento</button></div></div>
 <div class="sheet" id="folhaImp" hidden role="dialog" aria-label="Importar"><div class="puxador"></div><h3>Importar do WhatsApp</h3>
 <p class="sub">Cole aqui suas anotações do jeito que estão. Eu entendo os dias da semana, os valores com + e - e o "pagou".</p>
 <textarea id="impTexto" rows="7" placeholder="[15/12, 11:47] Você: 420 - antigo&#10;- Sexta&#10;-50 Pai&#10;-50 Vanessa&#10;Pai pagou +150 ✅"></textarea>
 <button class="btn" id="impLer">Ler anotações</button><div id="impPrevia"></div><div class="botoes"><button class="btn btn-primary" id="impConfirmar" hidden>Importar</button></div></div>
+<div class="sheet" id="folhaHistorico" hidden role="dialog" aria-label="Histórico da pessoa"><div class="puxador"></div><div class="hist-top"><div><h3 id="histNome">Histórico</h3><p class="sub" id="histResumo"></p></div><button class="hist-fechar" id="histFechar" aria-label="Fechar">×</button></div><select id="histEscolher" class="hist-escolher" aria-label="Escolher pessoa"></select><div id="histLista"></div><button class="btn btn-primary hist-pagar" id="histPagar" hidden>Registrar pagamento</button></div>
 <div id="toast" role="status" hidden><span id="toastTxt"></span><button id="toastDesfazer" hidden>Desfazer</button></div>
 <canvas id="confete" aria-hidden="true"></canvas>
 </div><script type="module" src="diario.js"></script></body></html>

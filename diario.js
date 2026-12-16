@@ -1,6 +1,6 @@
 import { exigirLogin } from "./auth.js";
 import { auth, db } from "./firebase-config.js";
-import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { confirmarExclusao } from "./confirm.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ const matiz = (nome) => [...limpar(nome)].reduce((h, c) => (h * 31 + c.charCodeA
 const avatar = (nome) => { const a = el("div", { className: "avatar", textContent: (nome || "?")[0].toUpperCase() }); a.style.setProperty("--h", matiz(nome)); return a; };
 
 let col, lista = [], pessoas = [], periodo = "mes", editando = null, tipoSel = "saiu", abertoAntes = null, saldoAntes = 0, novoId = null, ultimoDesfazer = null;
-let tToast;
+let tToast, mesCalendario = new Date(new Date().getFullYear(), new Date().getMonth(), 1), diaSelecionado = null;
 const aviso = (msg, desfazer) => {
   $("toastTxt").textContent = msg; $("toast").hidden = false; $("toastDesfazer").hidden = !desfazer; ultimoDesfazer = desfazer || null;
   clearTimeout(tToast); tToast = setTimeout(() => ($("toast").hidden = true), desfazer ? 5500 : 3000);
@@ -83,13 +83,14 @@ function desenhar() {
   $("cartoesPessoas").replaceChildren(...pessoas.map((p, i) => {
     const c = el("div", { className: "pessoa" }, el("div", { className: "topo" }, avatar(p.quem), el("b", { textContent: p.quem })),
       el("div", { className: "deve", textContent: brl.format(Math.abs(p.aberto) / 100) }), el("small", { textContent: p.aberto < 0 ? `te deve · ${p.itens} diária${p.itens > 1 ? "s" : ""}` : "pagou a mais (adiantado)" }),
-      el("div", { className: "barra" }, el("i")), el("button", { className: "btn btn-primary", textContent: p.aberto < 0 ? "Recebi o pagamento" : "Acertar", onclick: () => abrirPagamento(p) }));
+      el("div", { className: "barra" }, el("i")), el("button", { className: "btn btn-primary", textContent: p.aberto < 0 ? "Recebi o pagamento" : "Acertar", onclick: () => abrirPagamento(p) }),
+      el("button", { className: "btn btn-outline hist-ver", textContent: "Ver histórico", onclick: () => abrirHistorico(p.quem) }));
     c.style.animationDelay = i * 70 + "ms"; requestAnimationFrame(() => c.querySelector(".barra i").style.setProperty("--w", (Math.abs(p.aberto) / maior) * 100 + "%")); return c;
   }));
 
   // linha do tempo por dia
   const dias = new Map();
-  for (const e of lista.filter(noPeriodo).sort((a, b) => b.data.localeCompare(a.data) || (b.criadoEm?.toMillis?.() || 0) - (a.criadoEm?.toMillis?.() || 0))) { if (!dias.has(e.data)) dias.set(e.data, []); dias.get(e.data).push(e); }
+  for (const e of lista.filter((e) => diaSelecionado ? e.data === diaSelecionado : noPeriodo(e)).sort((a, b) => b.data.localeCompare(a.data) || (b.criadoEm?.toMillis?.() || 0) - (a.criadoEm?.toMillis?.() || 0))) { if (!dias.has(e.data)) dias.set(e.data, []); dias.get(e.data).push(e); }
   let i = 0;
   $("linha").replaceChildren(...(dias.size ? [...dias].map(([d, es]) => {
     const dt = deIso(d), hoje = hojeIso(), rot = d === hoje ? "Hoje" : d === iso(somaDias(new Date(), -1)) ? "Ontem" : dt.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "short" }).replace(/-feira/i, "");
@@ -110,7 +111,7 @@ function desenhar() {
 
 // ---------- folha de lançamento ----------
 const abrir = (id) => { $("fundoSheet").hidden = false; $(id).hidden = false; };
-const fecharTudo = () => { $("fundoSheet").hidden = true; ["folha", "folhaPagar", "folhaImp"].forEach((x) => ($(x).hidden = true)); };
+const fecharTudo = () => { $("fundoSheet").hidden = true; ["folha", "folhaPagar", "folhaImp", "folhaHistorico"].forEach((x) => ($(x).hidden = true)); };
 $("fundoSheet").onclick = fecharTudo;
 const num = (t) => { const v = parseFloat(String(t).replace(/\./g, "").replace(",", ".")); return Number.isFinite(v) ? v : NaN; };
 
@@ -157,26 +158,29 @@ $("fSalvar").onclick = async () => {
   if (!quem && !eSaldo) return aviso("Diga quem paga.");
   const dados = { valor: Math.round(v * 100) / 100 * (tipoSel === "saiu" ? -1 : 1), quem: eSaldo ? "Saldo anterior" : quem.slice(0, 60), nota: $("fNota").value.trim().slice(0, 200), data: $("fData").value || hojeIso(), cobrar: !eSaldo, ...(eSaldo ? { tipo: "saldo" } : {}) };
   fecharTudo();
-  if (editando) { try { await updateDoc(doc(col, editando), dados); novoId = editando; } catch { aviso("Não foi possível salvar."); } }
-  else await salvar(dados, false);
+  if (editando) { const id = editando, anterior = lista.find((x) => x.id === id); try { await updateDoc(doc(col, id), dados); novoId = id; aviso("Lançamento atualizado", () => updateDoc(doc(col, id), Object.fromEntries(Object.entries(anterior || {}).filter(([k]) => k !== "id" && k !== "quitado"))).catch(() => aviso("Não foi possível desfazer."))); } catch { aviso("Não foi possível salvar."); } }
+  else await salvar(dados, true);
 };
 $("fExcluir").onclick = async () => {
   const e = lista.find((x) => x.id === editando);
   if (!(await confirmarExclusao(`Excluir "${e?.quem}" de ${brl.format(Math.abs(e?.valor || 0))}?`))) return;
-  fecharTudo(); deleteDoc(doc(col, editando)).catch(() => aviso("Não foi possível excluir."));
+  fecharTudo(); const id = editando; const copia = Object.fromEntries(Object.entries(e || {}).filter(([k]) => k !== "id" && k !== "quitado"));
+  try { await deleteDoc(doc(col, id)); aviso("Lançamento excluído", () => setDoc(doc(col, id), copia).catch(() => aviso("Não foi possível restaurar o lançamento."))); }
+  catch { aviso("Não foi possível excluir."); }
 };
 
 // ---------- receber pagamento ----------
 let pagando = null;
 function abrirPagamento(p) {
   pagando = p; $("pagarTitulo").textContent = p.aberto < 0 ? `${p.quem} pagou?` : `Acertar com ${p.quem}`;
-  $("pagarSub").textContent = `${p.quem} te deve ${brl.format(Math.abs(p.aberto) / 100)}. Se pagar tudo, as diárias ficam ✅ recebidas.`;
+  $("pagarSub").textContent = `${p.quem} tem ${brl.format(Math.abs(p.aberto) / 100)} em aberto. Você pode registrar o valor total ou apenas uma parte; o restante continuará pendente.`;
   $("pgValor").value = String(Math.abs(p.aberto) / 100).replace(".", ","); abrir("folhaPagar");
 }
 $("pgConfirmar").onclick = async () => {
   const v = num($("pgValor").value); if (!(v > 0)) return aviso("Digite o valor.");
+  if (v * 100 > Math.abs(pagando.aberto) + 0.5) return aviso("O valor não pode ser maior que o saldo em aberto.");
   fecharTudo();
-  await salvar({ valor: Math.round(v * 100) / 100 * (pagando.aberto < 0 ? 1 : -1), quem: pagando.quem, nota: "pagou", data: hojeIso(), cobrar: true }, false);
+  await salvar({ valor: Math.round(v * 100) / 100 * (pagando.aberto < 0 ? 1 : -1), quem: pagando.quem, nota: "pagamento", data: hojeIso(), cobrar: true }, true);
 };
 
 // ---------- importar do WhatsApp ----------
@@ -209,8 +213,79 @@ $("impLer").onclick = () => {
 };
 $("impConfirmar").onclick = async () => {
   fecharTudo();
-  try { for (const e of previa) { const d = { ...e }; if (d.tipo === undefined) delete d.tipo; await addDoc(col, { ...d, criadoEm: serverTimestamp() }); } aviso(`${previa.length} lançamentos importados ✅`); confete(); }
-  catch { aviso("Não consegui importar tudo. Tente de novo."); }
+  const refs = [];
+  try { for (const e of previa) { const d = { ...e }; if (d.tipo === undefined) delete d.tipo; refs.push(await addDoc(col, { ...d, criadoEm: serverTimestamp() })); } aviso(`${previa.length} lançamentos importados ✅`, () => Promise.all(refs.map(ref => deleteDoc(ref).catch(() => {})))); confete(); }
+  catch { aviso("Não consegui importar tudo. Confira os lançamentos antes de tentar novamente."); }
+};
+
+// ---------- histórico individual ----------
+function abrirHistorico(nome) {
+  const itens = lista.filter((e) => e.tipo !== "saldo" && limpar(e.quem) === limpar(nome)).sort((a,b) => a.data.localeCompare(b.data) || (a.criadoEm?.toMillis?.() || 0) - (b.criadoEm?.toMillis?.() || 0));
+  const p = pessoas.find((x) => limpar(x.quem) === limpar(nome));
+  const aberto = p?.aberto || 0;
+  const nomes = [...new Set(lista.filter(e => e.tipo !== "saldo" && e.quem).map(e => e.quem))].sort((a,b) => a.localeCompare(b, "pt-BR"));
+  $("histEscolher").replaceChildren(...nomes.map(n => el("option", { value:n, textContent:n, selected: limpar(n) === limpar(nome) })));
+  $("histEscolher").onchange = () => abrirHistorico($("histEscolher").value);
+  $("histNome").textContent = nome;
+  $("histResumo").textContent = aberto < 0 ? `${brl.format(Math.abs(aberto)/100)} ainda em aberto` : aberto > 0 ? `${brl.format(aberto/100)} de adiantamento` : "Tudo quitado ✅";
+  $("histPagar").hidden = !(aberto < 0); $("histPagar").onclick = () => { fecharTudo(); abrirPagamento(p); };
+  let acumulado = 0;
+  const linhas = itens.map((e) => {
+    acumulado += cents(e.valor);
+    const linha = el("button", { className: "hist-item", onclick: () => { fecharTudo(); abrirFolha(e); } },
+      el("span", { className: "hist-icon " + (e.valor < 0 ? "diaria" : "pagamento"), textContent: e.valor < 0 ? "−" : "+" }),
+      el("span", { className: "hist-info" }, el("b", { textContent: e.valor < 0 ? "Diária" : "Pagamento recebido" }), el("small", { textContent: deIso(e.data).toLocaleDateString("pt-BR") + (e.nota && e.nota !== "pagou" ? " · " + e.nota : "") })),
+      el("span", { className: "hist-valor " + (e.valor < 0 ? "neg" : "pos"), textContent: (e.valor < 0 ? "−" : "+") + brl.format(Math.abs(e.valor)) }));
+    return linha;
+  }).reverse();
+  $("histLista").replaceChildren(...(linhas.length ? linhas : [el("div", { className: "vazio", textContent: "Nenhum lançamento para esta pessoa." })]));
+  abrir("folhaHistorico");
+}
+$("histFechar").onclick = fecharTudo;
+$("abrirHistoricoGeral").onclick = () => { const nomes = [...new Set(lista.filter(e => e.tipo !== "saldo" && e.quem).map(e => e.quem))].sort((a,b) => a.localeCompare(b, "pt-BR")); if (!nomes.length) return aviso("Ainda não há pessoas no histórico."); abrirHistorico(nomes[0]); };
+
+// ---------- calendário mensal ----------
+const nomesMes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function desenharCalendario() {
+  const ano = mesCalendario.getFullYear(), mes = mesCalendario.getMonth();
+  $("calMes").textContent = `${nomesMes[mes]} ${ano}`;
+  const primeiro = new Date(ano, mes, 1), inicio = (primeiro.getDay() + 6) % 7;
+  const total = new Date(ano, mes + 1, 0).getDate();
+  const cab = ["S","T","Q","Q","S","S","D"].map((d) => el("span", { className: "cal-week", textContent: d }));
+  const celulas = [];
+  for (let i=0;i<inicio;i++) celulas.push(el("span", { className: "cal-empty" }));
+  for (let d=1;d<=total;d++) {
+    const data = iso(new Date(ano,mes,d,12));
+    const es = lista.filter((e) => e.data === data && e.tipo !== "saldo");
+    const temDiaria = es.some((e) => e.valor < 0), temPg = es.some((e) => e.valor > 0);
+    const b = el("button", { className: "cal-day" + (temDiaria ? " has-diaria" : "") + (temPg ? " has-pg" : "") + (diaSelecionado === data ? " selecionado" : "") + (data === hojeIso() ? " hoje" : ""), textContent: String(d), onclick: () => { diaSelecionado = diaSelecionado === data ? null : data; if (diaSelecionado) { periodo = "tudo"; document.querySelectorAll("#periodo button").forEach(x => x.classList.toggle("ativo", x.dataset.p === "tudo")); } $("limparDia").hidden = !diaSelecionado; desenharCalendario(); desenhar(); if (diaSelecionado) document.getElementById("linha").scrollIntoView({behavior:"smooth",block:"start"}); } });
+    if (es.length) b.title = `${es.length} lançamento(s)`;
+    celulas.push(b);
+  }
+  $("calGrid").replaceChildren(...cab, ...celulas);
+  $("limparDia").hidden = !diaSelecionado;
+}
+$("toggleCalendario").onclick = () => { const aberto = $("calWrap").hidden; $("calWrap").hidden = !aberto; if (aberto) { desenharCalendario(); $("calWrap").scrollIntoView({behavior:"smooth",block:"start"}); } };
+$("calAnterior").onclick = () => { mesCalendario = new Date(mesCalendario.getFullYear(), mesCalendario.getMonth()-1, 1); desenharCalendario(); };
+$("calProximo").onclick = () => { mesCalendario = new Date(mesCalendario.getFullYear(), mesCalendario.getMonth()+1, 1); desenharCalendario(); };
+$("limparDia").onclick = () => { diaSelecionado = null; desenharCalendario(); desenhar(); };
+
+// ---------- relatório PDF (impressão otimizada para salvar como PDF) ----------
+function escaparHtml(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+$("exportarPdf").onclick = () => {
+  const itens = lista.filter((e) => e.tipo !== "saldo" && noPeriodo(e)).sort((a,b) => a.data.localeCompare(b.data));
+  const diarias = itens.filter((e) => e.valor < 0).reduce((t,e) => t + Math.abs(cents(e.valor)),0);
+  const recebidos = itens.filter((e) => e.valor > 0).reduce((t,e) => t + cents(e.valor),0);
+  const pendente = pessoas.filter((p) => p.aberto < 0).reduce((t,p) => t - p.aberto,0);
+  const rotulo = periodo === "mes" ? nomesMes[new Date().getMonth()] + " de " + new Date().getFullYear() : periodo === "semana" ? "Semana atual" : "Todo o período";
+  const linhas = itens.map((e) => `<tr><td>${escaparHtml(deIso(e.data).toLocaleDateString("pt-BR"))}</td><td>${escaparHtml(e.quem)}</td><td>${e.valor < 0 ? "Diária" : "Pagamento"}</td><td>${escaparHtml(e.nota || "—")}</td><td class="${e.valor < 0 ? "neg" : "pos"}">${e.valor < 0 ? "−" : "+"} ${brl.format(Math.abs(e.valor))}</td></tr>`).join("");
+  const pessoasHtml = pessoas.filter(p => p.aberto < 0).map(p => `<tr><td>${escaparHtml(p.quem)}</td><td>${p.itens}</td><td class="neg">${brl.format(Math.abs(p.aberto)/100)}</td></tr>`).join("");
+  const win = window.open("", "_blank");
+  if (!win) return aviso("Permita pop-ups para gerar o relatório PDF.");
+  win.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do Diário</title><style>
+  @page{size:A4;margin:16mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#202033;margin:0}.head{padding:26px;border-radius:18px;background:linear-gradient(130deg,#2a1496,#6848ed);color:#fff}.brand{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.8;font-weight:bold}.head h1{font-size:27px;margin:10px 0 4px}.head p{margin:0;opacity:.85}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.card{padding:14px;border:1px solid #e8e6f2;border-radius:12px}.card small{display:block;color:#777;margin-bottom:7px}.card b{font-size:17px}.section{margin-top:22px}.section h2{font-size:15px;margin:0 0 10px}table{width:100%;border-collapse:collapse}th{text-align:left;background:#f3f1fb;color:#51428b;padding:9px 7px;font-size:10px;text-transform:uppercase}td{padding:9px 7px;border-bottom:1px solid #eceaf2}td:last-child{text-align:right;font-weight:bold}.neg{color:#6046d8}.pos{color:#16845b}.empty{padding:18px;background:#f8f7fc;border-radius:10px;color:#777}.foot{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;color:#888;font-size:10px}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.head{break-inside:avoid}tr{break-inside:avoid}}
+  </style></head><body><div class="head"><div class="brand">SINAL · DIÁRIO</div><h1>Relatório financeiro</h1><p>${escaparHtml(rotulo)} · Gerado em ${new Date().toLocaleDateString("pt-BR")}</p></div><div class="cards"><div class="card"><small>Diárias lançadas</small><b>${brl.format(diarias/100)}</b></div><div class="card"><small>Pagamentos recebidos</small><b>${brl.format(recebidos/100)}</b></div><div class="card"><small>Total ainda pendente</small><b>${brl.format(pendente/100)}</b></div></div><section class="section"><h2>Lançamentos do período (${itens.length})</h2>${itens.length ? `<table><thead><tr><th>Data</th><th>Pessoa</th><th>Tipo</th><th>Observação</th><th>Valor</th></tr></thead><tbody>${linhas}</tbody></table>` : '<div class="empty">Nenhum lançamento neste período.</div>'}</section><section class="section"><h2>Pendências por pessoa</h2>${pessoasHtml ? `<table><thead><tr><th>Pessoa</th><th>Lançamentos abertos</th><th>Saldo pendente</th></tr></thead><tbody>${pessoasHtml}</tbody></table>` : '<div class="empty">Nenhuma pendência em aberto. Tudo em dia!</div>'}</section><div class="foot">Documento gerado pelo Diário do SINAL. Os valores de pendência consideram todo o histórico registrado.</div><script>window.onload=()=>setTimeout(()=>window.print(),350);</script></body></html>`);
+  win.document.close();
 };
 
 // ---------- confete ----------
@@ -227,5 +302,5 @@ addEventListener("keydown", (e) => e.key === "Escape" && fecharTudo());
 exigirLogin(() => {
   const uid = auth.currentUser?.uid;
   col = collection(db, "diario", uid, "lancamentos");
-  onSnapshot(col, (s) => { lista = s.docs.map((d) => ({ ...d.data(), id: d.id })); desenhar(); }, () => ($("saldoSub").textContent = "Sem permissão. Publique as regras do Firestore."));
+  onSnapshot(col, (s) => { lista = s.docs.map((d) => ({ ...d.data(), id: d.id })); desenhar(); if (!$("calWrap").hidden) desenharCalendario(); }, () => ($("saldoSub").textContent = "Sem permissão. Publique as regras do Firestore."));
 });
