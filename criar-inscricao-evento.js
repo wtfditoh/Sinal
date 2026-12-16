@@ -2,6 +2,27 @@ const crypto=require("crypto");
 const {init,corsHeaders,HttpErro,tratarErro}=require("./_shared");
 const sha256=v=>crypto.createHash("sha256").update(String(v)).digest("hex");
 const clean=v=>String(v||"").trim();
+
+function extrairSaboresDetalhados(prod){
+ if(Array.isArray(prod.saboresEstoque)&&prod.saboresEstoque.length){
+  return prod.saboresEstoque.map(item=>{
+   const nome=clean(item?.nome??item?.sabor);
+   const raw=item?.estoque??item?.quantidade??item?.disponivel;
+   const estoque=raw===""||raw==null||!Number.isFinite(Number(raw))?null:Math.max(0,Math.floor(Number(raw)));
+   return{nome,estoque};
+  }).filter(x=>x.nome);
+ }
+ if(Array.isArray(prod.sabores)&&prod.sabores.length){
+  return prod.sabores.map(raw=>{
+   const txt=clean(raw);
+   const m=txt.match(/^(.+?)\s*[:|]\s*(\d+)\s*$/);
+   if(m)return{nome:m[1].trim(),estoque:Math.max(0,parseInt(m[2],10))};
+   return{nome:txt,estoque:null};
+  }).filter(x=>x.nome);
+ }
+ return[];
+}
+
 exports.handler=async event=>{
  const headers=corsHeaders();
  if(event.httpMethod==="OPTIONS")return{statusCode:200,headers,body:""};
@@ -23,13 +44,13 @@ exports.handler=async event=>{
    const [evSnap,countSnap,...insSnaps]=await Promise.all([tx.get(evRef),tx.get(countRef),...refs.map(r=>tx.get(r))]);
    if(!evSnap.exists)throw new HttpErro(404,"Evento não encontrado.");
    const ev=evSnap.data();
-   if(ev.inscricoesAbertas===false)throw new HttpErro(409,"As inscrições deste evento estão encerradas.");
+   if(ev.inscricoesAbertas===false)throw new HttpErro(409,ev.modo==="cantina"?"Os pedidos desta cantina estão encerrados.":"As inscrições deste evento estão encerradas.");
    if(insSnaps.some(s=>s.exists))throw new HttpErro(409,"Um dos WhatsApps informados já possui inscrição neste evento.");
    const tickets=Array.isArray(ev.ingressos)&&ev.ingressos.length?ev.ingressos:[{id:"legacy-ticket-0",nome:"Inscrição",preco:0}];
    const products=Array.isArray(ev.produtos)?ev.produtos.map(p=>({...p})):[],pById=new Map(products.map(p=>[String(p.id),p]));
    const exigeLeitor=extras.length>0||attendees.some(a=>{const t=String(a.ingressoId)==="pedido-produtos"?{tipo:"produto"}:tickets.find((x,j)=>String(x.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];return t?.tipo==="produto"||(t?.tipo==="combo"&&Array.isArray(t.itensInclusos)&&t.itensInclusos.length>0);});
    if(exigeLeitor&&!ev.controleEntrada&&ev.modo!=="cantina")throw new HttpErro(409,"Ative o controle por QR Code no evento para vender produtos com retirada controlada.");
-   const stockUse=new Map(),attendeeLines=[],ticketCounts=new Map();
+   const stockUse=new Map(),flavorUse=new Map(),attendeeLines=[],ticketCounts=new Map();
    let total=0;
    for(let i=0;i<attendees.length;i++){
     const a=attendees[i],ticket=(String(a.ingressoId)==="pedido-produtos"?{id:"pedido-produtos",nome:"Somente produtos",preco:0,tipo:"produto"}:null)||tickets.find((t,j)=>String(t.id||`legacy-ticket-${j}`)===String(a.ingressoId))||tickets[Number(a.ingressoIndex)||0];
@@ -50,8 +71,14 @@ exports.handler=async event=>{
      const prod=pById.get(String(inc.produtoId));const q=Math.max(1,Math.min(99,Number(inc.quantidade)||1))*(ticket.tipo==="produto"?quantidadeOpcao:1);
      if(!prod)throw new HttpErro(409,`O produto incluído em ${ticket.nome||"um combo"} não está mais disponível.`);
      const variacao=ticket.tipo==="produto"?clean(a.variacao):"";
-     if(Array.isArray(prod.sabores)&&prod.sabores.length&&!variacao)throw new HttpErro(400,`Escolha uma opção para ${clean(prod.nome)}.`);
-     if(variacao&&Array.isArray(prod.sabores)&&prod.sabores.length&&!prod.sabores.includes(variacao))throw new HttpErro(400,`Escolha uma opção válida para ${clean(prod.nome)}.`);
+     const saboresDet=extrairSaboresDetalhados(prod);
+     const nomesValidos=saboresDet.map(s=>s.nome);
+     if(nomesValidos.length&&!variacao)throw new HttpErro(400,`Escolha um sabor/opção para ${clean(prod.nome)}.`);
+     if(variacao&&nomesValidos.length&&!nomesValidos.includes(variacao))throw new HttpErro(400,`Escolha um sabor válido para ${clean(prod.nome)}.`);
+     if(variacao&&saboresDet.length){
+      const fKey=`${String(prod.id)}::${variacao}`;
+      flavorUse.set(fKey,(flavorUse.get(fKey)||0)+q);
+     }
      lines.push({produtoId:String(prod.id),nome:clean(prod.nome),...(variacao?{variacao}:{}),quantidade:q,retirado:0});
      stockUse.set(String(prod.id),(stockUse.get(String(prod.id))||0)+q);
     }
@@ -67,6 +94,20 @@ exports.handler=async event=>{
     total+=lineTotal;extraTotal+=lineTotal;
     extraLines.push({produtoId:String(prod.id),nome:clean(prod.nome),quantidade:q,retirado:0});
     stockUse.set(String(prod.id),(stockUse.get(String(prod.id))||0)+q);
+   }
+   for(const [fKey,q] of flavorUse){
+    const sep=fKey.indexOf("::");
+    const prodId=fKey.slice(0,sep),saborNome=fKey.slice(sep+2);
+    const prod=pById.get(prodId);
+    if(!prod)continue;
+    const saboresDet=extrairSaboresDetalhados(prod);
+    const alvo=saboresDet.find(s=>s.nome===saborNome);
+    if(alvo&&alvo.estoque!==null){
+     if(!Number.isFinite(alvo.estoque)||alvo.estoque<q)throw new HttpErro(409,`Estoque insuficiente para ${prod.nome} (${saborNome}). Atualize a página e tente novamente.`);
+     alvo.estoque=alvo.estoque-q;
+     prod.saboresEstoque=saboresDet;
+     prod.sabores=saboresDet.map(s=>s.nome);
+    }
    }
    for(const [id,q] of stockUse){
     const prod=pById.get(id),stock=prod.estoque==null?null:Number(prod.estoque);
@@ -106,7 +147,7 @@ exports.handler=async event=>{
     }
     tx.create(refs[i],data);
    }
-   if(stockUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size?{produtos:products}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
+   if(stockUse.size||flavorUse.size||ticketCounts.size)tx.update(evRef,{...(stockUse.size||flavorUse.size?{produtos:products}:{}),...(ticketCounts.size?{ingressosVendidos}:{})});
    if(participantesAcesso>0)tx.set(countRef,{n:nAtual+participantesAcesso});
    return{total,participantes:participantesAcesso};
   });
