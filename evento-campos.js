@@ -1,13 +1,45 @@
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = value => Number(value || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const num = value => Number(String(value ?? 0).replace(",",".")) || 0;
-const defaults = {tickets:[],schedule:[],faq:[],products:[]};
 const state = {};
+
 function uid(){return globalThis.crypto?.randomUUID?.() || `item-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;}
+
+function parseSaboresEntrada(sabores){
+  if (Array.isArray(sabores)) {
+    return sabores.map(item => {
+      if (item && typeof item === "object") {
+        const nome = String(item.nome ?? item.sabor ?? "").trim();
+        const rawQtd = item.estoque ?? item.quantidade ?? item.disponivel;
+        const estoque = rawQtd === "" || rawQtd == null || !Number.isFinite(Number(rawQtd)) ? null : Math.max(0, Math.floor(Number(rawQtd)));
+        return { nome, estoque };
+      }
+      const txt = String(item ?? "").trim();
+      const match = txt.match(/^(.+?)\s*[:|]\s*(\d+)\s*$/);
+      if (match) {
+        return { nome: match[1].trim(), estoque: Math.max(0, parseInt(match[2], 10)) };
+      }
+      return { nome: txt, estoque: null };
+    }).filter(x => x.nome);
+  }
+  return String(sabores || "").split("\n").map(v => {
+    const txt = String(v).trim();
+    const match = txt.match(/^(.+?)\s*[:|]\s*(\d+)\s*$/);
+    if (match) return { nome: match[1].trim(), estoque: Math.max(0, parseInt(match[2], 10)) };
+    return { nome: txt, estoque: null };
+  }).filter(x => x.nome);
+}
+
+function formatarSaboresTexto(sabores){
+  const lista = parseSaboresEntrada(sabores);
+  return lista.map(s => s.estoque != null ? `${s.nome}: ${s.estoque}` : s.nome).join("\n");
+}
+
 function field(label,key,value="",type="text",placeholder=""){
  const numeric=type==="number"?`min="0" step="${key==="preco"?"0.01":"1"}"`:"";
  return `<label class="evb-field"><span>${label}</span><input data-key="${key}" type="${type}" ${numeric} value="${esc(value)}" placeholder="${esc(placeholder)}"></label>`;
 }
+
 function rowCard(scope,kind,item,index){
  const remove=`<button type="button" class="evb-remove" data-remove="${index}" aria-label="Remover">Remover</button>`;
  if(kind==="tickets") return `<article class="evb-card" data-row="${index}">
@@ -28,20 +60,27 @@ function rowCard(scope,kind,item,index){
   ${field("Pergunta","p",item.p)}
   <label class="evb-field"><span>Resposta</span><textarea data-key="r" rows="2">${esc(item.r||"")}</textarea></label>
  </article>`;
+ const saboresTexto = formatarSaboresTexto(item.saboresEstoque?.length ? item.saboresEstoque : item.sabores);
  return `<article class="evb-card" data-row="${index}">
-  <div class="evb-card-head"><b>Produto ${index+1}</b>${remove}</div>
-  <div class="evb-grid">${field("Nome do produto","nome",item.nome)}${field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field("Estoque","estoque",item.estoque ?? "","number","Sem limite")}</div>
+  <div class="evb-card-head"><b>Item do cardápio ${index+1}</b>${remove}</div>
+  <div class="evb-grid">${field("Nome do item","nome",item.nome)}${field("Preço (R$)","preco",item.preco ?? 0,"text","0,00")}${field("Estoque total (opcional)","estoque",item.estoque ?? "","number","Sem limite")}</div>
   ${field("Descrição (opcional)","descricao",item.descricao)}
-  ${field("Foto do produto (link da imagem)","imagem",item.imagem||"","url","https://...")}
+  ${field("Foto do item (link da imagem)","imagem",item.imagem||"","url","https://...")}
   <label class="evb-field"><span>Ou envie uma foto do aparelho</span><input type="file" accept="image/*" data-product-image></label>
-  <label class="evb-field"><span>Sabores / opções (um por linha, opcional)</span><textarea data-key="sabores" rows="3" placeholder="Frango&#10;Frango com catupiry&#10;Queijo">${esc(Array.isArray(item.sabores)?item.sabores.join("\n"):item.sabores||"")}</textarea></label>
-  <small class="evb-hint">Ex.: cadastre Coxinha, coloque a foto e informe os sabores. Na cantina, a pessoa escolhe o sabor antes de adicionar à sacola.</small>
+  <label class="evb-field"><span>Sabores e quantidade disponível (um por linha, opcional)</span><textarea data-key="sabores" rows="3" placeholder="Carne: 8&#10;Queijo: 5&#10;Frango com catupiry: 6">${esc(saboresTexto)}</textarea></label>
+  <small class="evb-hint">Use <b>Sabor: quantidade</b> (ex.: <i>Carne: 8</i>) para limitar o disponível por sabor, ou apenas o nome do sabor se não tiver limite por sabor.</small>
  </article>`;
 }
+
 function normalize(kind,items){
- return (Array.isArray(items)?items:[]).map((x,i)=>({...x,id:x.id||(kind==="tickets"?`legacy-ticket-${i}`:`legacy-${kind}-${i}`),_id:x._id||uid()}));
+ return (Array.isArray(items)?items:[]).map((x,i)=>{
+   const base = {...x,id:x.id||(kind==="tickets"?`legacy-ticket-${i}`:`legacy-${kind}-${i}`),_id:x._id||uid()};
+   if (kind === "products") base.sabores = formatarSaboresTexto(x.saboresEstoque?.length ? x.saboresEstoque : x.sabores);
+   return base;
+ });
 }
-function mount(scope,kind,items){
+
+function mount(scope,kind){
  const host=document.querySelector(`[data-evb="${scope}-${kind}"]`);
  if(!host)return;
  const arr=state[scope][kind];
@@ -51,7 +90,10 @@ function mount(scope,kind,items){
   const idx=Number(card.dataset.row);
   card.querySelectorAll("[data-key]").forEach(input=>input.addEventListener("input",()=>{
    const key=input.dataset.key; arr[idx][key]=input.value;
-   if(kind==="products")mount(scope,"tickets");
+   if(kind==="products"){
+     if(key==="sabores") delete arr[idx].saboresEstoque;
+     mount(scope,"tickets");
+   }
    if(key==="tipo"){if(!["combo","produto"].includes(input.value))arr[idx].itensInclusos=[];mount(scope,kind);}
   }));
   card.querySelectorAll("[data-include]").forEach(input=>input.addEventListener("change",()=>{
@@ -71,6 +113,7 @@ function mount(scope,kind,items){
   }));
  });
 }
+
 function legacyTickets(text){
  return String(text||"").split("\n").map(x=>x.trim()).filter(Boolean).map(line=>{
   const [nome,preco,vagas]=line.split("|").map(x=>x.trim());
@@ -107,7 +150,7 @@ function set(scope,data={}){
 }
 function add(scope,kind){
  init(scope);
- const blank={tickets:{nome:"",preco:0,vagas:null,tipo:"acesso",descricao:""},schedule:{dia:"",hora:"",titulo:""},faq:{p:"",r:""},products:{nome:"",preco:0,estoque:null,descricao:""}}[kind];
+ const blank={tickets:{nome:"",preco:0,vagas:null,tipo:"acesso",descricao:""},schedule:{dia:"",hora:"",titulo:""},faq:{p:"",r:""},products:{nome:"",preco:0,estoque:null,descricao:"",sabores:""}}[kind];
  state[scope][kind].push({...blank,id:uid(),_id:uid()});mount(scope,kind);if(kind==="products")mount(scope,"tickets");
 }
 function get(scope){
@@ -116,7 +159,21 @@ function get(scope){
  const tickets=s.tickets.map(({_id,...x})=>({...x,id:x.id||uid(),itensInclusos:Array.isArray(x.itensInclusos)?x.itensInclusos.map(y=>({produtoId:y.produtoId,quantidade:Math.max(1,Number(y.quantidade)||1)})):[],nome:String(x.nome||"").trim(),preco:x.tipo==="produto"?s.products.reduce((sum,p)=>{const inc=(x.itensInclusos||[]).find(y=>String(y.produtoId)===String(p.id));return sum+(inc?(num(p.preco))*Math.max(1,Number(inc.quantidade)||1):0);},0):(Number(String(x.preco??0).replace(",","."))||0),vagas:x.vagas===""||x.vagas==null?null:Math.max(0,Number(x.vagas)||0),tipo:["acesso","produto","combo"].includes(String(x.tipo).toLowerCase())?String(x.tipo).toLowerCase():"acesso"})).filter(x=>x.nome);
  const schedule=s.schedule.map(({_id,...x})=>({dia:String(x.dia||"").trim(),hora:String(x.hora||"").trim(),titulo:String(x.titulo||"").trim()})).filter(x=>x.titulo);
  const faq=s.faq.map(({_id,...x})=>({p:String(x.p||"").trim(),r:String(x.r||"").trim()})).filter(x=>x.p&&x.r);
- const products=s.products.map(({_id,...x})=>({...x,id:x.id||uid(),nome:String(x.nome||"").trim(),preco:Number(String(x.preco??0).replace(",","."))||0,estoque:x.estoque===""||x.estoque==null?null:Math.max(0,Number(x.estoque)||0),descricao:String(x.descricao||"").trim(),imagem:String(x.imagem||"").trim(),sabores:(Array.isArray(x.sabores)?x.sabores:String(x.sabores||"").split("\n")).map(v=>String(v).trim()).filter(Boolean).slice(0,20)})).filter(x=>x.nome);
+ const products=s.products.map(({_id,...x})=>{
+   const saboresDetalhados = parseSaboresEntrada(x.sabores).slice(0,20);
+   const saboresNomes = saboresDetalhados.map(sb => sb.nome);
+   return {
+     ...x,
+     id:x.id||uid(),
+     nome:String(x.nome||"").trim(),
+     preco:Number(String(x.preco??0).replace(",","."))||0,
+     estoque:x.estoque===""||x.estoque==null?null:Math.max(0,Number(x.estoque)||0),
+     descricao:String(x.descricao||"").trim(),
+     imagem:String(x.imagem||"").trim(),
+     sabores:saboresNomes,
+     saboresEstoque:saboresDetalhados
+   };
+ }).filter(x=>x.nome);
  return {ingressos:tickets,programacao:schedule,faq,produtos:products};
 }
 function clear(scope){set(scope,{});}
