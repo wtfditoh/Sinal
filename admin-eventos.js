@@ -279,7 +279,8 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
   if (!eventoEditando) return;
   const nome = $("editEventoNome").value.trim();
   const data = $("editEventoData").value;
-  if (!nome || !data) return toast("Atenção", "Informe o nome e a data do evento.");
+  const ehCantina = eventoEditando.modo === "cantina";
+  if (!nome || (!ehCantina && !data)) return toast("Atenção", ehCantina ? "Informe o nome da cantina." : "Informe o nome e a data do evento.");
   if ($("editEventoPix").value.trim() && (!$("editEventoPixNome").value.trim() || !$("editEventoPixCidade").value.trim()))
     return toast("Dados do Pix", "Informe o nome do titular e a cidade da chave Pix para gerar o QR Code com valor.");
   const camposEvento = EventoCampos.get("edit");
@@ -290,7 +291,7 @@ $("salvarEdicaoEvento")?.addEventListener("click", async () => {
   try {
     const [y,m,d] = data.split("-").map(Number);
     const atualizacao = {
-      nome, data: new Date(y,m-1,d,12,0), horario: $("editEventoHorario").value.trim() || null,
+      nome, ...(ehCantina ? {} : {data: new Date(y,m-1,d,12,0)}), horario: ehCantina ? null : ($("editEventoHorario").value.trim() || null),
       local: $("editEventoLocal").value.trim() || null, descricao: $("editEventoDescricao").value.trim() || null,
       banner: $("editEventoBanner").value.trim() || null,
       galeria: $("editEventoGaleria").value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,12),

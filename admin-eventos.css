@@ -78,3 +78,15 @@
 .ae-order-card .ae-status.ok{background:rgba(34,160,107,.11)}
 .ae-order-card .ae-payment-actions{align-content:center;max-width:180px}
 @media(max-width:560px){.ae-order-card .ae-payment-actions{max-width:none}.ae-order-top{align-items:flex-start}.ae-order-total{font-size:16px}}
+
+
+/* Comandas de cantina: leitura rápida de itens, sabores e estados */
+.ae-order-card{border-radius:18px;padding:16px;background:var(--card,#fff);border:1px solid var(--line,rgba(120,90,60,.18));box-shadow:0 10px 28px -24px rgba(80,45,20,.5);gap:12px}
+.ae-order-card .ae-order-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ae-order-card .ae-order-top>b{font-size:15px}
+.ae-order-card .ae-order-total{font-size:18px;font-weight:900;color:#b95727;white-space:nowrap}
+.ae-order-card .ae-order-items{margin:12px 0;padding:11px 12px;border-radius:12px;background:rgba(185,87,39,.07);color:var(--text,#45352b);font-size:13px;line-height:1.65}
+.ae-order-card .ae-status{display:inline-flex;margin:3px 5px 3px 0}
+.ae-order-card .ae-whatsapp-confirm{width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:12px;background:#eaf8ef;color:#16834a;font-weight:800;cursor:pointer}
+.ae-order-card .ae-payment-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ae-order-card .ae-payment-actions button{flex:1 1 130px;min-height:40px;border-radius:11px}

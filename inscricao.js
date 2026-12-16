@@ -87,25 +87,38 @@ function desenhar() {
   const modoCantina = ev.modo === "cantina";
   document.title = `${ev.nome} · ${modoCantina ? "Cantina" : "Inscrição"}`;
   if (modoCantina) {
+    document.body.classList.add("cantina-mode");
     $("chipStatus").textContent = ev.inscricoesAbertas === false ? "Pedidos encerrados" : "Pedidos abertos";
     $("evQuando").textContent = "🥟 Faça seu pedido";
     $("evLocal").textContent = ev.local ? "📍 " + ev.local : "";
     $("ingressos").querySelector("h2").textContent = "Escolha seus produtos";
     $("ingressos").querySelector(".sub").textContent = "Toque nos itens, escolha a quantidade e monte sua sacola.";
-    $("topCta").textContent = "Fazer pedido";
+    $("topCta").textContent = "Ver cardápio";
+    $("topCta").href = "#ingressos";
+    $("evQuando").textContent = "🥟 Cardápio da cantina";
+    $("blGaleria").hidden = true;
+    $("blCamisa").hidden = true;
+    $("blAvisos").hidden = true;
+    $("blProg").hidden = true;
+    $("blFaq").hidden = true;
+    $("blRecuperar").hidden = true;
+    $("blLocal").hidden = true;
+    $("blZap").hidden = true;
+    $("contagem").hidden = true;
   }
   $("evNome").textContent = ev.nome;
   const dia = inicio.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   if (!modoCantina) $("evQuando").textContent = "📅 " + dia.charAt(0).toUpperCase() + dia.slice(1) + (ev.horario ? ` · ${ev.horario}` : "");
-  if (ev.local) $("evLocal").textContent = "📍 " + ev.local;
+  if (ev.local && !modoCantina) $("evLocal").textContent = "📍 " + ev.local;
   if (ev.descricao) $("evDesc").textContent = ev.descricao; else $("evDesc").hidden = true;
+  if (modoCantina) $("evDesc").classList.add("cantina-description");
   const imagensGaleria = [...new Set((ev.galeria || []).filter(Boolean))].slice(0, 12);
-  if (imagensGaleria.length) {
+  if (!modoCantina && imagensGaleria.length) {
     $("evGaleria").innerHTML = imagensGaleria.map((url, i) => `<img src="${esc(url)}" alt="Imagem ${i + 1} do evento" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join("");
     $("blGaleria").hidden = false;
   }
-  if (ev.camisa) { $("evCamisa").referrerPolicy = "no-referrer"; $("evCamisa").onerror = () => { $("blCamisa").hidden = true; }; $("evCamisa").src = ev.camisa; $("blCamisa").hidden = false; }
-  if (ev.avisos?.length) {
+  if (!modoCantina && ev.camisa) { $("evCamisa").referrerPolicy = "no-referrer"; $("evCamisa").onerror = () => { $("blCamisa").hidden = true; }; $("evCamisa").src = ev.camisa; $("blCamisa").hidden = false; }
+  if (!modoCantina && ev.avisos?.length) {
     $("evAvisos").innerHTML = ev.avisos.slice(0, 20).map(aviso => `<div class="aviso-item"><span aria-hidden="true">✦</span><p>${esc(aviso)}</p></div>`).join("");
     $("blAvisos").hidden = false;
   }
@@ -119,63 +132,80 @@ function desenhar() {
 
   produtos = Array.isArray(ev.produtos) ? ev.produtos.filter(p=>p && p.nome).map((p,i)=>({...p,id:p.id||`produto-${i}`,preco:Number(p.preco)||0,estoque:p.estoque==null?null:Math.max(0,Number(p.estoque)||0)})) : [];
   ingressos = (ev.ingressos && ev.ingressos.length ? ev.ingressos : [{ id:"legacy-ticket-0", nome: "Inscrição", preco: 0 }]).map((t,i) => ({ ...t, id:t.id||`legacy-ticket-${i}`, nome: t.nome || "Ingresso", preco: Number(t.preco) || 0, vagas: t.vagas == null ? null : Math.max(0,Number(t.vagas)-Number((ev.ingressosVendidos||{})[t.id||`legacy-ticket-${i}`]||0)), tipo:t.tipo||"acesso", itensInclusos:Array.isArray(t.itensInclusos)?t.itensInclusos:[] }));
+  if (modoCantina) {
+    const baseTickets = ingressos;
+    ingressos = produtos.map((prod, pi) => {
+      const ticket = baseTickets.find(t => t.tipo === "produto" && t.itensInclusos?.some(x => String(x.produtoId) === String(prod.id)));
+      const sabores = Array.isArray(prod.sabores) ? prod.sabores : [];
+      const opcoes = sabores.length ? sabores : [""];
+      return opcoes.map((sabor, si) => ({
+        ...(ticket || {}), id: ticket?.id || `cantina-${prod.id}`, nome: prod.nome,
+        descricao: prod.descricao || "", preco: Number(prod.preco)||0, tipo:"produto",
+        itensInclusos:[{produtoId:prod.id,quantidade:1}], vagas:prod.estoque==null?null:Math.max(0,Number(prod.estoque)),
+        variacao:sabor, produtoId:prod.id, _flavorIndex:si
+      }));
+    }).flat();
+  }
   qtd = ingressos.map(() => 0);
   const livres = ev.vagas ? Math.max(0, ev.vagas - ocupadas) : Infinity;
   const passou = ev.modo !== "cantina" && inicio < new Date(Date.now() - 6 * 3600 * 1000);
   const temOpcaoProduto = ingressos.some(t=>t.tipo==="produto");
   const motivo = !ev.inscricoesAbertas ? "As inscrições deste evento não estão abertas." : passou ? "Este evento já aconteceu." : livres <= 0 && !temOpcaoProduto ? "As vagas acabaram. Fale com a equipe para entrar na lista de espera." : "";
   aberto = !motivo;
-  $("chipStatus").textContent = !aberto ? "Inscrições encerradas" : livres<=0&&temOpcaoProduto ? "Opções de compra disponíveis" : Number.isFinite(livres) ? `${livres} vagas disponíveis` : "Inscrições abertas";
+  $("chipStatus").textContent = modoCantina ? (!aberto ? "Pedidos encerrados" : "Pedidos abertos") : (!aberto ? "Inscrições encerradas" : livres<=0&&temOpcaoProduto ? "Opções de compra disponíveis" : Number.isFinite(livres) ? `${livres} vagas disponíveis` : "Inscrições abertas");
 
   if (!aberto) { $("fechado").textContent = motivo; $("fechado").hidden = false; }
   else {
     $("topCta").hidden = false;
-    $("listaIngressos").innerHTML = ingressos.map((t, i) => {
-      const inclusos=(t.itensInclusos||[]).map(x=>{const p=produtos.find(y=>String(y.id)===String(x.produtoId));return p?`${Math.max(1,Number(x.quantidade)||1)}x ${p.nome}`:null;}).filter(Boolean);
-      const tipoLabel=modoCantina?"Disponível para pedido":t.tipo==="produto"?"Retirada no evento":t.tipo==="combo"?"Entrada + itens inclusos":"Acesso ao evento";
-      const produtoPrincipal=(t.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(t.itensInclusos[0].produtoId)):null;
-      const fotoProduto=produtoPrincipal?.imagem||"";
-      const sabores=Array.isArray(produtoPrincipal?.sabores)?produtoPrincipal.sabores:[];
-      const seletorSabor=modoCantina&&sabores.length?`<label class="tk-flavor"><span>Escolha o sabor</span><select data-sabor="${i}" required ${qtd[i]>0?"disabled":""}><option value="">Selecione uma opção</option>${sabores.map(s=>`<option value="${esc(s)}" ${saboresSelecionados[i]===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`:"";
-      const estoqueOpcao=(t.itensInclusos||[]).length?Math.min(MAX,...(t.itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));})):MAX;
-      const configInvalida=["produto","combo"].includes(t.tipo)&&!inclusos.length;
-      const semEstoque=(t.itensInclusos||[]).length>0&&estoqueOpcao<=0;
-      return `<article class="tk ${modoCantina?"tk-cantina":""}">${fotoProduto?`<div class="tk-photo"><img src="${esc(fotoProduto)}" alt="${esc(t.nome)}" loading="lazy" onerror="this.parentElement.remove()"></div>`:""}<div class="tk-info"><div class="tk-heading"><h3>${esc(t.nome)}</h3><span class="tk-type ${t.tipo==="produto"?"is-product":t.tipo==="combo"?"is-combo":""}">${tipoLabel}</span></div>${inclusos.length?`<div class="tk-includes"><span>Inclui</span>${inclusos.map(x=>`<em>${esc(x)}</em>`).join("")}</div>`:""}${t.descricao?`<p class="tk-description">${esc(t.descricao)}</p>`:""}${seletorSabor}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="tk-side"><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(t.nome)}">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(t.nome)}" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div></article>`;
-    }).join("");
-    $("listaIngressos").addEventListener("change", e => {
-      const select=e.target.closest("[data-sabor]"); if(select){saboresSelecionados[Number(select.dataset.sabor)]=select.value;select.setCustomValidity("");}
-    });
-    $("listaIngressos").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-q]"); if (!b) return;
-      const index=Number(b.dataset.q);
-      const prodRef=(ingressos[index]?.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(ingressos[index].itensInclusos[0].produtoId)):null;
-      if(b.dataset.d==="1"&&modoCantina&&Array.isArray(prodRef?.sabores)&&prodRef.sabores.length&&!saboresSelecionados[index]){const sel=$(`[data-sabor="${index}"]`);if(sel){sel.focus();sel.reportValidity();}return;}
-      const i = +b.dataset.q, d = +b.dataset.d, novo = qtd[i] + d;
-      const isProduto = ingressos[i]?.tipo === "produto";
-      const limitesEstoque=(ingressos[i].itensInclusos||[]).map(inc=>{const prod=produtos.find(p=>String(p.id)===String(inc.produtoId));return prod?.estoque==null?MAX:Math.floor(prod.estoque/Math.max(1,Number(inc.quantidade)||1));});
-      const limiteProduto = Math.min(MAX, isProduto&&ingressos[i].vagas!=null?Math.max(0,Number(ingressos[i].vagas)):MAX, ...limitesEstoque);
-      if (novo < 0 || (ingressos[i].vagas != null && ingressos[i].tipo!=="produto" && novo > ingressos[i].vagas) ||
-          (d > 0 && ["produto","combo"].includes(ingressos[i]?.tipo) && (!(ingressos[i].itensInclusos||[]).length || novo > limiteProduto)) ||
-          (d > 0 && isProduto && novo > limiteProduto) ||
-          (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres)) ||
-          (d > 0 && totalRegistrosPedido() + (isProduto ? (qtd[i] === 0 ? 1 : 0) : 1) > MAX)) return;
-      qtd[i] = novo; $("q" + i).textContent = novo;
-      const seletor=$(`[data-sabor="${i}"]`); if(seletor) seletor.disabled=novo>0;
-      barra();
-    });
+    if (modoCantina) {
+      const grupos = produtos.map(prod => {
+        const indices = ingressos.map((t,i)=>String(t.produtoId)===String(prod.id)?i:-1).filter(i=>i>=0);
+        if (!indices.length) return "";
+        const sabores = indices.map(i => {
+          const t=ingressos[i], qtdAtual=qtd[i];
+          const nome=t.variacao || "Tradicional";
+          return `<div class="cantina-flavor-row"><div class="cantina-flavor-name"><b>${esc(nome)}</b>${t.vagas!=null?`<small>${t.vagas} disponíveis</small>`:""}</div><div class="cantina-flavor-price">${brl(t.preco)}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(nome)}">−</button><b id="q${i}">${qtdAtual}</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(nome)}" ${t.vagas===0?"disabled":""}>+</button></div></div>`;
+        }).join("");
+        return `<article class="cantina-product"><div class="cantina-product-visual">${prod.imagem?`<img src="${esc(prod.imagem)}" alt="${esc(prod.nome)}" loading="lazy" onerror="this.parentElement.classList.add('no-photo')">`:`<span>🥟</span>`}</div><div class="cantina-product-content"><div class="cantina-product-head"><h3>${esc(prod.nome)}</h3><strong>${brl(prod.preco)}</strong></div>${prod.descricao?`<p>${esc(prod.descricao)}</p>`:""}${indices.length>1||ingressos[indices[0]]?.variacao?`<div class="cantina-flavors-title">ESCOLHA OS SABORES</div>`:""}<div class="cantina-flavors">${sabores}</div></div></article>`;
+      }).join("");
+      $("listaIngressos").innerHTML = `<div class="cantina-menu-intro"><span>🍽️ CARDÁPIO</span><p>Escolha seus favoritos e monte seu pedido.</p></div>${grupos || '<div class="aviso">Nenhum produto disponível no momento.</div>'}`;
+      $("listaIngressos").onclick = (e) => {
+        const b=e.target.closest("[data-q]"); if(!b)return;
+        const i=Number(b.dataset.q), delta=Number(b.dataset.d), novo=qtd[i]+delta, t=ingressos[i];
+        const totalProduto = qtd.reduce((sum,valor,idx)=>sum+(String(ingressos[idx]?.produtoId)===String(t.produtoId)?valor:0),0);
+        if(novo<0 || novo>MAX || (delta>0 && t.vagas!=null && totalProduto+1>t.vagas) || (delta>0 && totalRegistrosPedido()+(qtd[i]===0?1:0)>MAX)) return;
+        qtd[i]=novo; const label=$("q"+i); if(label)label.textContent=novo; barra();
+      };
+    } else {
+      $("listaIngressos").innerHTML = ingressos.map((t, i) => {
+        const inclusos=(t.itensInclusos||[]).map(x=>{const p=produtos.find(y=>String(y.id)===String(x.produtoId));return p?`${Math.max(1,Number(x.quantidade)||1)}x ${p.nome}`:null;}).filter(Boolean);
+        const tipoLabel=t.tipo==="produto"?"Retirada no evento":t.tipo==="combo"?"Entrada + itens inclusos":"Acesso ao evento";
+        const configInvalida=["produto","combo"].includes(t.tipo)&&!inclusos.length;
+        const semEstoque=(t.itensInclusos||[]).some(inc=>{const p=produtos.find(x=>String(x.id)===String(inc.produtoId));return p&&p.estoque===0;});
+        return `<article class="tk"><div class="tk-info"><div class="tk-heading"><h3>${esc(t.nome)}</h3><span class="tk-type ${t.tipo==="produto"?"is-product":t.tipo==="combo"?"is-combo":""}">${tipoLabel}</span></div>${inclusos.length?`<div class="tk-includes"><span>Inclui</span>${inclusos.map(x=>`<em>${esc(x)}</em>`).join("")}</div>`:""}${t.descricao?`<p class="tk-description">${esc(t.descricao)}</p>`:""}${configInvalida?'<span class="vg">Opção não configurada</span>':semEstoque?'<span class="vg">Indisponível</span>':t.vagas != null && t.tipo!=="produto" ? `<span class="vg">${t.vagas} vagas restantes</span>` : ""}</div><div class="tk-side"><div class="pr">${t.preco ? `<small>R$</small>${t.preco.toFixed(2).replace(".", ",")}` : "Grátis"}</div><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="Diminuir ${esc(t.nome)}">−</button><b id="q${i}">0</b><button type="button" data-q="${i}" data-d="1" aria-label="Adicionar ${esc(t.nome)}" ${t.vagas===0||semEstoque||configInvalida?"disabled":""}>+</button></div></div></article>`;
+      }).join("");
+      $("listaIngressos").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-q]"); if (!b) return;
+        const i = +b.dataset.q, d = +b.dataset.d, novo = qtd[i] + d;
+        const isProduto = ingressos[i]?.tipo === "produto";
+        const limiteProduto = Math.min(MAX, isProduto&&ingressos[i].vagas!=null?Math.max(0,Number(ingressos[i].vagas)):MAX);
+        if (novo < 0 || (ingressos[i].vagas != null && ingressos[i].tipo!=="produto" && novo > ingressos[i].vagas) || (d > 0 && isProduto && novo > limiteProduto) || (d > 0 && !isProduto && pessoas() + d > Math.min(MAX, livres)) || (d > 0 && totalRegistrosPedido() + (isProduto ? (qtd[i] === 0 ? 1 : 0) : 1) > MAX)) return;
+        qtd[i] = novo; $("q" + i).textContent = novo; barra();
+      });
+    }
     $("barra").hidden = false;
   }
   if (inicio > new Date() && !modoCantina) { $("contagem").hidden = false; relogio(); timer = setInterval(relogio, 1000); }
 
-  if (ev.programacao?.length) {
+  if (!modoCantina && ev.programacao?.length) {
     const grupos = {}; ev.programacao.forEach((p) => (grupos[p.dia || "Programação"] ||= []).push(p));
     $("prog").innerHTML = Object.entries(grupos).map(([d, l], k) => `<details ${k === 0 ? "open" : ""}><summary>${esc(d)}<small>${l.length} sessão(ões)</small></summary><div>${l.map((p) => `<div class="sessao"><b>${esc(p.hora)}</b><span>${esc(p.titulo)}</span></div>`).join("")}</div></details>`).join("");
     $("blProg").hidden = false;
   }
   const end = ev.endereco || ev.local;
-  if (end) { $("endTxt").textContent = end; $("btnRota").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(end); $("blLocal").hidden = false; }
-  if (ev.faq?.length) { $("faq").innerHTML = ev.faq.map((f) => `<details><summary>${esc(f.p)}</summary><div>${esc(f.r)}</div></details>`).join(""); $("blFaq").hidden = false; }
-  if (ev.whatsapp) { $("btnSuporte").href = `https://wa.me/55${ev.whatsapp}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre: " + ev.nome)}`; $("blZap").hidden = false; }
+  if (end && !modoCantina) { $("endTxt").textContent = end; $("btnRota").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(end); $("blLocal").hidden = false; }
+  if (!modoCantina && ev.faq?.length) { $("faq").innerHTML = ev.faq.map((f) => `<details><summary>${esc(f.p)}</summary><div>${esc(f.r)}</div></details>`).join(""); $("blFaq").hidden = false; }
+  if (ev.whatsapp && !modoCantina) { $("btnSuporte").href = `https://wa.me/55${ev.whatsapp}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre: " + ev.nome)}`; $("blZap").hidden = false; }
 }
 
 function relogio() {
@@ -193,7 +223,7 @@ function ir(p) {
 function barra() {
   const n = pessoas(), temProduto=qtd.some((v,i)=>v>0&&ingressos[i]?.tipo==="produto"), somenteProdutos=temProduto&&n===0, selecionadas=qtd.reduce((a,b)=>a+b,0);
   const unidadesProduto=qtd.reduce((sum,v,i)=>sum+(ingressos[i]?.tipo==="produto"?v:0),0);
-  const resumoQtd=somenteProdutos?`Retirada · ${unidadesProduto} unidade(s)`:temProduto?`${n} participante(s) + ${unidadesProduto} produto(s)`:`${n} ${n === 1 ? "participante" : "participantes"}`;
+  const resumoQtd=ev?.modo==="cantina"?`Pedido · ${unidadesProduto} unidade(s)`:somenteProdutos?`Retirada · ${unidadesProduto} unidade(s)`:temProduto?`${n} participante(s) + ${unidadesProduto} produto(s)`:`${n} ${n === 1 ? "participante" : "participantes"}`;
   $("barQtd").textContent = resumoQtd; $("barTotal").textContent = brl(total());
   $("barra").hidden = !aberto || passo === "pagamento";
   $("barBtn").disabled = selecionadas === 0; $("barBtn").textContent = passo === "ingressos" ? "Continuar →" : (total() > 0 ? "Pagamento →" : "Concluir →");
@@ -208,7 +238,17 @@ $("barBtn").addEventListener("click", () => {
 
 let lista = [];
 function montarForm() {
-  lista = []; ingressos.forEach((t, i) => { if(t.tipo==="produto"&&qtd[i]>0)lista.push({...t,ingressoIndex:i,pedidoQuantidade:qtd[i],variacao:saboresSelecionados[i]||""});else for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i,pedidoQuantidade:1,variacao:saboresSelecionados[i]||""}); });
+  lista = []; ingressos.forEach((t, i) => { if(t.tipo==="produto"&&qtd[i]>0)lista.push({...t,ingressoIndex:i,pedidoQuantidade:qtd[i],variacao:t.variacao||""});else for (let k = 0; k < qtd[i]; k++) lista.push({...t, ingressoIndex:i,pedidoQuantidade:1,variacao:t.variacao||""}); });
+  if (ev.modo === "cantina") {
+    $("identificacao").querySelector("h2").textContent = "Quem vai retirar o pedido?";
+    $("identificacao").querySelector(".sub").textContent = "Informe seus dados para identificarmos sua reserva.";
+    $("participantes").innerHTML = `<div class="part"><h3>Seus dados</h3>
+      <label>Nome completo</label><input data-f="nome" autocomplete="name" maxlength="80" required/>
+      <label>WhatsApp</label><input data-f="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(84) 90000-0000" required/>
+      <label>E-mail <small>(opcional)</small></label><input data-f="email" type="email" maxlength="120"/>
+      <label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Alguma informação adicional"/></div>`;
+    return;
+  }
   const tamanhos = Array.isArray(ev.tamanhosCamisa) ? ev.tamanhosCamisa.filter(Boolean) : [];
   const somenteProdutos = lista.length>0 && lista.every(t=>t.tipo==="produto");
   const temProdutoCamisa=lista.some(t=>(t.itensInclusos||[]).some(x=>/camis(a|eta)/i.test(produtos.find(p=>String(p.id)===String(x.produtoId))?.nome||"")));
@@ -224,13 +264,18 @@ function montarForm() {
 ${ofereceCamisa ? `<label>Tamanho da camisa <small>(obrigatório)</small></label><select data-f="tamanhoCamisa" required><option value="">Selecione seu tamanho</option>${tamanhos.map(tam => `<option value="${esc(tam)}">${esc(tam)}</option>`).join("")}</select><small class="campo-ajuda">Escolha o tamanho disponível para este evento.</small>` : ""}
 <label>Observação <small>(opcional)</small></label><input data-f="obs" maxlength="120" placeholder="Alguma informação adicional"/></div>`).join("");
 }
-function lerForm() { return [...document.querySelectorAll(".part")].map((p, n) => { const g = (f) => p.querySelector(`[data-f=${f}]`)?.value.trim() || ""; return { nome: g("nome"), tel: g("tel"), email: g("email"), obs: g("obs"), tamanhoCamisa: g("tamanhoCamisa") || null, ing: lista[n] }; }); }
+function lerForm() {
+  const partes=[...document.querySelectorAll(".part")];
+  if(ev?.modo==="cantina"){
+    const p=partes[0],g=(f)=>p?.querySelector(`[data-f=${f}]`)?.value.trim()||"";
+    return lista.map(ing=>({nome:g("nome"),tel:g("tel"),email:g("email"),obs:g("obs"),tamanhoCamisa:null,ing}));
+  }
+  return partes.map((p,n)=>{const g=(f)=>p.querySelector(`[data-f=${f}]`)?.value.trim()||"";return{nome:g("nome"),tel:g("tel"),email:g("email"),obs:g("obs"),tamanhoCamisa:g("tamanhoCamisa")||null,ing:lista[n]};});
+}
 function validar() {
   const e = $("formErro"); e.textContent = "";
   const ps = lerForm();
   for (let i = 0; i < ps.length; i++) {
-    const prodRef=(ps[i].ing.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(ps[i].ing.itensInclusos[0].produtoId)):null;
-    if(ev.modo==="cantina"&&Array.isArray(prodRef?.sabores)&&prodRef.sabores.length&&!ps[i].ing.variacao)return(e.textContent=`Escolha o sabor de ${ps[i].ing.nome}.`,false);
     if (ps[i].nome.length < 2) return (e.textContent = `Confira o nome informado.`, false);
     const d = ps[i].tel.replace(/\D/g, ""); if (d.length < 10 || d.length > 13) return (e.textContent = `WhatsApp inválido (com DDD).`, false);
     if (["produto","combo"].includes(ps[i].ing.tipo) && !(ps[i].ing.itensInclusos||[]).length) return (e.textContent = `A opção “${ps[i].ing.nome}” ainda não tem produtos vinculados.`, false);
@@ -307,8 +352,7 @@ function gerarPixCopiaECola(chave, nome, cidade, valor) {
 function montarPagamento() {
   const linhas = ingressos.map((t, i) => {
     if(!qtd[i])return "";
-    const prodRef=(t.itensInclusos||[]).length===1?produtos.find(p=>String(p.id)===String(t.itensInclusos[0].produtoId)):null;
-    const detalhe=ev.modo==="cantina"&&prodRef&&saboresSelecionados[i]?` · ${saboresSelecionados[i]}`:"";
+    const detalhe=ev.modo==="cantina"&&t.variacao?` · ${t.variacao}`:"";
     return `<div><span>${qtd[i]}x ${esc(t.nome+detalhe)}</span><span>${brl(t.preco * qtd[i])}</span></div>`;
   }).join("");
   $("resumo").innerHTML = `<h3 style="margin:0 0 8px">Resumo do pedido</h3>${linhas}<div class="tot"><span>Total a pagar</span><span>${brl(total())}</span></div>`;
