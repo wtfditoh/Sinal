@@ -81,3 +81,18 @@
 .m-rec::before{content:"";position:absolute;left:8px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#FF3B5C;box-shadow:0 0 8px #FF3B5C;animation:ledM 1.2s steps(2,end) infinite}@keyframes ledM{50%{opacity:.25}}
 .ft-midia::after{background:linear-gradient(180deg,transparent 40%,rgba(5,8,20,.85) 80%)}
 .ft-midia .m-regua,.ft-midia .m-onda,.ft-midia .m-cabeca{position:absolute}
+
+/* tema como fundo do telão / da prévia / do botão da aba Visual */
+.tema-tela{position:relative;overflow:hidden}.tema-tela .ft-escala{position:absolute;left:50%;top:50%;width:640px;height:360px;transform-origin:50% 50%}
+.tema-tela .ft::after{display:none}.tema-tela .veu-tema{position:absolute;inset:0;background:radial-gradient(70% 62% at 50% 50%,rgba(0,0,0,.36),transparent 80%);pointer-events:none}
+.mini-tema{position:relative;isolation:isolate;display:block;width:100%;height:72px;padding:0;border:1.5px solid rgba(255,255,255,.2);border-radius:12px;overflow:hidden;color:#fff;background:#111}
+.mini-tema .mini-fundo{position:absolute;inset:0;z-index:0}.mini-tema b{position:absolute;left:8px;bottom:6px;z-index:2;font-size:12px;font-weight:800;text-shadow:0 1px 5px rgba(0,0,0,.8)}
+.mini-tema.claro b{color:#4A1D3A;text-shadow:none}.mini-tema[aria-pressed=true]{outline:3px solid var(--violet,#5B3DF5);outline-offset:1px}
+
+/* leitura: no telão o fundo é escurecido para o texto aparecer bem de longe */
+.tema-tela .ft-escala{filter:brightness(.72)}.tema-tela.tt-jovens .ft-escala{filter:brightness(.62)}.tema-tela.tt-midia .ft-escala{filter:brightness(.42) blur(1.6px)}
+.tema-tela.tt-familia .ft-escala{filter:brightness(.62)}.tema-tela.tt-missoes .ft-escala,.tema-tela.tt-louvor .ft-escala{filter:brightness(.7)}
+.tema-tela.tt-senhoras .ft-escala,.tema-tela.tt-criancas .ft-escala{filter:none}
+body:has(#fundo.tema-tela) #texto,body:has(#fundo.tema-tela) #rodape{text-shadow:0 2px 14px rgba(0,0,0,.6)}
+body:has(#fundo.tt-senhoras) #texto,body:has(#fundo.tt-criancas) #texto,body:has(#fundo.tt-senhoras) #rodape,body:has(#fundo.tt-criancas) #rodape{text-shadow:0 1px 10px rgba(255,255,255,.7)}
+.mini-tema .ft-escala{filter:none!important}

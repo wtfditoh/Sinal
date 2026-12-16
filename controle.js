@@ -15,6 +15,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { confirmarExclusao } from "./confirm.js";
 import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
+import { aplicarFundoTema, pararFundoTema, corComTema } from "./temas.js";
 
 const $ = (id) => document.getElementById(id);
 const REFS = { vivo: doc(db, "telao", "estado"), ensaio: doc(db, "telao", "ensaio") };
@@ -59,7 +60,7 @@ function desenharPrevia(slide, oculto) {
   const rodape = $("previa-rodape");
 
   box.classList.toggle("oculto", !!oculto);
-  box.style.color = atual.cor || "#ffffff";
+  box.style.color = corComTema(atual.fundo, atual.cor);
   palco.style.textAlign = atual.alinhar || "center";
   palco.style.justifyContent = "center";
 
@@ -86,12 +87,15 @@ function desenharPrevia(slide, oculto) {
   const chave = f + !!atual.desfoque;
   if (box.dataset.fundo !== chave) {
     box.dataset.fundo = chave;
+    pararFundoTema(fundo);
     pararAnimacaoFundo(fundo);
     fundo.className = "";
     fundo.style.backgroundImage = "";
     fundo.replaceChildren();
 
-    if (f.startsWith("p:")) {
+    if (f.startsWith("t:")) {
+      aplicarFundoTema(fundo, f.slice(2));
+    } else if (f.startsWith("p:")) {
       aplicarFundoPronto(fundo, f.slice(2));
     } else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) {
       const video = Object.assign(document.createElement("video"), {

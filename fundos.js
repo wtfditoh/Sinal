@@ -2,6 +2,7 @@ import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { mudar } from "./controle.js";
+import { TEMAS, aplicarFundoTema, corDoTema, COR_TEXTO } from "./temas.js";
 
 const $ = (id) => document.getElementById(id);
 const NOMES = {
@@ -77,6 +78,22 @@ if ($("prontos")) {
       )
     )
   );
+}
+
+if ($("temasDep")) {
+  $("temasDep").replaceChildren(...Object.entries(TEMAS).map(([id, nome]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini-tema" + (COR_TEXTO[id] ? " claro" : ""); b.dataset.tema = id; b.setAttribute("aria-pressed", "false");
+    const fundo = Object.assign(document.createElement("div"), { className: "mini-fundo" });
+    b.append(fundo, Object.assign(document.createElement("b"), { textContent: nome }));
+    aplicarFundoTema(fundo, id);
+    b.onclick = () => mudar({ fundo: `t:${id}`, desfoque: false, cor: corDoTema(id) });
+    return b;
+  }));
+  document.addEventListener("telao", (e) => {
+    const f = e.detail?.fundo || "";
+    document.querySelectorAll("[data-tema]").forEach((b) => b.setAttribute("aria-pressed", String(f === "t:" + b.dataset.tema)));
+  });
 }
 
 if ($("cor")) $("cor").onchange = (e) => mudar({ cor: e.target.value });

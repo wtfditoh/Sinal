@@ -1,4 +1,11 @@
 // Fundos animados por departamento (só CSS + formas simples, funcionam offline).
+// Servem para a página pública (cartões) e para o telão (aba Visual > Departamentos).
+//
+// COMO CRIAR UM TEMA NOVO (3 passos):
+//  1. Em TEMAS, acrescente  id: "Nome".
+//  2. Em FAB, acrescente  id: (box) => { ... }  que cria as peças do fundo dentro de "box".
+//  3. Em temas.css, escreva as regras  .ft-id { ... }  (fundo + animações das peças).
+// Opcional: AUTO (escolher pelo nome do departamento) e COR_TEXTO (se o fundo for claro).
 export const TEMAS = { padrao: "Padrão", jovens: "Jovens", novoviver: "Novo Viver", senhoras: "Senhoras", missoes: "Missões", familia: "Família", criancas: "Crianças", homens: "Homens", louvor: "Louvor", midia: "Mídia" };
 const AUTO = [[/jovem|jovens|teen|adolesc|juventude/i, "jovens"], [/novo viver|nova vida|novos convertidos|discipul/i, "novoviver"], [/senhora|mulher|irm[aã]s|feminin/i, "senhoras"],
   [/miss[aã]o|miss[oõ]es|mission/i, "missoes"], [/fam[ií]lia|casais|casal/i, "familia"], [/crian|infantil|kids|mirim/i, "criancas"], [/homem|homens|var[oõ]es|masculin/i, "homens"], [/louvor|adora|m[uú]sica|banda/i, "louvor"], [/m[ií]dia|comunica[cç][aã]o|audiovisual|foto|v[ií]deo/i, "midia"]];
@@ -60,4 +67,32 @@ export function fundoTema(tema) {
   box.className = "ft ft-" + tema; box.setAttribute("aria-hidden", "true");
   FAB[tema](box);
   return box;
+}
+
+// Texto escuro nos fundos claros (o padrão é branco).
+export const COR_TEXTO = { senhoras: "#4A1D3A", criancas: "#0F2D52" };
+export const corDoTema = (tema) => COR_TEXTO[tema] || "#ffffff";
+// Cor final do texto: respeita a escolha do operador, mas não deixa texto branco sobre fundo claro.
+export function corComTema(fundo, cor) {
+  const t = fundo?.startsWith("t:") ? fundo.slice(2) : "";
+  return COR_TEXTO[t] && (!cor || cor.toLowerCase() === "#ffffff") ? COR_TEXTO[t] : cor || "#ffffff";
+}
+
+// Fundo de tela cheia: desenha o tema numa área fixa de 640x360 e ajusta o tamanho para cobrir a tela.
+export function aplicarFundoTema(container, tema) {
+  pararFundoTema(container);
+  container.classList.add("tema-tela", "tt-" + tema);
+  const escala = document.createElement("div");
+  escala.className = "ft-escala";
+  escala.append(fundoTema(tema));
+  container.append(escala);
+  if (!COR_TEXTO[tema]) container.append(Object.assign(document.createElement("div"), { className: "veu-tema" }));
+  const ajustar = () => { const k = Math.max(container.clientWidth / 640, container.clientHeight / 360) || 1; escala.style.transform = `translate(-50%,-50%) scale(${k})`; };
+  ajustar();
+  container._roTema = new ResizeObserver(ajustar);
+  container._roTema.observe(container);
+}
+export function pararFundoTema(container) {
+  container?._roTema?.disconnect();
+  if (container) { container._roTema = null; container.classList.remove("tema-tela"); [...container.classList].filter((c) => c.startsWith("tt-")).forEach((c) => container.classList.remove(c)); }
 }

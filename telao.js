@@ -4,6 +4,7 @@ import { desenharQR } from "./qr.js";
 import { normalizar } from "./publica.js";
 import { doc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { aplicarFundoPronto, pararAnimacaoFundo } from "./fundos-animados.js";
+import { aplicarFundoTema, pararFundoTema, corComTema } from "./temas.js";
 
 const $ = (id) => document.getElementById(id);
 let atual = {}, timer;
@@ -43,9 +44,12 @@ function pintar() {
   if (chave === fundoAtual) return; // não reinicia o vídeo ou animação a cada slide
   fundoAtual = chave;
   const el = $("fundo");
+  pararFundoTema(el);
   pararAnimacaoFundo(el);
   el.className = ""; el.style.backgroundImage = ""; el.replaceChildren();
-  if (f.startsWith("p:")) {
+  if (f.startsWith("t:")) {
+    aplicarFundoTema(el, f.slice(2));
+  } else if (f.startsWith("p:")) {
     aplicarFundoPronto(el, f.slice(2));
   } else if (/^https:\/\/.+\.(mp4|webm)(\?|$)/i.test(f)) {
     el.append(Object.assign(document.createElement("video"), { src: f, autoplay: true, muted: true, loop: true, playsInline: true }));
@@ -116,7 +120,7 @@ function desenhar() {
   span.style.background = (s?.texto && atual.caixa) || "transparent";
   $("texto").replaceChildren(span);
   $("texto").style.textAlign = atual.alinhar || "center";
-  document.body.style.color = atual.oculto ? "#fff" : atual.cor || "#fff";
+  document.body.style.color = atual.oculto ? "#fff" : corComTema(atual.fundo, atual.cor);
   const [ref, direitos] = (s && !s.painel && !atual.semRef ? atual.titulo || "" : "").split(" | ");
   $("rodape").textContent = ref || "";
   if (direitos) $("rodape").append(Object.assign(document.createElement("small"), { textContent: direitos.match(/[^.]*©.*$/)?.[0].trim() || direitos }));
