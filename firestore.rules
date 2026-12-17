@@ -75,6 +75,24 @@ service cloud.firestore {
       allow read, update, delete: if admin();
     }
 
+    // Cantinas: qualquer pessoa vê e faz reserva (enquanto estiver aberta); só admin cria e gerencia.
+    match /cantinas/{cid} {
+      allow read: if true;
+      allow write: if admin();
+      match /reservas/{rid} {
+        allow create: if get(/databases/$(database)/documents/cantinas/$(cid)).data.aberta == true
+          && request.resource.data.keys().hasOnly(['nome','telefone','itens','total','codigo','obs','status','criadoEm'])
+          && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 80
+          && request.resource.data.telefone is string && request.resource.data.telefone.size() >= 8 && request.resource.data.telefone.size() <= 20
+          && request.resource.data.itens is list && request.resource.data.itens.size() >= 1 && request.resource.data.itens.size() <= 40
+          && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 10000
+          && request.resource.data.codigo is string && request.resource.data.codigo.size() <= 12
+          && request.resource.data.obs is string && request.resource.data.obs.size() <= 200
+          && request.resource.data.status == 'aguardando' && request.resource.data.criadoEm == request.time;
+        allow read, update, delete: if admin();
+      }
+    }
+
     // Diário financeiro pessoal: cada pessoa lê e escreve somente o próprio.
     match /diario/{uid}/lancamentos/{id} {
       allow read, delete: if ativo() && request.auth.uid == uid;

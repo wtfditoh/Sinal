@@ -9,9 +9,9 @@
   node_bundler = "esbuild"
 
 [[redirects]]
-  from = "/agenda.html"
-  to = "/visitante.html"
-  status = 301
+  from = "/cantina/:id"
+  to = "/.netlify/functions/cantina-preview?id=:id"
+  status = 200
 
 [[redirects]]
   from = "/evento/:id"

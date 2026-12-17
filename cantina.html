@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cantina</title>
+<meta name="theme-color" content="#5B3DF5"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="ui.css" rel="stylesheet"><link href="cantina.css" rel="stylesheet"></head>
+<body class="page-cantina">
+<header id="capa"><div class="capa-in"><span class="chip-st" id="status">Carregando…</span><h1 id="nome">Cantina</h1><p id="desc"></p><div class="retirada" id="retirada" hidden></div></div></header>
+<main>
+<button class="minha" id="minha" hidden>🧾 Ver minha última reserva</button>
+<div id="aviso" class="aviso-fechada" hidden>As reservas estão encerradas no momento. Fale com a equipe da igreja.</div>
+<h2>Cardápio</h2><div id="produtos"><div class="skeleton skeleton-culto"></div><div class="skeleton skeleton-culto"></div></div>
+</main>
+<div id="sacolaBar" hidden><div><small id="sbQtd"></small><b id="sbTotal"></b></div><button class="btn btn-primary" id="verSacola">Ver sacola</button></div>
+<div class="fundo-sh" id="fundoSh" hidden></div>
+<section class="sh" id="shSacola" hidden><div class="puxa"></div><h3>Sua sacola</h3><div id="linhasSacola"></div><textarea id="obs" rows="2" maxlength="200" placeholder="Observação (opcional)"></textarea>
+<div class="total-linha"><span>Total</span><b id="totalSacola"></b></div><button class="btn btn-primary" id="continuar">Continuar</button></section>
+<section class="sh" id="shDados" hidden><div class="puxa"></div><h3>Quem vai retirar?</h3><p class="sub">Usamos só para avisar quando sua reserva for confirmada.</p>
+<input id="nome1" placeholder="Seu nome" autocomplete="name" maxlength="80"><input id="tel1" type="tel" inputmode="tel" placeholder="Seu WhatsApp (com DDD)" autocomplete="tel" maxlength="20"><input id="armadilha" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
+<p class="erro" id="erro" role="alert" hidden></p><button class="btn btn-primary" id="reservar">Reservar e pagar com Pix</button></section>
+<section class="sh" id="shPix" hidden><div class="puxa"></div><div class="ok-topo"><span>✓</span><div><h3>Reserva feita!</h3><p class="sub" id="pixResumo"></p></div></div>
+<div class="pix-valor" id="pixValor"></div><div class="qr-caixa"><canvas id="qr"></canvas></div>
+<button class="btn btn-primary" id="copiarPix">Copiar código Pix (copia e cola)</button><p class="chave" id="pixChave"></p>
+<ol class="passos"><li>Abra o app do seu banco e escolha <b>Pix</b></li><li>Leia o QR code ou use <b>Pix copia e cola</b></li><li>Pague e aguarde: avisamos no seu <b>WhatsApp</b> quando confirmarmos ✅</li></ol>
+<a class="btn" id="comprovante" target="_blank" rel="noopener" hidden>Enviar comprovante no WhatsApp</a><button class="btn" id="fecharPix">Fechar</button></section>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="cantina.js"></script></body></html>
