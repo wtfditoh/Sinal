@@ -27,7 +27,7 @@ const RECURSOS = [
   { id: 'comunidade', nome: 'Comunidade', desc: 'Mural e comunicação da equipe', href: 'comunidade.html', icon: 'comunidade', paginas: ['comunidade.html'] },
   { id: 'biblioteca', nome: 'Biblioteca', desc: 'Logos, senhas e mídias', href: 'logos.html', icon: 'biblioteca', paginas: ['logos.html', 'biblioteca.html'] },
   { id: 'metricas', nome: 'Métricas', desc: 'Presença e participação', href: 'metricas.html', icon: 'metricas', paginas: ['metricas.html'] },
-  { id: 'tv', nome: 'Modo TV', desc: 'Painel para o monitor', href: 'tv.html', icon: 'tv', paginas: ['tv.html', 'telao.html'], external: true },
+  { id: 'tv', nome: 'Telão', desc: 'Apresentação e conteúdo no telão', href: 'telao.html', icon: 'tv', paginas: ['telao.html'] },
   { id: 'controle', nome: 'Controle do telão', desc: 'Comandar a apresentação ao vivo', href: 'controle.html', icon: 'controle', paginas: ['controle.html'] },
   { id: 'visitantes', nome: 'Visitantes', desc: 'Acompanhar pedidos de visita', href: 'visitantes.html', icon: 'visitantes', paginas: ['visitantes.html'] },
   { id: 'diario', nome: 'Diário', desc: 'Anotações e registros pessoais', href: 'diario.html', icon: 'diario', paginas: ['diario.html'] },
@@ -43,6 +43,8 @@ function montarMenuLateral(atual) {
   const topbar = document.querySelector('.topbar, .linha-topo');
   if (!topbar) return;
 
+  topbar.classList.add('has-global-menu');
+
   const toggle = document.createElement('button');
   toggle.className = 'menu-toggle';
   toggle.type = 'button';
@@ -50,7 +52,15 @@ function montarMenuLateral(atual) {
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'sinalDrawer');
   toggle.innerHTML = '<span></span><span></span>';
-  topbar.insertBefore(toggle, topbar.firstChild);
+  document.body.appendChild(toggle);
+  function posicionarToggle() {
+    const r = topbar.getBoundingClientRect();
+    toggle.style.top = `${Math.max(8, r.top + (r.height - 44) / 2)}px`;
+    toggle.style.left = `${Math.max(12, r.left + 16)}px`;
+  }
+  posicionarToggle();
+  window.addEventListener('resize', posicionarToggle, { passive: true });
+  window.addEventListener('scroll', posicionarToggle, { passive: true });
 
   const overlay = document.createElement('div');
   overlay.className = 'sinal-drawer-overlay';
@@ -58,20 +68,18 @@ function montarMenuLateral(atual) {
   overlay.innerHTML = `
     <aside class="sinal-drawer" id="sinalDrawer" aria-label="Menu principal" aria-hidden="true">
       <div class="drawer-top">
-        <div class="drawer-brand"><span class="drawer-brand-mark">S</span><div><b>SINAL</b><small>Seu espaço de serviço</small></div></div>
-        <button class="drawer-close" type="button" aria-label="Fechar menu">×</button>
+        <div class="drawer-brand"><img class="drawer-brand-logo" src="logo-sinal-roxo.svg" alt=""><div><b>SINAL</b><small>IEADERN Parque Verde</small></div></div>
       </div>
       <div class="drawer-eyebrow">NAVEGAÇÃO</div>
       <nav class="drawer-links" aria-label="Páginas principais">${ABAS.map(a => `<a class="drawer-link ${a.paginas.includes(atual) ? 'active' : ''}" href="${a.href}" ${a.paginas.includes(atual) ? 'aria-current="page"' : ''}>${svg(a.id)}<span>${a.nome}</span>${a.paginas.includes(atual) ? '<i></i>' : ''}</a>`).join('')}</nav>
       <div class="drawer-divider"></div>
-      <div class="drawer-eyebrow">EQUIPE E RECURSOS</div>
+      <div class="drawer-eyebrow">FERRAMENTAS</div>
       <nav class="drawer-links drawer-recursos" aria-label="Recursos da equipe">${RECURSOS.map(a => `<a class="drawer-link drawer-link-detail ${a.paginas.includes(atual) ? 'active' : ''}" href="${a.href}" ${a.external ? 'target="_blank" rel="noopener"' : ''} ${a.paginas.includes(atual) ? 'aria-current="page"' : ''}>${svg(a.icon)}<span><b>${a.nome}</b><small>${a.desc}</small></span>${a.paginas.includes(atual) ? '<i></i>' : ''}</a>`).join('')}</nav>
       <div class="drawer-footer"><span class="drawer-footer-dot"></span> IEADERN Parque Verde</div>
     </aside>`;
   document.body.appendChild(overlay);
 
   const drawer = overlay.querySelector('.sinal-drawer');
-  const close = overlay.querySelector('.drawer-close');
   function abrir() {
     overlay.hidden = false;
     requestAnimationFrame(() => overlay.classList.add('open'));
@@ -80,7 +88,7 @@ function montarMenuLateral(atual) {
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', 'Fechar menu');
     document.body.classList.add('drawer-aberto');
-    close.focus();
+    toggle.focus();
   }
   function fechar() {
     overlay.classList.remove('open');
@@ -93,7 +101,6 @@ function montarMenuLateral(atual) {
     toggle.focus();
   }
   toggle.addEventListener('click', () => toggle.getAttribute('aria-expanded') === 'true' ? fechar() : abrir());
-  close.addEventListener('click', fechar);
   overlay.addEventListener('click', e => { if (e.target === overlay) fechar(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !overlay.hidden) fechar(); });
   overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('drawer-aberto'); }));
