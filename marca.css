@@ -1,0 +1,19 @@
+/* SINAL — logo oficial nas páginas públicas e nos painéis (usa logo-sinal.svg e logo-sinal-roxo.svg) */
+
+/* selo "logo + SINAL" para topos com foto ou degradê */
+.marca-sinal{display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:800 14px/1 "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em;text-decoration:none}
+.marca-sinal::before{content:"";width:26px;height:26px;flex:none;background:url(logo-sinal.svg) center/contain no-repeat}
+.marca-canto{position:absolute;z-index:3;top:calc(16px + env(safe-area-inset-top));left:max(18px,calc((100% - 720px) / 2 + 20px))}
+#capa.claro .marca-sinal{color:#3B1230;background:rgba(255,255,255,.55)}
+
+/* troca dos anéis antigos pela logo */
+.marca-anel{background:url(logo-sinal-roxo.svg) center/contain no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-mask:none!important;mask:none!important;animation:none!important}
+.marca-anel::after{display:none!important}
+.login-mark{width:84px!important;height:84px!important;background:url(logo-sinal.svg) center/contain no-repeat!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 14px 28px rgba(91,61,245,.45))!important;-webkit-mask:none!important;mask:none!important;animation:none!important}
+.login-mark::after{display:none!important}
+
+/* formulário dos líderes */
+.marca-ponto{width:26px!important;height:26px!important;border-radius:0!important;background:url(logo-sinal-roxo.svg) center/contain no-repeat!important}
+
+/* painel de controle e telas internas sem foto de perfil */
+.linha-topo h1::before,.brand:not(:has(.avatar-btn)) .brand-name::before{content:"";display:inline-block;width:24px;height:24px;margin-right:8px;vertical-align:-6px;background:url(logo-sinal-roxo.svg) center/contain no-repeat}
