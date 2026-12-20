@@ -123,3 +123,7 @@ body.page-welcome{background:var(--bg);overflow-x:hidden}
   .w-onda{animation:none;opacity:.25;transform:scale(.7)}.w-onda:nth-child(2){transform:scale(.9)}.w-onda:nth-child(3){display:none}
   .w-chip{animation:none;opacity:1}.w-tela{animation:none}.m-leg p::after{animation:none}.w-flutua{transition:none}
 }
+
+/* logo oficial */
+.w-logo,.w-centro{background:url(logo-sinal.svg) center/contain no-repeat}
+.w-logo{box-shadow:none}

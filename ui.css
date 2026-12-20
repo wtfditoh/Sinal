@@ -116,3 +116,6 @@ h1,h2,h3{margin:0;letter-spacing:-.03em}
 @media (prefers-color-scheme:dark){.campo-imagem-btn{color:#C4B8FF}}
 .campo-imagem-status{font-size:12px;font-weight:600;color:var(--dim)}.campo-imagem-status.ok{color:var(--ok)}.campo-imagem-status.erro{color:var(--bad)}
 .campo-imagem-previa{width:100%;max-height:150px;object-fit:contain;border-radius:14px;background:var(--bg)}
+
+/* logo oficial ao lado do nome, no topo das telas */
+.brand-name::before{content:"";display:inline-block;width:26px;height:26px;margin-right:9px;vertical-align:-7px;background:url(logo-sinal-roxo.svg) center/contain no-repeat}

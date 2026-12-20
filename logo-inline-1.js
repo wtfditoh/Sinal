@@ -1,160 +1,26 @@
-
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const escalaSlider = document.getElementById('escalaSlider');
-    const escalaValor = document.getElementById('escalaValor');
-    const anguloSlider = document.getElementById('anguloSlider');
-    const anguloValor = document.getElementById('anguloValor');
-    const btnBaixar = document.getElementById('btnBaixar');
-
-    let escala = 0.70;
-    let angulo = 0;
-    let tamanho = 512;
-    let fundo = 'solido';
-
-    const COR_VERDE = '#2EE896';
-    const COR_AMBAR = '#FFB020';
-    const COR_VERMELHO = '#FF5C5C';
-    const COR_FUNDO = '#08090D';
-
-      function desenhar() {
-      const S = tamanho;
-      canvas.width = S;
-      canvas.height = S;
-
-      const CX = S / 2;
-      const CY = S / 2;
-      const RAIO_EXTERNO = (S / 2) * escala;
-      const RAIO_INTERNO = RAIO_EXTERNO * (2 / 3);
-
-      ctx.clearRect(0, 0, S, S);
-      ctx.globalCompositeOperation = 'source-over';
-
-      // Função que desenha o fundo (sólido ou degradê)
-      function desenharFundo() {
-        if (fundo === 'solido') {
-          ctx.fillStyle = COR_FUNDO;
-          ctx.fillRect(0, 0, S, S);
-        } else if (fundo === 'gradiente') {
-          ctx.fillStyle = COR_FUNDO;
-          ctx.fillRect(0, 0, S, S);
-
-          // Radial laranja (topo-esquerda)
-          const g1 = ctx.createRadialGradient(0, 0, 0, 0, 0, S * 0.9);
-          g1.addColorStop(0, 'rgba(255, 176, 32, 0.22)');
-          g1.addColorStop(1, 'rgba(255, 176, 32, 0)');
-          ctx.fillStyle = g1;
-          ctx.fillRect(0, 0, S, S);
-
-          // Radial verde (base-direita)
-          const g2 = ctx.createRadialGradient(S, S, 0, S, S, S * 0.9);
-          g2.addColorStop(0, 'rgba(46, 232, 150, 0.16)');
-          g2.addColorStop(1, 'rgba(46, 232, 150, 0)');
-          ctx.fillStyle = g2;
-          ctx.fillRect(0, 0, S, S);
-
-          // Radial vermelho (topo-direita)
-          const g3 = ctx.createRadialGradient(S, 0, 0, S, 0, S * 0.75);
-          g3.addColorStop(0, 'rgba(255, 92, 92, 0.10)');
-          g3.addColorStop(1, 'rgba(255, 92, 92, 0)');
-          ctx.fillStyle = g3;
-          ctx.fillRect(0, 0, S, S);
-        }
-      }
-
-      // 1. Fundo base
-      desenharFundo();
-
-      // 2. Anel externo com gradiente cônico
-      const rad = (angulo * Math.PI) / 180;
-      const gradiente = ctx.createConicGradient(Math.PI + rad, CX, CY);
-      gradiente.addColorStop(0, COR_VERDE);
-      gradiente.addColorStop(1 / 3, COR_AMBAR);
-      gradiente.addColorStop(2 / 3, COR_VERMELHO);
-      gradiente.addColorStop(1, COR_VERDE);
-
-      ctx.beginPath();
-      ctx.arc(CX, CY, RAIO_EXTERNO, 0, Math.PI * 2);
-      ctx.fillStyle = gradiente;
-      ctx.fill();
-
-      // 3. Miolo
-      if (fundo === 'transparente') {
-        // Fura de verdade (transparente)
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.beginPath();
-        ctx.arc(CX, CY, RAIO_INTERNO, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-      } else if (fundo === 'gradiente') {
-        // Fura o miolo, depois redesenha o fundo só na área do miolo
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.beginPath();
-        ctx.arc(CX, CY, RAIO_INTERNO, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-
-        // Recorta pra desenhar só dentro do círculo interno
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(CX, CY, RAIO_INTERNO, 0, Math.PI * 2);
-        ctx.clip();
-        desenharFundo();
-        ctx.restore();
-      } else {
-        // Sólido: pinta o miolo com a cor de fundo
-        ctx.beginPath();
-        ctx.arc(CX, CY, RAIO_INTERNO, 0, Math.PI * 2);
-        ctx.fillStyle = COR_FUNDO;
-        ctx.fill();
-      }
-    }
-
-    function baixar() {
-      canvas.toBlob((blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `sinal-icon-${tamanho}x${tamanho}-${fundo}-${angulo}deg.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }, 'image/png');
-    }
-
-    // Eventos
-    escalaSlider.addEventListener('input', () => {
-      escala = parseInt(escalaSlider.value, 10) / 100;
-      escalaValor.textContent = escalaSlider.value + '%';
-      desenhar();
-    });
-
-    anguloSlider.addEventListener('input', () => {
-      angulo = parseInt(anguloSlider.value, 10);
-      anguloValor.textContent = angulo + '°';
-      desenhar();
-    });
-
-    document.querySelectorAll('[data-tam]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-tam]').forEach((b) => b.classList.remove('ativo'));
-        btn.classList.add('ativo');
-        tamanho = parseInt(btn.dataset.tam, 10);
-        desenhar();
-      });
-    });
-
-    document.querySelectorAll('[data-fundo]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-fundo]').forEach((b) => b.classList.remove('ativo'));
-        btn.classList.add('ativo');
-        fundo = btn.dataset.fundo;
-        desenhar();
-      });
-    });
-
-    btnBaixar.addEventListener('click', baixar);
-
-    desenhar();
-  
+import { PADRAO, desenhar, baixarPng, baixarSvg } from "./sinal-logo.js";
+const $ = s => document.querySelector(s), canvas = $("#canvas"), ctx = canvas.getContext("2d");
+let o = { ...PADRAO }, res = 512;
+function ver() {
+  canvas.width = canvas.height = 512; desenhar(ctx, 512, o);
+  $("#tileV").textContent = Math.round(o.tile * 100) + "%"; $("#raioV").textContent = Math.round(o.raio * 100) + "%";
+}
+$("#tile").addEventListener("input", e => { o.tile = e.target.value / 100; ver(); });
+$("#raio").addEventListener("input", e => { o.raio = e.target.value / 100; ver(); });
+document.querySelectorAll(".op").forEach(g => g.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  g.querySelectorAll("button").forEach(x => x.classList.toggle("ativo", x === b));
+  if (g.dataset.grupo === "res") res = +b.dataset.v;
+  else { o[g.dataset.grupo] = b.dataset.v; if (g.dataset.grupo === "fundo" && b.dataset.v === "transparente" && o.tile < .9) { o.tile = .92; $("#tile").value = 92; } }
+  ver();
+}));
+const nome = () => `sinal-${o.fundo}-${o.estilo}`;
+$("#baixar").addEventListener("click", () => baixarPng(res, o, `${nome()}-${res}.png`));
+$("#svg").addEventListener("click", () => baixarSvg(1024, o, `${nome()}.svg`));
+$("#padrao").addEventListener("click", () => {
+  o = { ...PADRAO }; res = 512; $("#tile").value = PADRAO.tile * 100; $("#raio").value = PADRAO.raio * 100;
+  document.querySelectorAll(".op").forEach(g => g.querySelectorAll("button").forEach(b => b.classList.toggle("ativo", b.dataset.v === ({ estilo: "claro", fundo: "violeta", res: "512" })[g.dataset.grupo])));
+  ver();
+});
+$("#app").addEventListener("click", () => { baixarPng(192, PADRAO, "icon-192.png"); setTimeout(() => baixarPng(512, PADRAO, "icon-512.png"), 600); });
+ver();

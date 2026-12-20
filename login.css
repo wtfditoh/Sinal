@@ -24,3 +24,6 @@ body.page-index,body.page-cadastro{min-height:100dvh;background:var(--bg)}
 .lg-sucesso{text-align:center;padding:10px 0 4px}.lg-sucesso h2{margin:0 0 6px;font-size:24px;font-weight:800;letter-spacing:-.03em}.lg-sucesso p{margin:0 0 20px;color:var(--dim)}
 .lg-check{width:70px;height:70px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:var(--ok);color:#fff;font-size:34px;box-shadow:0 16px 30px -14px rgba(14,159,119,.8)}
 .lg-rodape{margin-top:auto;padding:26px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:var(--faint)}
+
+/* logo oficial */
+.lg-logo{background:url(logo-sinal.svg) center/contain no-repeat;box-shadow:none}
