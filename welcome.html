@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SINAL — Bem-vindo</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="icon-192.png"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<meta name="theme-color" content="#5B3DF5"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="ui.css"/>
+<link rel="stylesheet" href="welcome.css"/>
+</head>
+<body class="page-welcome">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sinal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.5c2.2 0 3.9 1.3 5.6 3.4 1.7-2.1 3.4-3.4 5.6-3.4 3.7 0 5.5 3.9 4 7.3C19.5 16.4 12 21 12 21Z" fill="currentColor"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="w-hero">
+  <div class="w-wrap">
+    <div class="w-top">
+      <span class="w-brand"><span class="w-logo"><svg width="20" height="20"><use href="#i-sinal"/></svg></span>SINAL</span>
+      <a class="w-pill" href="index.html?entrar=1" data-entrar>Entrar</a>
+    </div>
+    <div class="w-hero-grid">
+      <div>
+        <h1>A mídia da igreja num só sinal.</h1>
+        <p class="w-lede">Cultos, escala, cartazes e avisos da equipe, organizados num lugar só. Feito por quem serve nos bastidores, de graça.</p>
+        <div class="w-cta">
+          <a class="w-btn w-btn-claro" href="index.html?entrar=1" data-entrar>Entrar no Sinal</a>
+          <a class="w-btn w-btn-fantasma" href="#porque">Conhecer o app <svg width="18" height="18"><use href="#i-down"/></svg></a>
+        </div>
+      </div>
+      <div class="w-palco" aria-hidden="true">
+        <span class="w-onda"></span><span class="w-onda"></span><span class="w-onda"></span>
+        <span class="w-centro"><svg width="34" height="34"><use href="#i-sinal"/></svg></span>
+        <span class="w-chip c1"><i><svg width="12" height="12"><use href="#i-check"/></svg></i>Escala confirmada</span>
+        <span class="w-chip c2"><i><svg width="12" height="12"><use href="#i-check"/></svg></i>Cartaz postado</span>
+        <span class="w-chip c3"><i><svg width="12" height="12"><use href="#i-sinal"/></svg></i>Novo culto no ar</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo">
+<section class="w-sec" id="porque">
+  <div class="w-wrap">
+    <h2>Menos improviso. Mais presença.</h2>
+    <p class="w-sub">Coordenar a mídia dá um trabalho que ninguém vê: perguntar quem vai fotografar, o que já foi postado, qual cartaz está atrasado. O Sinal tira esse peso da cabeça da equipe, para a energia ir pra missão.</p>
+    <div class="w-pares">
+      <div class="w-par"><p class="w-antes">Alguém sabe quem tá na foto domingo?</p><p class="w-agora"><i><svg width="14" height="14"><use href="#i-check"/></svg></i>Você está na escala. É só confirmar.</p></div>
+      <div class="w-par"><p class="w-antes">Já postaram o story do culto?</p><p class="w-agora"><i><svg width="14" height="14"><use href="#i-check"/></svg></i>O checklist mostra o que falta postar.</p></div>
+      <div class="w-par"><p class="w-antes">Cadê o cartaz da Santa Ceia?</p><p class="w-agora"><i><svg width="14" height="14"><use href="#i-check"/></svg></i>Está no banco de cartazes, com prazo.</p></div>
+    </div>
+    <p class="w-legenda">À esquerda, a rotina no grupo. À direita, no Sinal.</p>
+  </div>
+</section>
+
+<section class="w-sec" id="tour">
+  <div class="w-wrap">
+    <h2>Veja como fica por dentro</h2>
+    <p class="w-sub">Toque numa área para ver uma prévia. Os nomes e dados abaixo são só exemplos.</p>
+    <div class="w-abas" role="tablist" aria-label="Áreas do app">
+      <button role="tab" id="t-cultos" aria-controls="p-cultos" aria-selected="true">Cultos</button>
+      <button role="tab" id="t-escala" aria-controls="p-escala" aria-selected="false" tabindex="-1">Escala</button>
+      <button role="tab" id="t-cartazes" aria-controls="p-cartazes" aria-selected="false" tabindex="-1">Cartazes</button>
+      <button role="tab" id="t-avisos" aria-controls="p-avisos" aria-selected="false" tabindex="-1">Avisos</button>
+      <button role="tab" id="t-legendas" aria-controls="p-legendas" aria-selected="false" tabindex="-1">Legendas</button>
+    </div>
+    <div class="w-tour">
+      <div class="w-phone" aria-hidden="true">
+        <div class="w-notch"></div>
+        <div class="w-tela" id="p-cultos" role="tabpanel" aria-labelledby="t-cultos">
+          <p class="m-dim">Próximo culto, em 3 dias</p>
+          <h3 class="m-h">Culto de Jovens</h3>
+          <p class="m-dim">Domingo, 19h</p>
+          <div class="m-card">
+            <div class="m-lin"><span>Foto</span><b class="m-ok">Postada</b></div>
+            <div class="m-lin"><span>Story</span><b class="m-ok">Postado</b></div>
+            <div class="m-lin"><span>Feed</span><b class="m-pen">Pendente</b></div>
+          </div>
+          <span class="m-barra"><span style="width:66%"></span></span>
+          <p class="m-dim m-sm">2 de 3 itens publicados</p>
+        </div>
+        <div class="w-tela" id="p-escala" role="tabpanel" aria-labelledby="t-escala" hidden>
+          <h3 class="m-h">Escala de setembro</h3>
+          <div class="m-card">
+            <div class="m-lin"><em class="m-av">A</em><span class="m-gr">Ana<small>Fotos, 01/09</small></span><b class="m-ok">Confirmou</b></div>
+            <div class="m-lin"><em class="m-av">B</em><span class="m-gr">Bruno<small>Câmera, 08/09</small></span><b class="m-ok">Confirmou</b></div>
+            <div class="m-lin"><em class="m-av">C</em><span class="m-gr">Carol<small>Transmissão, 15/09</small></span><b class="m-pen">Pendente</b></div>
+          </div>
+          <div class="m-bts"><span class="m-bt m-bt-p">Confirmar</span><span class="m-bt">Não posso</span></div>
+        </div>
+        <div class="w-tela" id="p-cartazes" role="tabpanel" aria-labelledby="t-cartazes" hidden>
+          <h3 class="m-h">Cartazes</h3>
+          <div class="m-grade">
+            <span class="m-cart g1">Santa Ceia</span><span class="m-cart g2">Culto de Jovens</span>
+            <span class="m-cart g3">Batismo</span><span class="m-cart g4">Conferência</span>
+          </div>
+          <p class="m-aviso">Santa Ceia: postar até sexta</p>
+        </div>
+        <div class="w-tela" id="p-avisos" role="tabpanel" aria-labelledby="t-avisos" hidden>
+          <div class="m-push"><span class="m-pl"><svg width="16" height="16"><use href="#i-sinal"/></svg></span><div><b>Escala atualizada</b><p>A escala de setembro já está no app. Veja se você foi escalado.</p></div><small>agora</small></div>
+          <div class="m-push m-push2"><span class="m-pl"><svg width="16" height="16"><use href="#i-sinal"/></svg></span><div><b>Novo cartaz</b><p>Santa Ceia já está no banco de cartazes.</p></div><small>2 min</small></div>
+        </div>
+        <div class="w-tela" id="p-legendas" role="tabpanel" aria-labelledby="t-legendas" hidden>
+          <h3 class="m-h">Legenda pro Instagram</h3>
+          <div class="m-card m-campos"><span>Tema: <b>Esperança</b></span><span>Pregador: <b>Pr. Marcos</b></span></div>
+          <div class="m-card m-leg"><p id="legenda" data-texto="Domingo às 19h a gente se encontra pra falar de esperança. Vem com a gente e chama um amigo! 🙌"></p></div>
+        </div>
+      </div>
+      <div class="w-desc" aria-live="polite">
+        <h3 id="d-titulo"></h3><p id="d-texto"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="w-sec" id="fluxo">
+  <div class="w-wrap">
+    <h2>Como funciona, na prática</h2>
+    <ol class="w-passos">
+      <li><span class="w-num">1</span><div><h3>A liderança cadastra o culto</h3><p>Pelo formulário de líder, sem precisar de conta: tema, pregador e versículo. O Sinal salva e avisa a equipe.</p></div></li>
+      <li><span class="w-num">2</span><div><h3>A equipe sabe o que fazer</h3><p>Cada pessoa vê a própria escala, os cartazes com prazo e o checklist de foto, story e feed.</p></div></li>
+      <li><span class="w-num">3</span><div><h3>A administração tem o controle</h3><p>No painel admin dá para gerenciar a equipe, publicar avisos oficiais, criar eventos e ver quem está ativo.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="w-sec">
+  <div class="w-wrap">
+    <h2>E tem mais</h2>
+    <p class="w-sub">Além do dia a dia dos cultos, o app reúne outras ferramentas da igreja.</p>
+    <ul class="w-tags">
+      <li>Eventos com inscrição</li><li>Ingresso com QR code</li><li>Cantina</li><li>Bíblia e louvores</li><li>Diário</li><li>Comunidade</li><li>Métricas e ranking</li><li>Estúdio de criação</li><li>Modo escuro</li>
+    </ul>
+    <div class="w-install x-card">
+      <span class="w-pl"><svg width="22" height="22"><use href="#i-sinal"/></svg></span>
+      <div class="grow"><h3>Instale no celular</h3><p id="install-txt">No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início. No Android: menu do navegador, Instalar app.</p></div>
+      <button class="btn btn-primary" id="btnInstalar" hidden>Instalar</button>
+    </div>
+  </div>
+</section>
+
+<section class="w-sec w-fim">
+  <div class="w-wrap">
+    <div class="w-final">
+      <h2>Bom ter você aqui.</h2>
+      <p>Entre para ver a escala e os cultos da semana.</p>
+      <div class="w-cta">
+        <a class="w-btn w-btn-claro" href="index.html?entrar=1" data-entrar>Entrar</a>
+        <a class="w-btn w-btn-fantasma" href="cadastro.html" data-entrar>Criar conta</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="w-rodape">
+  <p>Feito com <svg class="w-heart" width="14" height="14" role="img" aria-label="amor"><use href="#i-heart"/></svg> pra equipes de mídia de igrejas · <a href="index.html?entrar=1">SINAL</a></p>
+  <div class="w-marca" aria-hidden="true">SINAL</div>
+</footer>
+
+<a class="w-flutua" id="flutua" href="index.html?entrar=1" data-entrar>Entrar no Sinal</a>
+<script type="module" src="welcome.js"></script>
+</body>
+</html>
