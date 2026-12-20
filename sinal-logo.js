@@ -1,7 +1,7 @@
 // SINAL — logo oficial (fonte única: usada pelo gerador, pela página de download e pelos ícones)
 const D = "M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8";
 // Ícone do app: a logo ocupa o ícone inteiro (o celular arredonda os cantos sozinho)
-export const PADRAO = { tile: 1, raio: 0, simb: 0.74, fundo: "violeta", estilo: "claro" };
+export const PADRAO = { tile: 1, raio: 0, simb: 0.60, fundo: "violeta", estilo: "claro" };
 const FUNDOS = { escuro: "#0B0920", claro: "#F5F4FC" };
 const VIOLETA = [["0", "#3A22C9"], [".5", "#5B3DF5"], ["1", "#8A6CFF"]];
 
