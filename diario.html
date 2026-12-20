@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="ui.css" rel="stylesheet"><link href="diario.css" rel="stylesheet"><link href="marca.css" rel="stylesheet"/></head>
 <body class="page-diario"><div class="app-shell">
-<header class="topbar"><div class="brand"><a class="icon-btn" href="equipe.html" aria-label="Voltar">‹</a><div class="brand-name">Diário</div></div><button class="btn" id="abrirImport">Importar do WhatsApp</button></header>
+<header class="topbar"><div class="brand"><a class="icon-btn" href="inicio.html" aria-label="Voltar">‹</a><div class="brand-name">Diário</div></div><button class="btn" id="abrirImport">Importar do WhatsApp</button></header>
 <main>
 <section class="hero" id="hero"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
 <div class="hero-label"><span class="hero-dot"></span><small>AINDA FALTA RECEBER</small></div><div class="saldo" id="saldo">R$ 0,00</div><p class="saldo-sub" id="saldoSub">Soma das diárias que ainda não foram quitadas.</p>
@@ -36,4 +36,4 @@
 <div class="sheet" id="folhaHistorico" hidden role="dialog" aria-label="Histórico da pessoa"><div class="puxador"></div><div class="hist-top"><div><h3 id="histNome">Histórico</h3><p class="sub" id="histResumo"></p></div><button class="hist-fechar" id="histFechar" aria-label="Fechar">×</button></div><select id="histEscolher" class="hist-escolher" aria-label="Escolher pessoa"></select><div id="histLista"></div><button class="btn btn-primary hist-pagar" id="histPagar" hidden>Registrar pagamento</button></div>
 <div id="toast" role="status" hidden><span id="toastTxt"></span><button id="toastDesfazer" hidden>Desfazer</button></div>
 <canvas id="confete" aria-hidden="true"></canvas>
-</div><script type="module" src="diario.js"></script></body></html>
+</div><script type="module" src="diario.js"></script><script type="module" src="nav.js"></script></body></html>
