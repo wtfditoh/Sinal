@@ -1,0 +1,97 @@
+/* SINAL — navegação: dock flutuante em pílula, menu lateral e nome animado.
+   Carregado pelo nav.js; vem depois do ui.css e sobrescreve só o que precisa. */
+
+/* ============ nome SINAL animado (headers e menu) ============ */
+.marca-letras{display:inline-flex;--cor-letra:var(--ink);--cor-onda:var(--violet-2)}
+.marca-letras>i{display:inline-block;font-style:normal;color:var(--cor-letra);
+  animation:letraEntra .6s cubic-bezier(.2,.8,.2,1) calc(var(--i)*.07s) both,
+            letraOnda 7s ease-in-out calc(1.8s + var(--i)*.11s) infinite}
+@keyframes letraEntra{from{opacity:0;transform:translateY(10px) scale(.8)}}
+@keyframes letraOnda{0%,50%,100%{color:var(--cor-letra);transform:none}
+  60%{color:var(--cor-onda);transform:translateY(-3px) scale(1.14)}70%{color:var(--cor-letra);transform:none}}
+
+/* ============ dock flutuante (pílula) ============ */
+.bottom-nav{left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),460px);padding:0;
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--card) 80%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  box-shadow:0 24px 46px -18px rgba(40,20,140,.5),0 1px 0 rgba(255,255,255,.55) inset;
+  transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.bottom-nav.nav-oculta{transform:translate(-50%,180%);opacity:0}
+.bottom-nav-inner{max-width:none;height:66px;padding:7px;gap:4px}
+.nav-item{flex:1 1 0;height:52px;flex-direction:row;gap:0;border-radius:999px;
+  transition:flex-grow .4s cubic-bezier(.2,.8,.2,1),background .25s,color .25s,transform .15s}
+.nav-item:active{transform:scale(.94)}
+.nav-label{display:none;margin-left:7px;font-size:13px;font-weight:800;white-space:nowrap}
+.nav-item.active{flex:2.1 1 0;background:var(--violet-soft);color:var(--violet)}
+.nav-item.active .nav-label{display:inline;animation:rotuloEntra .38s cubic-bezier(.2,.8,.2,1) both}
+.nav-item.active svg{animation:icoPop .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rotuloEntra{from{opacity:0;transform:translateX(-6px)}}
+@keyframes icoPop{from{transform:scale(.7)}}
+@media (prefers-color-scheme:dark){
+  .nav-item.active{color:#C4B8FF}
+  .bottom-nav{box-shadow:0 24px 46px -16px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.06) inset}
+}
+/* botão Criar: círculo em destaque, saindo um pouco da pílula */
+.nav-item.nav-criar,.nav-item.nav-criar.active{flex:none;width:56px;height:56px;align-self:flex-start;margin:-20px 2px 0;border-radius:50%;
+  background:linear-gradient(135deg,var(--violet),var(--violet-2));color:#fff;
+  box-shadow:0 16px 28px -10px rgba(91,61,245,.9),0 0 0 5px color-mix(in srgb,var(--bg) 72%,transparent)}
+.nav-item.nav-criar svg{width:26px;height:26px;padding:0;background:none;box-shadow:none;border-radius:0;color:#fff;transition:transform .3s}
+.nav-item.nav-criar:active svg{transform:rotate(90deg) scale(.9)}
+.nav-item.nav-criar .nav-label{display:none}
+.nav-item.nav-criar.active{box-shadow:0 16px 28px -10px rgba(91,61,245,.9),0 0 0 5px color-mix(in srgb,var(--bg) 72%,transparent),0 0 0 7px var(--violet-2)}
+.notif-dot{top:8px;right:calc(50% - 22px)}
+.nav-item.active .notif-dot{right:14px}
+
+/* ============ botão do menu ============ */
+.menu-toggle.is-open{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.38);color:#fff;box-shadow:none;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* ============ menu lateral ============ */
+.sinal-drawer{width:min(340px,86vw);padding:0;border-right:0;border-radius:0 32px 32px 0;background:var(--bg)}
+.drawer-top{flex:none;position:relative;overflow:hidden;margin:0;min-height:0;padding:calc(20px + env(safe-area-inset-top)) 22px 26px 76px;
+  color:#fff;border-radius:0 0 32px 0;background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 55%,#8A6CFF 100%)}
+.drawer-top::before,.drawer-top::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+.drawer-top::before{width:190px;height:190px;right:-64px;top:-76px}
+.drawer-top::after{width:110px;height:110px;right:70px;bottom:-62px}
+.drawer-brand{position:relative}
+.drawer-brand-logo{width:46px;height:46px;border-radius:15px;box-shadow:0 14px 24px -10px rgba(10,4,70,.65)}
+.drawer-brand b{font-size:22px;letter-spacing:-.04em;color:#fff}
+.drawer-brand .marca-letras{--cor-letra:#fff;--cor-onda:#D8CFFF}
+.drawer-brand small{color:rgba(255,255,255,.85);font-size:12px}
+.drawer-corpo{flex:1 0 auto;display:flex;flex-direction:column;padding:20px 14px calc(18px + env(safe-area-inset-bottom))}
+.drawer-eyebrow{margin:0 10px 8px;font-size:12px;font-weight:800;letter-spacing:0;color:var(--faint)}
+.drawer-links{gap:4px}
+.drawer-link{min-height:52px;padding:7px 10px;gap:13px;border-radius:18px;color:var(--ink);font-weight:700;border:1px solid transparent;
+  transition:background .18s,border-color .18s,transform .12s}
+.drawer-link:active{transform:scale(.98)}
+@media (hover:hover){.drawer-link:not(.active):hover{background:var(--violet-soft)}}
+.drawer-ico{flex:none;width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--violet-soft);color:var(--violet);transition:background .2s,color .2s,box-shadow .2s}
+.drawer-link>.drawer-ico{display:grid;place-items:center;flex-direction:row}
+.drawer-ico svg{width:20px;height:20px;opacity:1}
+.drawer-link.active{background:var(--card);border-color:var(--line);box-shadow:var(--shadow);color:var(--ink)}
+.drawer-link.active::before{display:none}
+.drawer-link.active .drawer-ico{background:linear-gradient(135deg,var(--violet),var(--violet-2));color:#fff;box-shadow:0 10px 18px -10px rgba(91,61,245,.9)}
+.drawer-link i{width:7px;height:7px;margin-left:auto;border-radius:50%;background:var(--violet);box-shadow:0 0 0 4px var(--violet-soft)}
+.drawer-link-detail{min-height:58px}
+.drawer-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.drawer-link-detail b{font-size:14px;font-weight:750;color:var(--ink)}
+.drawer-link-detail small{font-size:11.5px;font-weight:500;color:var(--dim)}
+.drawer-link-detail.active b{color:var(--violet)}
+@media (prefers-color-scheme:dark){.drawer-ico{color:#C4B8FF}.drawer-link-detail.active b{color:#C4B8FF}.drawer-link i{background:#C4B8FF}}
+.drawer-divider{margin:16px 6px}
+.drawer-footer{margin-top:auto;padding:13px 14px;gap:12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.drawer-footer>div{display:flex;flex-direction:column;gap:1px}
+.drawer-footer b{font-size:13px;font-weight:800;color:var(--ink)}.drawer-footer small{font-size:11.5px;color:var(--dim);font-weight:500}
+.drawer-footer-dot{animation:pulsa 2.4s ease-in-out infinite}
+@keyframes pulsa{50%{box-shadow:0 0 0 7px transparent}}
+/* itens entram em sequência quando o menu abre */
+.sinal-drawer-overlay.open .drawer-link,.sinal-drawer-overlay.open .drawer-footer{animation:itemEntra .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*32ms + 140ms)}
+.sinal-drawer-overlay.open .drawer-footer{animation-delay:520ms}
+@keyframes itemEntra{from{opacity:0;transform:translateX(-14px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .marca-letras>i,.nav-item.active svg,.nav-item.active .nav-label,.drawer-footer-dot,
+  .sinal-drawer-overlay.open .drawer-link,.sinal-drawer-overlay.open .drawer-footer{animation:none}
+  .bottom-nav,.nav-item{transition:none}
+}

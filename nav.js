@@ -1,4 +1,11 @@
 // Navegação compartilhada do SINAL: dock inferior + menu lateral global.
+// Estilo da navegação (dock flutuante, menu lateral, nome animado)
+if (!document.querySelector('link[data-sinal-nav]')) {
+  const l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = new URL('nav.css', import.meta.url).href; l.dataset.sinalNav = '1';
+  document.head.appendChild(l);
+}
+
 const ICONES = {
   inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   cultos: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><path d="M9 12h6M9 16h6"/>',
@@ -38,6 +45,21 @@ function svg(icon, size = 21) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[icon] || ''}</svg>`;
 }
 
+// Separa SINAL em letras para a animação de onda (texto continua acessível)
+function animarMarca() {
+  document.querySelectorAll('.brand-name, .drawer-brand b').forEach(el => {
+    const t = el.textContent.trim();
+    if (el.dataset.letras || t.toUpperCase() !== 'SINAL') return;
+    el.dataset.letras = '1'; el.setAttribute('aria-label', t); el.classList.add('marca-letras');
+    el.innerHTML = [...t].map((c, i) => `<i aria-hidden="true" style="--i:${i}">${c}</i>`).join('');
+  });
+}
+
+function itemMenu(a, i, detalhe, atual) {
+  const on = a.paginas.includes(atual);
+  return `<a class="drawer-link${detalhe ? ' drawer-link-detail' : ''}${on ? ' active' : ''}" style="--i:${i}" href="${a.href}"${a.external ? ' target="_blank" rel="noopener"' : ''}${on ? ' aria-current="page"' : ''}><span class="drawer-ico">${svg(detalhe ? a.icon : a.id, 20)}</span>${detalhe ? `<span class="drawer-txt"><b>${a.nome}</b><small>${a.desc}</small></span>` : `<span>${a.nome}</span>`}${on ? '<i></i>' : ''}</a>`;
+}
+
 function montarMenuLateral(atual) {
   if (document.querySelector('.sinal-drawer')) return;
   const topbar = document.querySelector('.topbar, .linha-topo');
@@ -68,14 +90,16 @@ function montarMenuLateral(atual) {
   overlay.innerHTML = `
     <aside class="sinal-drawer" id="sinalDrawer" aria-label="Menu principal" aria-hidden="true">
       <div class="drawer-top">
-        <div class="drawer-brand"><img class="drawer-brand-logo" src="logo-sinal-roxo.svg" alt=""><div><b>SINAL</b><small>IEADERN Parque Verde</small></div></div>
+        <div class="drawer-brand"><img class="drawer-brand-logo" src="logo-sinal.svg" alt=""><div><b>SINAL</b><small>IEADERN Parque Verde</small></div></div>
       </div>
-      <div class="drawer-eyebrow">NAVEGAÇÃO</div>
-      <nav class="drawer-links" aria-label="Páginas principais">${ABAS.map(a => `<a class="drawer-link ${a.paginas.includes(atual) ? 'active' : ''}" href="${a.href}" ${a.paginas.includes(atual) ? 'aria-current="page"' : ''}>${svg(a.id)}<span>${a.nome}</span>${a.paginas.includes(atual) ? '<i></i>' : ''}</a>`).join('')}</nav>
-      <div class="drawer-divider"></div>
-      <div class="drawer-eyebrow">FERRAMENTAS</div>
-      <nav class="drawer-links drawer-recursos" aria-label="Recursos da equipe">${RECURSOS.map(a => `<a class="drawer-link drawer-link-detail ${a.paginas.includes(atual) ? 'active' : ''}" href="${a.href}" ${a.external ? 'target="_blank" rel="noopener"' : ''} ${a.paginas.includes(atual) ? 'aria-current="page"' : ''}>${svg(a.icon)}<span><b>${a.nome}</b><small>${a.desc}</small></span>${a.paginas.includes(atual) ? '<i></i>' : ''}</a>`).join('')}</nav>
-      <div class="drawer-footer"><span class="drawer-footer-dot"></span> IEADERN Parque Verde</div>
+      <div class="drawer-corpo">
+        <div class="drawer-eyebrow">Navegação</div>
+        <nav class="drawer-links" aria-label="Páginas principais">${ABAS.map((a, i) => itemMenu(a, i, false, atual)).join('')}</nav>
+        <div class="drawer-divider"></div>
+        <div class="drawer-eyebrow">Ferramentas</div>
+        <nav class="drawer-links drawer-recursos" aria-label="Recursos da equipe">${RECURSOS.map((a, i) => itemMenu(a, i + ABAS.length, true, atual)).join('')}</nav>
+        <div class="drawer-footer" style="--i:${ABAS.length + RECURSOS.length}"><span class="drawer-footer-dot"></span><div><b>IEADERN Parque Verde</b><small>Sistema de mídia da equipe</small></div></div>
+      </div>
     </aside>`;
   document.body.appendChild(overlay);
 
@@ -109,6 +133,7 @@ function montarMenuLateral(atual) {
 function montarNav() {
   const atual = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   montarMenuLateral(atual);
+  animarMarca();
   if (document.querySelector('.bottom-nav')) return;
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav';
