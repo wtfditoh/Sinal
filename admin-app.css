@@ -1,0 +1,81 @@
+/* ===== Painel Admin — mesmo visual do resto do app (hero roxo, cartões, menu em pílula) =====
+   Carrega depois do admin-ui.css e do nav.css. Só CSS: nada do JS do admin muda. */
+
+/* ---------- topo: voltar, marca e status (sobre o hero) ---------- */
+.main{position:relative}
+.admin-top{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:calc(16px + env(safe-area-inset-top)) 36px 0;color:#fff}
+.admin-voltar{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;transition:transform .12s}
+.admin-voltar:active{transform:scale(.94)}
+.admin-marca{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-.03em}
+.admin-marca .marca-letras{--cor-letra:#fff;--cor-onda:#D8CFFF}
+.admin-logo{width:30px;height:30px;background:url(logo-sinal.svg) center/contain no-repeat;filter:drop-shadow(0 6px 10px rgba(10,4,70,.45))}
+.admin-marca em{font-style:normal;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.2);font-size:12px;font-weight:800;letter-spacing:0}
+.admin-status{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);font-size:12px;font-weight:700}
+.admin-status i{width:8px;height:8px;border-radius:50%;background:#5CF0C0;animation:pulsar 2s infinite}
+@media (min-width:769px){.admin-voltar,.admin-marca,.admin-status{display:none}}
+
+/* ---------- hero de cada seção ---------- */
+.main-header{position:relative;overflow:hidden;color:#fff;padding:calc(88px + env(safe-area-inset-top)) 36px 62px;border-radius:0 0 40px 40px;
+  background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 50%,#8A6CFF 100%)}
+.main-header::before,.main-header::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+.main-header::before{width:320px;height:320px;right:-110px;top:-130px}
+.main-header::after{width:190px;height:190px;left:-70px;bottom:-80px}
+.main-titulo,.main-sub{position:relative}
+.main-titulo{font-size:clamp(30px,6vw,44px);letter-spacing:-.045em;line-height:1.04}
+.main-sub{margin-top:8px;max-width:46ch;color:rgba(255,255,255,.88);font-size:16px}
+.main-corpo{position:relative;margin-top:-30px;padding-top:0}
+
+/* ---------- menu lateral do computador (mesmo estilo do menu do app) ---------- */
+.sidebar{padding:0 0 18px;gap:0;background:var(--bg)}
+.sidebar-marca{flex:none;position:relative;overflow:hidden;margin:0 0 14px;padding:22px 22px 20px;border:0;border-radius:0 0 32px 0;color:#fff;background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 55%,#8A6CFF 100%)}
+.sidebar-marca::before,.sidebar-marca::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+.sidebar-marca::before{width:170px;height:170px;right:-60px;top:-70px}.sidebar-marca::after{width:100px;height:100px;right:60px;bottom:-56px}
+.sidebar-marca>*{position:relative}
+.sidebar-marca .marca-anel{width:46px;height:46px;margin-bottom:14px;background:url(logo-sinal.svg) center/contain no-repeat!important;filter:drop-shadow(0 12px 16px rgba(10,4,70,.5))}
+.marca-titulo{display:flex;align-items:center;gap:14px;font-size:22px;letter-spacing:-.04em;color:#fff}
+.marca-titulo .marca-letras{--cor-letra:#fff;--cor-onda:#D8CFFF}
+.marca-titulo em{font-style:normal;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.2);font-size:12px;font-weight:800;letter-spacing:0}
+.marca-sub{color:rgba(255,255,255,.85)}
+.sidebar-marca .admin-back{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);color:#fff}
+.sidebar-nav{flex:none;padding:0 14px;gap:3px}
+.nav-secao{margin:16px 10px 6px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:800}
+.nav-btn{min-height:54px;padding:7px 10px;gap:13px;border:1px solid transparent;border-radius:18px;color:var(--ink)}
+.nav-btn:hover{background:var(--violet-soft);color:var(--ink)}
+.nav-btn svg{width:38px;height:38px;padding:9px;border-radius:13px;background:var(--violet-soft);color:var(--violet);transition:background .2s,color .2s,box-shadow .2s}
+.nav-btn.active{background:var(--card);border-color:var(--line);box-shadow:var(--shadow);color:var(--ink)}
+.nav-btn.active svg{background:linear-gradient(135deg,var(--violet),var(--violet-2));color:#fff;box-shadow:0 10px 18px -10px rgba(91,61,245,.9)}
+.sidebar-status{margin:auto 14px 0;padding:0}
+.status-dot{padding:13px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.nav-btn svg{color:#C4B8FF}}
+
+/* ---------- números e cartões ---------- */
+.stat-card{display:flex;flex-direction:column}
+.stat-label{flex-direction:column;align-items:flex-start;gap:12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none}
+.stat-label svg{flex:none;width:34px;height:34px;padding:8px;border-radius:12px;background:var(--violet-soft);color:var(--violet)}
+@media (prefers-color-scheme:dark){.stat-label svg{color:#C4B8FF}}
+.stat-num{margin:12px 0 4px;font-size:40px}
+.modulo{border-radius:var(--r-xl)}
+.history-badge{text-transform:none;letter-spacing:0;font-size:12px}
+.chip.ativo{background:linear-gradient(135deg,var(--violet),var(--violet-2));box-shadow:0 10px 18px -12px rgba(91,61,245,.9)}
+
+@media (min-width:769px){.main-header{padding-top:52px}}
+
+/* ---------- celular ---------- */
+@media (max-width:768px){
+  .admin-top{padding:calc(14px + env(safe-area-inset-top)) 18px 0}
+  .main-header{padding:calc(80px + env(safe-area-inset-top)) 20px 56px;border-radius:0 0 34px 34px}
+  .main-corpo{margin-top:-26px}
+  /* seções: pílula flutuante igual à barra de baixo do app */
+  .mobile-nav{left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),520px);transform:translateX(-50%);
+    gap:4px;padding:7px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:999px;
+    background:color-mix(in srgb,var(--card) 80%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+    box-shadow:0 24px 46px -18px rgba(40,20,140,.5),0 1px 0 rgba(255,255,255,.55) inset}
+  .mobile-nav-btn{display:flex;align-items:center;justify-content:center;height:50px;min-width:46px;padding:0 12px;border-radius:999px;color:var(--faint);transition:background .25s,color .25s,padding .25s}
+  .mobile-nav-btn svg{flex:none;width:21px;height:21px}
+  .mobile-nav-btn span{max-width:0;margin-left:0;opacity:0;overflow:hidden;white-space:nowrap;font-weight:800;font-size:13px;transition:max-width .28s cubic-bezier(.3,.9,.3,1),margin .28s,opacity .2s}
+  .mobile-nav-btn.active{padding:0 16px;background:var(--violet-soft);color:var(--violet)}
+  .mobile-nav-btn.active span{max-width:120px;margin-left:7px;opacity:1}
+  .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+@media (max-width:768px) and (prefers-color-scheme:dark){.mobile-nav-btn.active{color:#C4B8FF}}
+@media (prefers-reduced-motion:reduce){.mobile-nav-btn,.mobile-nav-btn span{transition:none!important}.admin-status i{animation:none}}

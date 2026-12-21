@@ -49,7 +49,7 @@
         sidebar.querySelectorAll('.nav-btn').forEach(source => {
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'mobile-nav-btn';
-          button.textContent = source.textContent.trim();
+          const ico = source.querySelector('svg'); button.innerHTML = (ico ? ico.outerHTML : '') + '<span>' + source.textContent.trim() + '</span>'; button.setAttribute('aria-label', source.textContent.trim());
           button.addEventListener('click', () => source.click());
           nav.appendChild(button);
         });
@@ -58,7 +58,9 @@
     }
     document.querySelectorAll('.mobile-nav .mobile-nav-btn').forEach((button, index) => {
       const source = document.querySelectorAll('.sidebar-nav .nav-btn')[index];
+      const virouAtiva = !!source?.classList.contains('active') && !button.classList.contains('active');
       button.classList.toggle('active', !!source?.classList.contains('active'));
+      if (virouAtiva) { const n = button.parentElement; n.scrollTo({ left: button.offsetLeft - n.clientWidth / 2 + button.offsetWidth / 2, behavior: 'smooth' }); }
     });
     document.querySelectorAll('.bottom-nav').forEach(nav => {
       set(nav, 'role', 'navigation'); set(nav, 'aria-label', 'Navegação principal');
