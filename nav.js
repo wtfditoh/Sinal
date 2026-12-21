@@ -1,10 +1,13 @@
 // Navegação compartilhada do SINAL: dock inferior + menu lateral global.
-// Estilo da navegação (dock flutuante, menu lateral, nome animado)
-if (!document.querySelector('link[data-sinal-nav]')) {
+// Estilo da navegação: a dock só é montada depois do CSS carregar (evita "pulo" a cada página)
+const cssPronto = new Promise(ok => {
+  if (document.querySelector('link[data-sinal-nav]')) return ok();
   const l = document.createElement('link');
   l.rel = 'stylesheet'; l.href = new URL('nav.css', import.meta.url).href; l.dataset.sinalNav = '1';
+  l.onload = l.onerror = () => ok();
   document.head.appendChild(l);
-}
+  setTimeout(ok, 1500);
+});
 
 const ICONES = {
   inicio: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -130,7 +133,8 @@ function montarMenuLateral(atual) {
   overlay.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { document.body.classList.remove('drawer-aberto'); }));
 }
 
-function montarNav() {
+async function montarNav() {
+  await cssPronto;
   const atual = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   montarMenuLateral(atual);
   animarMarca();
@@ -138,11 +142,23 @@ function montarNav() {
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav';
   nav.setAttribute('aria-label', 'Navegação rápida');
+  // lembra a aba anterior: a pílula parte dela e desliza até a atual (dá continuidade entre páginas)
+  const abaAtual = ABAS.find(a => a.paginas.includes(atual));
+  let anterior = null;
+  try { anterior = ABAS.find(a => a.id === sessionStorage.getItem('sinal_dock')); } catch (e) {}
+  const inicial = abaAtual && anterior && anterior !== abaAtual ? anterior : abaAtual;
   nav.innerHTML = '<div class="bottom-nav-inner">' + ABAS.map(a => {
-    const ativo = a.paginas.includes(atual);
-    return `<a href="${a.href}" class="nav-item ${ativo ? 'active' : ''} ${a.destaque ? 'nav-criar' : ''}" ${ativo ? 'aria-current="page"' : ''} aria-label="${a.nome}">${svg(a.id, 22)}<span class="nav-label">${a.nome}</span>${a.dot ? `<span class="notif-dot" id="${a.dot}"></span>` : ''}</a>`;
+    const ativo = a === abaAtual;
+    return `<a href="${a.href}" data-aba="${a.id}" class="nav-item ${a === inicial ? 'active' : ''} ${a.destaque ? 'nav-criar' : ''}" ${ativo ? 'aria-current="page"' : ''} aria-label="${a.nome}">${svg(a.id, 22)}<span class="nav-label">${a.nome}</span>${a.dot ? `<span class="notif-dot" id="${a.dot}"></span>` : ''}</a>`;
   }).join('') + '</div>';
   (document.querySelector('.app-shell') || document.body).appendChild(nav);
+  void nav.offsetWidth;
+  nav.classList.add('pronta');
+  if (inicial !== abaAtual) requestAnimationFrame(() => requestAnimationFrame(() => {
+    nav.querySelector(`[data-aba="${inicial.id}"]`).classList.remove('active');
+    nav.querySelector(`[data-aba="${abaAtual.id}"]`).classList.add('active');
+  }));
+  try { if (abaAtual) sessionStorage.setItem('sinal_dock', abaAtual.id); } catch (e) {}
 
   let ultimo = window.scrollY, ticking = false;
   window.addEventListener('scroll', () => {
