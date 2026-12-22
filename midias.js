@@ -241,30 +241,56 @@ function abrirMontar(m) {
   q('[data-a="filtro"]').addEventListener("click", (e) => baixarItem(m, e.currentTarget));
 }
 
-// ---------- lista ----------
-const cartao = (m) => {
-  const filtro = m.tipo === "filtro";
-  return `
-  <article class="mcard">
-    <button class="mthumb ${filtro ? "retrato" : ""}" type="button" data-${filtro ? "montar" : "ver"}="${m.id}" aria-label="${filtro ? "Montar story com" : "Ver"} ${esc(m.titulo)}">
-      <img src="${esc(m.link)}" alt="${esc(m.titulo)}" loading="lazy" decoding="async">
-      <span class="mtag">${TIPOS[m.tipo] || ""}</span>
-    </button>
-    <div class="mtxt"><b>${esc(m.titulo)}</b>${(m.tags || []).length ? `<small>${m.tags.map((x) => "#" + esc(x)).join(" ")}</small>` : ""}</div>
-    <div class="macoes">
-      ${filtro ? `<button class="btn btn-primary" type="button" data-montar="${m.id}">Montar story</button>` : ""}
-      <button class="btn mic" type="button" data-baixar="${m.id}" title="Baixar" aria-label="Baixar ${esc(m.titulo)}">⬇</button>
-      ${somenteLeitura() ? "" : `<button class="btn btn-excluir mic" type="button" data-del="${m.id}" title="Excluir" aria-label="Excluir ${esc(m.titulo)}">✕</button>`}
-    </div>
-  </article>`;
-};
+// ---------- detalhes de uma mídia (painel que sobe) ----------
+function abrirDetalhe(m) {
+  const filtro = m.tipo === "filtro", img = ehImagem(m);
+  const el = document.createElement("div");
+  el.className = "det-fundo";
+  el.innerHTML = `
+    <div class="det" role="dialog" aria-modal="true" aria-label="${esc(m.titulo)}">
+      <button class="det-x" type="button" aria-label="Fechar">✕</button>
+      ${img ? `<div class="det-prev ${filtro ? "retrato" : ""}"><img src="${esc(m.link)}" alt="${esc(m.titulo)}"></div>` : ""}
+      <div class="det-info"><span class="det-tipo">${TIPOS[m.tipo] || ""}</span><b>${esc(m.titulo)}</b>
+        <small>${m.pasta ? "📁 " + esc(m.pasta) : "Sem pasta"}${(m.tags || []).length ? " · " + m.tags.map((x) => "#" + esc(x)).join(" ") : ""}</small></div>
+      <div class="det-acoes">
+        ${filtro ? `<button class="btn btn-primary det-grande" type="button" data-a="montar">🎬 Montar story</button>` : ""}
+        ${img ? `<button class="btn ${filtro ? "" : "btn-primary det-grande"}" type="button" data-a="baixar">⬇ Baixar${filtro ? " filtro" : ""}</button>` : `<a class="btn btn-primary det-grande" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${m.tipo === "pdf" ? "📕 Ler PDF" : "↗ Abrir link"}</a>`}
+        ${somenteLeitura() ? "" : `<button class="btn det-del" type="button" data-a="excluir">🗑 Excluir</button>`}
+      </div>
+    </div>`;
+  document.body.appendChild(el); document.body.classList.add("mont-aberto");
+  const fechar = () => { el.remove(); document.body.classList.remove("mont-aberto"); document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") fechar(); };
+  document.addEventListener("keydown", tecla);
+  el.addEventListener("click", (e) => { if (e.target === el) fechar(); });
+  el.querySelector(".det-x").addEventListener("click", fechar);
+  el.querySelector('[data-a="montar"]')?.addEventListener("click", () => { fechar(); abrirMontar(m); });
+  el.querySelector('[data-a="baixar"]')?.addEventListener("click", (e) => baixarItem(m, e.currentTarget));
+  el.querySelector('[data-a="excluir"]')?.addEventListener("click", async () => {
+    if (await confirmarExclusao("Remover essa mídia da biblioteca?")) { await deleteDoc(doc(db, "midias", m.id)); fechar(); }
+  });
+}
+
+// ---------- lista, em pastas que abrem e fecham ----------
+let fechadas = new Set();
+try { fechadas = new Set(JSON.parse(localStorage.getItem("sinal_midias_fechadas") || "[]")); } catch (e) {}
+const salvarFechadas = () => { try { localStorage.setItem("sinal_midias_fechadas", JSON.stringify([...fechadas])); } catch (e) {} };
+
+const miniatura = (m) => `
+  <button class="mcard" type="button" data-abrir="${m.id}" aria-label="Abrir ${esc(m.titulo)}">
+    <span class="mthumb ${m.tipo === "filtro" ? "retrato" : ""}">
+      <img src="${esc(m.link)}" alt="" loading="lazy" decoding="async">
+      <span class="mtag" aria-hidden="true">${ICONES[m.tipo] || ""}</span>
+    </span>
+    <span class="mtit">${esc(m.titulo)}</span>
+  </button>`;
 const linha = (m) => `
-  <div class="x-linha midia-linha">
+  <button class="mlinha" type="button" data-abrir="${m.id}">
     <span class="midia-ico ${esc(m.tipo || "outro")}">${ICONES[m.tipo] || "🔗"}</span>
-    <div class="grow"><div class="midia-titulo">${esc(m.titulo)}</div><div class="midia-meta">${TIPOS[m.tipo] || ""}${(m.tags || []).length ? " · " + m.tags.map((x) => "#" + esc(x)).join(" ") : ""}</div></div>
-    <a class="btn midia-abrir" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${m.tipo === "pdf" ? "Ler" : "Abrir"}</a>
-    ${somenteLeitura() ? "" : `<button class="btn btn-excluir" data-del="${m.id}" title="Excluir" aria-label="Excluir">✕</button>`}
-  </div>`;
+    <span class="mlinha-txt"><b>${esc(m.titulo)}</b><small>${TIPOS[m.tipo] || ""}${(m.tags || []).length ? " · " + m.tags.map((x) => "#" + esc(x)).join(" ") : ""}</small></span>
+    <svg class="mseta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>`;
+const CHEVRON = '<svg class="mpasta-seta" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
 function render() {
   const filtros = $("midiaFiltros");
@@ -276,27 +302,60 @@ function render() {
   const t = termo.toLowerCase();
   const itens = cache.filter((m) => (filtroTipo === "todos" || m.tipo === filtroTipo) && (!t || [m.titulo, m.pasta, ...(m.tags || [])].join(" ").toLowerCase().includes(t)));
   $("emptyStateMidias").style.display = cache.length === 0 ? "block" : "none";
-  const lista = $("listaMidias");
-  if (cache.length && !itens.length) { lista.innerHTML = '<div class="x-vazio">Nada encontrado.</div>'; return; }
+  const lista = $("listaMidias"), recolher = $("midiaRecolher");
+  if (!itens.length) {
+    $("midiaResumo").textContent = ""; recolher.hidden = true;
+    lista.innerHTML = cache.length ? '<div class="x-vazio">Nada encontrado.</div>' : "";
+    return;
+  }
 
   const grupos = new Map();
   itens.forEach((m) => { const p = m.pasta || "Sem pasta"; if (!grupos.has(p)) grupos.set(p, []); grupos.get(p).push(m); });
-  lista.innerHTML = [...grupos.entries()].map(([pasta, ms]) => {
+  $("midiaResumo").textContent = `${itens.length} ${itens.length === 1 ? "item" : "itens"} em ${grupos.size} ${grupos.size === 1 ? "pasta" : "pastas"}`;
+  recolher.hidden = false;
+
+  lista.innerHTML = [...grupos.entries()].map(([pasta, ms], i) => {
     const imgs = ms.filter(ehImagem), outros = ms.filter((m) => !ehImagem(m));
-    return `<section class="mpasta"><div class="x-titulo">📁 ${esc(pasta)}</div>
-      ${imgs.length ? `<div class="mgrid">${imgs.map(cartao).join("")}</div>` : ""}
-      ${outros.length ? `<div class="x-card">${outros.map(linha).join("")}</div>` : ""}</section>`;
+    const aberta = !!t || !fechadas.has(pasta);
+    return `<section class="mpasta ${aberta ? "" : "fechada"}" data-pasta="${esc(pasta)}">
+      <button class="mpasta-cab" type="button" aria-expanded="${aberta}" aria-controls="mp${i}">
+        <span class="mpasta-ico">${aberta ? "📂" : "📁"}</span>
+        <span class="mpasta-nome">${esc(pasta)}</span>
+        <span class="mpasta-qtd">${ms.length}</span>${CHEVRON}
+      </button>
+      <div class="mpasta-corpo" id="mp${i}" ${aberta ? "" : "inert"}><div class="mpasta-in">
+        ${imgs.length ? `<div class="mgrid">${imgs.map(miniatura).join("")}</div>` : ""}
+        ${outros.length ? `<div class="mlista">${outros.map(linha).join("")}</div>` : ""}
+      </div></div>
+    </section>`;
   }).join("");
 
   const achar = (id) => cache.find((m) => m.id === id);
-  lista.querySelectorAll("[data-montar]").forEach((b) => b.addEventListener("click", () => abrirMontar(achar(b.dataset.montar))));
-  lista.querySelectorAll("[data-ver]").forEach((b) => b.addEventListener("click", () => window.open(achar(b.dataset.ver).link, "_blank", "noopener")));
-  lista.querySelectorAll("[data-baixar]").forEach((b) => b.addEventListener("click", () => baixarItem(achar(b.dataset.baixar), b)));
-  lista.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-    if (somenteLeitura()) return;
-    if (await confirmarExclusao("Remover essa mídia da biblioteca?")) await deleteDoc(doc(db, "midias", b.dataset.del));
+  lista.querySelectorAll("[data-abrir]").forEach((b) => b.addEventListener("click", () => abrirDetalhe(achar(b.dataset.abrir))));
+  lista.querySelectorAll(".mpasta-cab").forEach((b) => b.addEventListener("click", () => {
+    const sec = b.closest(".mpasta"), fechar = !sec.classList.contains("fechada");
+    sec.classList.toggle("fechada", fechar); b.setAttribute("aria-expanded", String(!fechar));
+    sec.querySelector(".mpasta-ico").textContent = fechar ? "📁" : "📂";
+    sec.querySelector(".mpasta-corpo").toggleAttribute("inert", fechar);
+    fechar ? fechadas.add(sec.dataset.pasta) : fechadas.delete(sec.dataset.pasta);
+    salvarFechadas(); atualizarRecolher();
   }));
+  atualizarRecolher();
 }
+function atualizarRecolher() {
+  const secs = [...document.querySelectorAll("#listaMidias .mpasta")];
+  $("midiaRecolher").textContent = secs.length && secs.every((s) => s.classList.contains("fechada")) ? "Abrir tudo" : "Recolher tudo";
+}
+$("midiaRecolher").addEventListener("click", () => {
+  const secs = [...document.querySelectorAll("#listaMidias .mpasta")];
+  const fechar = !secs.every((s) => s.classList.contains("fechada"));
+  secs.forEach((s) => {
+    s.classList.toggle("fechada", fechar); s.querySelector(".mpasta-cab").setAttribute("aria-expanded", String(!fechar));
+    s.querySelector(".mpasta-ico").textContent = fechar ? "📁" : "📂"; s.querySelector(".mpasta-corpo").toggleAttribute("inert", fechar);
+    fechar ? fechadas.add(s.dataset.pasta) : fechadas.delete(s.dataset.pasta);
+  });
+  salvarFechadas(); atualizarRecolher();
+});
 $("midiaBusca").addEventListener("input", (e) => { termo = e.target.value.trim(); render(); });
 
 exigirLogin((u) => {

@@ -57,9 +57,12 @@
 </div>
 </div>
 <div id="painelMidias" style="display:none;">
-<button class="btn btn-primary btn-bloco" id="midiaNovaBtn" type="button">+ Nova mídia</button>
-<div class="busca-box"><input id="midiaBusca" placeholder="Pesquisar por título, pasta ou tag" type="search"/></div>
+<div class="mbar">
+<div class="busca-box"><input id="midiaBusca" placeholder="Buscar mídias" type="search"/></div>
+<button class="mnova" id="midiaNovaBtn" type="button" aria-label="Nova mídia"><span aria-hidden="true">＋</span><b>Nova</b></button>
+</div>
 <div class="chips" id="midiaFiltros"></div>
+<div class="mresumo"><span id="midiaResumo"></span><button id="midiaRecolher" type="button" hidden>Recolher tudo</button></div>
 <div id="listaMidias"></div>
 <div class="empty-state" id="emptyStateMidias" style="display:none;">
 <p>Nenhuma mídia ainda.<br/>Envie filtros e artes (PNG) para a equipe baixar e montar stories, ou guarde links do Drive.</p>
