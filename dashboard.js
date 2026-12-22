@@ -9,6 +9,7 @@ import { atualizarBadgeApp } from "./badge.js";
 import { registrarAtividade } from "./atividade.js";
 import { iniciarFeedAtividades } from "./feed.js";
 import { dispararNotificacao } from "./notificar.js";
+import { abrirLegendaCulto } from "./legenda-culto.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp,
@@ -201,6 +202,12 @@ async function abrirModalCultoDetalhe(id) {
 
   const ckBtn = document.getElementById("detalheChecklistBtn");
   if (ckBtn) ckBtn.href = `checklist.html?id=${id}`;
+
+  const legBtn = document.getElementById("detalheLegendaBtn");
+  if (legBtn) {
+    legBtn.hidden = usuarioAtual?.papel === "visitante";
+    legBtn.onclick = () => abrirLegendaCulto({ ...c, id, dataTexto: c.data ? formatarData(c.data) : "" });
+  }
 
   overlay.dataset.cultoAberto = id;
   overlay.classList.add("active");

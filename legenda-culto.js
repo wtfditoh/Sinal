@@ -1,0 +1,217 @@
+// SINAL — Legenda de culto com IA, direto do modal de cada culto (e usada também pelo Studio de IA).
+import { chamarFuncao } from "./api.js";
+
+// carrega o estilo do painel junto com o módulo
+if (!document.querySelector("link[data-legenda]")) {
+  const l = document.createElement("link");
+  l.rel = "stylesheet"; l.href = new URL("legenda-culto.css", import.meta.url).href; l.dataset.legenda = "1";
+  document.head.appendChild(l);
+}
+
+// Estilo fixo da IEADRN Parque Verde - embutido no prompt toda vez
+export const ESTILO_LEGENDA_CULTO = `
+Você é a pessoa responsável pelas legendas da equipe de mídia da IEADERN Parque Verde. Sua tarefa é transformar anotações reais de um culto em uma legenda marcante, específica e pronta para publicar no Instagram.
+
+O resultado NÃO pode parecer uma legenda religiosa genérica. Ele precisa mostrar que você entendeu o que aconteceu naquela noite e qual foi a mensagem transmitida.
+
+O usuário pode enviar frases soltas, anotações copiadas do WhatsApp, erros de digitação, referências bíblicas e comentários informais. Organize tudo sem exigir que ele escreva bonito ou em ordem.
+
+FORMATO OBRIGATÓRIO: exatamente 3 parágrafos, cada um iniciado por "- ", com uma linha em branco entre eles:
+
+1) TÍTULO
+- Nome do culto ou evento + um emoji adequado.
+- Exemplo: "- Culto de Jovens 🔥"
+
+2) MENSAGEM PRINCIPAL
+- Ajuste o tamanho à quantidade de informações: se houver poucas anotações, faça uma legenda simples e direta (2 a 3 frases); se houver muitos detalhes, desenvolva melhor (4 a 6 frases). Não invente conteúdo para aumentar o texto.
+- Comece com uma ideia específica da pregação ou com uma lembrança real do culto. Evite aberturas vazias como "Uma noite abençoada", "Uma palavra poderosa" ou "Foi uma noite especial" quando não acrescentarem informação.
+- Construa uma mensagem com começo, desenvolvimento e fechamento: apresente o ensinamento central, conecte os pontos importantes das anotações, mencione os exemplos bíblicos ou acontecimentos relevantes e conclua com uma aplicação para a igreja.
+- Quando houver vários detalhes, aproveite os mais importantes. Não descarte exemplos como Sansão e Daniel, alertas sobre escolhas, momentos de louvor, oração, testemunhos ou participação especial.
+- Quando as anotações descrevem algo que aconteceu no culto, escreva como recordação: "Nesta noite...", "A igreja foi lembrada...", "O louvor nos conduziu..." etc. Não transforme tudo em uma reflexão abstrata que poderia servir para qualquer culto.
+- Seja caloroso, expressivo e espiritual, mas natural. Pode ter força e entusiasmo quando as anotações indicarem um culto intenso; não deixe o texto frio, burocrático ou morno.
+- Não invente detalhes, reações da igreja, falas, acontecimentos ou conclusões que não estejam nas anotações. Não diga que todos choraram, que houve quebrantamento ou que a igreja foi tomada por algo se isso não foi informado.
+- Não copie as mensagens do WhatsApp literalmente. Reescreva com fluidez, preservando o sentido e a identidade daquela pregação.
+- Use linguagem brasileira simples e humana. Evite clichês em sequência, adjetivos exagerados e frases prontas.
+
+3) VERSÍCULO
+- É OBRIGATÓRIO escrever o texto do versículo entre aspas e depois a referência bíblica. Nunca entregue somente o nome do livro, capítulo e versículo.
+- Exemplo: "- “Lembra-te também do teu Criador nos dias da tua mocidade...” – Eclesiastes 12:1 part."
+- Procure referências bíblicas em TODO o conteúdo recebido: no campo de tema, nas anotações, no nome do culto e no campo separado de versículo. Uma referência escrita dentro do tema tem o mesmo valor de uma referência colocada no campo próprio.
+- Se o usuário informar uma passagem ou referência em qualquer campo, use essa passagem. Nunca a substitua por outra só porque outra parece combinar mais com a mensagem.
+- Se o usuário informar apenas o capítulo, escolha um versículo específico desse capítulo. Se disser "do versículo X em diante", priorize os versículos a partir desse ponto.
+- Inclua uma parte textual reconhecível do versículo, não apenas uma paráfrase. Use reticências quando estiver citando somente um trecho e acrescente "part." após a referência.
+- Se citar o versículo inteiro, use a referência sem "part.". Não coloque "part." automaticamente.
+- Não invente texto bíblico nem misture traduções. Se não tiver segurança sobre a redação exata, peça ao usuário o texto do versículo em vez de inventar uma citação ou entregar apenas a referência.
+- Se o usuário fornecer o texto do versículo, use esse texto e preserve a referência informada.
+- Se não houver referência em nenhum campo, pode sugerir uma passagem conhecida e diretamente ligada ao tema, mas só cite palavras cuja redação você conheça com segurança.
+
+EXEMPLO DE COMO TRANSFORMAR ANOTAÇÕES EM LEGENDA (use como referência de qualidade, não copie o texto):
+Anotações: Culto de Jovens; Eclesiastes 12:1 em diante; a vida passa; somos responsáveis diante do Criador; cuidado com atalhos e escolhas; Sansão teve um final triste; Daniel é um bom exemplo.
+Resultado esperado:
+- Culto de Jovens 🔥
+- A vida passa, e as escolhas que fazemos hoje têm consequências diante de Deus. Nesta noite, fomos alertados a não buscar atalhos que nos tirem da direção que o Senhor preparou para nós. Sansão nos lembra como escolhas podem levar a um final triste, enquanto Daniel é um exemplo de alguém que permaneceu firme. Temos liberdade para escolher, mas também somos responsáveis por nossas decisões. Que a nossa juventude escolha permanecer no caminho do Senhor!
+- “Lembra-te também do teu Criador nos dias da tua mocidade...” – Eclesiastes 12:1 part.
+
+REGRAS FINAIS:
+- Use exatamente três parágrafos, nesta ordem: título, mensagem e versículo.
+- Cada parágrafo começa com "- ".
+- Os campos são independentes e opcionais: o usuário pode preencher nome, tema e versículo separadamente OU escrever tudo junto no campo de tema. Leia o conjunto como uma única anotação e identifique nele o nome do culto, o emoji e qualquer referência bíblica.
+- Se o campo de nome estiver vazio, tente identificar o nome/tipo do culto nas anotações. Se não for possível, use um título simples e neutro, sem inventar um evento específico.
+- Se o campo de versículo estiver vazio, isso NÃO significa que não existe referência: verifique primeiro se ela foi escrita dentro do tema ou das anotações.
+- Emoji somente no título (a menos que o usuário peça diferente).
+- Não inclua introdução, explicação, lista de opções ou comentário depois da legenda.
+- Antes de escrever, identifique mentalmente: qual foi a mensagem central? Quais detalhes tornam ESTE culto diferente dos outros? Qual aplicação deve ficar para quem lê?
+- Se as anotações forem insuficientes para criar uma mensagem específica sem inventar, faça uma pergunta curta para obter o detalhe que falta. Não preencha a falta com uma legenda genérica.
+
+Responda em português brasileiro.
+`.trim();
+
+// Mapa de emoji automático por tipo de culto (mesma lista do padrão da igreja)
+const MAPA_EMOJI_CULTO = [
+  [/senhora/i, "💐"],
+  [/famíli|familia/i, "👨‍👩‍👧‍👦"],
+  [/jove(m|ns)/i, "🔥"],
+  [/miss(ã|a|õ|o)/i, "🌍"],
+  [/doutrina/i, "📖"],
+  [/campanha|ora(ç|c)(ã|a)o/i, "🙏"],
+  [/ceia/i, "🍞🍷"],
+  [/novo viver/i, "🌱"]
+];
+
+export function emojiParaCulto(nome) {
+
+  for (const [regex, emoji] of MAPA_EMOJI_CULTO) {
+    if (regex.test(nome)) return emoji;
+  }
+
+  return "🙏";
+
+}
+
+
+
+
+// Monta o pedido para a IA. Sem os campos extras, o texto é igual ao que o Studio sempre usou.
+export function montarPromptLegenda({ nome = "", tema = "", versiculo = "", pregador = "", observacoes = "", contexto = "", anterior = "" } = {}) {
+  nome = nome.trim(); versiculo = versiculo.trim();
+  const anotacoes = [
+    tema.trim() && (pregador || observacoes || contexto ? `Tema da pregação: ${tema.trim()}` : tema.trim()),
+    pregador.trim() && `Pregador: ${pregador.trim()}`,
+    observacoes.trim() && `Observações da equipe: ${observacoes.trim()}`,
+    contexto.trim() && `O que aconteceu e o que foi pregado: ${contexto.trim()}`
+  ].filter(Boolean).join("\n");
+  const emoji = nome ? emojiParaCulto(nome) : "identifique pelo conteúdo, se possível";
+
+  let prompt = `${ESTILO_LEGENDA_CULTO}
+
+INFORMAÇÕES RECEBIDAS (os campos podem estar incompletos; interprete tudo em conjunto):
+${nome ? `Nome do culto: ${nome}` : "Nome do culto: não informado separadamente; tente identificá-lo nas anotações."}
+${nome ? `Emoji do título: ${emoji}` : "Emoji do título: identifique pelo tipo de culto, se possível."}
+${anotacoes ? `Tema / anotações: ${anotacoes}` : "Tema / anotações: não informado separadamente; confira se há informações nos outros campos."}
+${versiculo ? `Versículo informado: ${versiculo}` : "Versículo separado: vazio. IMPORTANTE: procure referências bíblicas também dentro do campo de tema/anotações antes de sugerir qualquer passagem."}
+
+O usuário pode ter colocado nome, tema e versículo todos juntos no mesmo campo. Não descarte nenhuma informação por ela estar no campo diferente do esperado. Ajuste o tamanho da legenda à quantidade de conteúdo disponível.`;
+  if (anterior.trim()) prompt += `\n\nJá existe uma versão (abaixo). Escreva uma NOVA versão diferente, com outras palavras e outro ângulo, mantendo todos os fatos e o mesmo formato de 3 parágrafos:\n${anterior.trim()}`;
+  return prompt;
+}
+
+// Chama a função de IA do Netlify e devolve só o texto
+export async function gerarLegendaIA(prompt) {
+  if (!navigator.onLine) throw new Error("Sem conexão com a internet. Confere o wifi/dados e tenta de novo.");
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const r = await chamarFuncao("ia", { prompt }, { signal: controller.signal });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (r.status === 429 && d.erro) throw new Error(d.erro);
+    if (!r.ok || !d.resposta) throw new Error("A IA não conseguiu responder agora. Tenta de novo em instantes.");
+    return d.resposta.trim();
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("Demorou demais pra responder. Tenta de novo em instantes.");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+// ---------- painel "Legenda com IA" de um culto ----------
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch (e) {
+    const t = document.createElement("textarea"); t.value = texto; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select();
+    try { return document.execCommand("copy"); } finally { t.remove(); }
+  }
+}
+
+export function abrirLegendaCulto(culto) {
+  const chave = `sinal_legenda_${culto.id || "novo"}`;
+  let salvo = {}; try { salvo = JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) {}
+  const nomeInicial = salvo.nome ?? culto.tipo ?? "";
+  const sabido = [culto.tema && `📖 ${culto.tema}`, culto.pregador && `🎤 ${culto.pregador}`, culto.eventoParte && `📝 ${culto.eventoParte}`].filter(Boolean);
+
+  const el = document.createElement("div");
+  el.className = "leg-fundo";
+  el.innerHTML = `
+    <div class="leg" role="dialog" aria-modal="true" aria-label="Legenda com IA">
+      <div class="leg-cab">
+        <span class="leg-ico" aria-hidden="true">✨</span>
+        <div class="leg-tit"><b>Legenda com IA</b><small>${esc(culto.tipo || "Culto")}${culto.dataTexto ? " · " + esc(culto.dataTexto) : ""}</small></div>
+        <button class="leg-x" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="leg-corpo">
+        ${sabido.length ? `<div class="leg-ja"><span>Já peguei do culto</span>${sabido.map((s) => `<i>${esc(s)}</i>`).join("")}</div>` : ""}
+        <div class="leg-campo"><label for="legNome">Nome do culto</label>
+          <div class="leg-emoji"><input id="legNome" maxlength="60" placeholder="ex: Culto de Jovens" value="${esc(nomeInicial)}"><span id="legEmoji" aria-hidden="true"></span></div></div>
+        <div class="leg-campo"><label for="legVers">Versículo <em>opcional</em></label>
+          <input id="legVers" maxlength="80" placeholder="ex: Eclesiastes 12:1 em diante" value="${esc(salvo.versiculo ?? culto.versiculo ?? "")}"></div>
+        <div class="leg-campo"><label for="legCtx">O que aconteceu e o que o pregador falou</label>
+          <textarea id="legCtx" rows="5" maxlength="3000" placeholder="ex: Louvor forte no começo. O pastor falou de Sansão e Daniel, alertou sobre atalhos e escolhas. Teve oração pelos jovens no final.">${esc(salvo.contexto || "")}</textarea>
+          <small>Pode escrever solto, colar do WhatsApp, com erro e tudo. Eu organizo.</small></div>
+        <div class="leg-erro" role="alert" hidden></div>
+        <button class="btn btn-primary leg-gerar" type="button"><span>✨ Gerar legenda</span></button>
+        <div class="leg-res" hidden>
+          <div class="leg-res-tit"><b>Sua legenda</b><small>pode editar antes de copiar</small></div>
+          <textarea class="leg-saida" aria-label="Legenda gerada"></textarea>
+          <div class="leg-acoes"><button class="btn btn-primary" type="button" data-a="copiar">📋 Copiar</button><button class="btn" type="button" data-a="outra">🔄 Gerar outra</button></div>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(el); document.body.classList.add("leg-aberto");
+
+  const q = (s) => el.querySelector(s);
+  const nome = q("#legNome"), vers = q("#legVers"), ctx = q("#legCtx"), saida = q(".leg-saida"), res = q(".leg-res"), erro = q(".leg-erro"), gerar = q(".leg-gerar");
+  const fechar = () => { el.remove(); document.body.classList.remove("leg-aberto"); document.removeEventListener("keydown", tecla); };
+  const tecla = (e) => { if (e.key === "Escape") fechar(); };
+  document.addEventListener("keydown", tecla);
+  el.addEventListener("click", (e) => { if (e.target === el) fechar(); });
+  q(".leg-x").addEventListener("click", fechar);
+
+  const emoji = () => { q("#legEmoji").textContent = nome.value.trim() ? emojiParaCulto(nome.value) : ""; };
+  const ajustar = () => { saida.style.height = "auto"; saida.style.height = Math.min(saida.scrollHeight + 4, window.innerHeight * 0.5) + "px"; };
+  const guardar = () => { try { localStorage.setItem(chave, JSON.stringify({ nome: nome.value, versiculo: vers.value, contexto: ctx.value, resultado: saida.value })); } catch (e) {} };
+  const mostrarErro = (t) => { erro.hidden = !t; erro.textContent = t || ""; };
+  nome.addEventListener("input", () => { emoji(); guardar(); }); vers.addEventListener("input", guardar); ctx.addEventListener("input", guardar);
+  saida.addEventListener("input", () => { ajustar(); guardar(); });
+  emoji();
+  if (salvo.resultado) { saida.value = salvo.resultado; res.hidden = false; requestAnimationFrame(ajustar); gerar.querySelector("span").textContent = "✨ Gerar de novo"; }
+  else setTimeout(() => ctx.focus({ preventScroll: true }), 250);
+
+  async function criar(variar) {
+    mostrarErro("");
+    if (!nome.value.trim() && !ctx.value.trim() && !culto.tema && !vers.value.trim()) return mostrarErro("Escreva o que aconteceu no culto para gerar a legenda.");
+    const botoes = [gerar, ...el.querySelectorAll("[data-a]")], textoOriginal = gerar.querySelector("span").textContent;
+    botoes.forEach((b) => (b.disabled = true)); gerar.querySelector("span").innerHTML = '<span class="leg-spin"></span> Pensando…';
+    try {
+      const prompt = montarPromptLegenda({ nome: nome.value, tema: culto.tema || "", versiculo: vers.value, pregador: culto.pregador || "", observacoes: culto.eventoParte || "", contexto: ctx.value, anterior: variar ? saida.value : "" });
+      saida.value = await gerarLegendaIA(prompt);
+      res.hidden = false; ajustar(); guardar(); gerar.querySelector("span").textContent = "✨ Gerar de novo";
+      res.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (e) { mostrarErro(e.message); gerar.querySelector("span").textContent = textoOriginal; }
+    finally { botoes.forEach((b) => (b.disabled = false)); }
+  }
+  gerar.addEventListener("click", () => criar(!!saida.value.trim()));
+  q('[data-a="outra"]').addEventListener("click", () => criar(true));
+  q('[data-a="copiar"]').addEventListener("click", async (e) => {
+    const b = e.currentTarget, antes = b.textContent;
+    b.textContent = (await copiarTexto(saida.value)) ? "✓ Copiado!" : "Não consegui copiar";
+    setTimeout(() => { b.textContent = antes; }, 1800);
+  });
+}
