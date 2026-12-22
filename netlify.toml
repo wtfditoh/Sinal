@@ -19,6 +19,11 @@
   status = 200
 
 [[redirects]]
+  from = "/f/:token"
+  to = "/.netlify/functions/fotos-preview?t=:token"
+  status = 200
+
+[[redirects]]
   from = "/r/:code"
   to = "/ler-qr.html?c=:code"
   status = 200

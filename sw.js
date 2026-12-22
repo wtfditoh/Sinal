@@ -1,6 +1,6 @@
 // Service worker do app: abre offline com o que já foi visto.
 // Estratégia: rede primeiro (sempre atualizado) e, sem internet, usa o que está guardado.
-const VERSAO = "sinal-menu-lateral-v39";
+const VERSAO = "sinal-push-v40";
 const SO_CACHE_ESTATICO = /^https:\/\/www\.gstatic\.com\/firebasejs\//; // versões fixas → cache primeiro
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -33,4 +33,14 @@ self.addEventListener("fetch", (e) => {
       return r;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("inicio.html","inscricao.html")))
   );
+});
+
+// Toque numa notificação mostrada pelo app aberto: abre/foca o app na página certa.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const destino = new URL((e.notification.data && e.notification.data.url) || "/dashboard.html", self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lista) => {
+    for (const c of lista) { if (c.url.startsWith(self.location.origin) && "focus" in c) { c.navigate && c.navigate(destino); return c.focus(); } }
+    return self.clients.openWindow(destino);
+  }));
 });

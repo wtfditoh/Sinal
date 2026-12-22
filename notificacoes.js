@@ -1,5 +1,5 @@
 import { db } from "./firebase-config.js";
-import { doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc, updateDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
 // VAPID_KEY do Firebase Cloud Messaging
@@ -56,7 +56,9 @@ export async function registrarTokenNotificacao(usuario) {
         token: token,
         plataforma: "web",
         atualizadoEm: serverTimestamp()
-      }
+      },
+      // lista de aparelhos: quem usa o app em 2 navegadores/celulares recebe nos dois
+      pushTokens: arrayUnion(token)
     });
 
     console.log("✅ Token registrado com sucesso!");
@@ -77,12 +79,11 @@ export function escutarNotificacoes() {
     const titulo = payload.notification?.title || "SINAL";
     const corpo = payload.notification?.body || "";
 
-    if (Notification.permission === "granted") {
-      new Notification(titulo, {
-        body: corpo,
-        icon: "/icon-192.png",
-        badge: "/icon-192.png"
-      });
-    }
+    if (Notification.permission !== "granted") return;
+    const link = payload.fcmOptions?.link || payload.data?.url || "/dashboard.html";
+    // No Android o navegador não deixa criar "new Notification" na página: precisa passar pelo service worker.
+    navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(titulo, { body: corpo, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: link } }))
+      .catch(() => { try { new Notification(titulo, { body: corpo, icon: "/icon-192.png" }); } catch (e) {} });
   });
 }

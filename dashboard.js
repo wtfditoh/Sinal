@@ -10,6 +10,8 @@ import { registrarAtividade } from "./atividade.js";
 import { iniciarFeedAtividades } from "./feed.js";
 import { dispararNotificacao } from "./notificar.js";
 import { abrirLegendaCulto } from "./legenda-culto.js";
+import { prepararFoto } from "./foto-upload.js";
+import { abrirCompartilharFotos } from "./fotos-link.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp,
@@ -209,6 +211,12 @@ async function abrirModalCultoDetalhe(id) {
     legBtn.onclick = () => abrirLegendaCulto({ ...c, id, dataTexto: c.data ? formatarData(c.data) : "" });
   }
 
+  const linkBtn = document.getElementById("galeriaCompartilharBtn");
+  if (linkBtn) {
+    linkBtn.hidden = usuarioAtual?.papel === "visitante";
+    linkBtn.onclick = () => abrirCompartilharFotos({ cultoId: id, titulo: c.tipo || "culto", dataTexto: c.data ? formatarData(c.data) : "" });
+  }
+
   overlay.dataset.cultoAberto = id;
   overlay.classList.add("active");
 }
@@ -304,16 +312,22 @@ async function renderEscaladosDia(dataCulto) {
 }
 
 async function uploadFotoCulto(cultoId, arquivo) {
-  const data = await uploadImagemSinal(arquivo);
+  const prep = await prepararFoto(arquivo); // original se couber em 4 MB; senão só reduz a qualidade
+  const data = await uploadImagemSinal(prep.arquivo);
 
   await addDoc(collection(db, "cultos", cultoId, "fotos"), {
     url: data.data.url,
     thumb: data.data.thumb?.url || data.data.url,
+    nome: arquivo.name,
+    tamanho: prep.arquivo.size,
+    largura: prep.largura || null,
+    altura: prep.altura || null,
+    otimizada: !prep.original,
     criadoEm: serverTimestamp(),
     enviadoPor: usuarioAtual?.nome || "—"
   });
 
-  return data.data.url;
+  return prep;
 }
 
 function formatarHorarioEdicao(timestamp) {
@@ -1000,6 +1014,7 @@ document.getElementById("cultoDetalheOverlay").addEventListener("click", (e) => 
 
 document.getElementById("galeriaFileInput").addEventListener("change", async (e) => {
   const arquivos = [...e.target.files];
+  e.target.value = "";
   if (!arquivos.length) return;
 
   const overlay = document.getElementById("cultoDetalheOverlay");
@@ -1008,27 +1023,36 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
 
   const status = document.getElementById("galeriaUploadStatus");
   status.style.display = "block";
-  status.textContent = `⏳ Enviando ${arquivos.length} foto(s)...`;
 
-  let ok = 0;
-  for (const arquivo of arquivos) {
-    try {
-      await uploadFotoCulto(cultoId, arquivo);
-      ok++;
-      status.textContent = `⏳ ${ok}/${arquivos.length} foto(s) enviada(s)...`;
-    } catch (err) {
-      console.error("Erro no upload:", err);
+  let ok = 0, otimizadas = 0, feitas = 0;
+  const falhas = [];
+  const fila = [...arquivos];
+  const mostrar = () => { status.textContent = `⏳ Enviando ${feitas}/${arquivos.length} foto(s)...`; };
+  mostrar();
+  const trabalho = async () => {
+    while (fila.length) {
+      const arq = fila.shift();
+      try {
+        const r = await uploadFotoCulto(cultoId, arq);
+        ok++; if (!r.original) otimizadas++;
+      } catch (err) {
+        console.error("Erro no upload:", err);
+        falhas.push(`${arq.name} (${err.message || "erro"})`);
+      }
+      feitas++; mostrar();
     }
-  }
+  };
+  await Promise.all([trabalho(), trabalho(), trabalho()]);
 
-  status.textContent = `✓ ${ok} foto(s) adicionada(s) com sucesso!`;
-  setTimeout(() => { status.style.display = "none"; }, 2500);
+  const linhas = [`✓ ${ok} foto(s) enviada(s)`];
+  if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);
+  status.innerHTML = escapeHtml(linhas.join(" · ")) +
+    (falhas.length ? `<br><span style="color:var(--bad)">✕ ${falhas.length} não enviada(s): ${escapeHtml(falhas.slice(0, 3).join("; "))}${falhas.length > 3 ? "…" : ""}</span>` : "");
+  setTimeout(() => { status.style.display = "none"; }, falhas.length ? 10000 : 3500);
 
   const c = cultosCache.get(cultoId);
   const fotos = [];
   if (c?.fotoPregador) fotos.push({ url: c.fotoPregador, legenda: "Pregador" });
   if (c?.fotoLouvor)   fotos.push({ url: c.fotoLouvor,   legenda: "Louvor" });
   await renderGaleriaCulto(cultoId, fotos);
-
-  e.target.value = "";
 });

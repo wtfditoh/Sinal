@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>SINAL — Testar notificações</title>
+<link rel="icon" href="icon-192.png"/>
+<meta name="theme-color" content="#5B3DF5"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="ui.css"/>
+<style>
+.nt{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.nt h1{font-size:28px;font-weight:800;letter-spacing:-.04em}.nt .sub{margin:-4px 0 6px;color:var(--dim);line-height:1.55;font-size:15px}
+.nt .volta{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--violet)}
+.item{display:flex;gap:13px;padding:14px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.item .ico{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:var(--violet-soft);font-size:18px}
+.item.ok .ico{background:var(--ok-soft)}.item.aviso .ico{background:var(--warn-soft)}.item.erro .ico{background:var(--bad-soft)}
+.item b{display:block;font-size:15px;font-weight:800}.item p{margin:3px 0 0;font-size:13.5px;line-height:1.5;color:var(--dim)}
+.item .btn{margin-top:10px;min-height:42px}
+.nt .btn-primary{min-height:54px;font-size:16px;justify-content:center}
+.nt ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--dim)}
+</style>
+</head>
+<body>
+<main class="nt">
+  <a class="volta" href="dashboard.html">← Voltar</a>
+  <h1>Testar notificações</h1>
+  <p class="sub">Confira se este aparelho está pronto para receber os avisos do SINAL e mande um teste.</p>
+  <div id="itens" style="display:grid;gap:12px"></div>
+  <button class="btn btn-primary" id="enviar" type="button" disabled>🔔 Enviar notificação de teste</button>
+  <div id="resultado"></div>
+  <div class="item"><span class="ico">💡</span><div><b>Se o teste não aparecer</b><ul>
+    <li>Veja se o celular não está no <b>silencioso ou "Não perturbe"</b>.</li>
+    <li>No <b>Brave</b>: abra <b>brave://settings/privacy</b> e ligue "Usar serviços do Google para mensagens push". Ou use o Chrome.</li>
+    <li>Em Configurações do Android, confira se as <b>notificações do navegador/app</b> estão ligadas e se a <b>economia de bateria</b> não está restringindo.</li>
+    <li>Com o app aberto na tela, o aviso aparece como banner rápido no topo.</li></ul></div></div>
+</main>
+<script type="module" src="notificacoes-teste.js"></script>
+</body>
+</html>
