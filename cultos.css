@@ -188,3 +188,43 @@
 @media(prefers-reduced-motion:reduce){
   #cultoDetalheOverlay .galeria-upload-card{transition:none}
 }
+
+
+/* Ajuste de proporção: modal flutuante, compacto e centralizado */
+#cultoDetalheOverlay{padding:22px;align-items:center;justify-content:center}
+#cultoDetalheOverlay .modal-culto-sheet{
+ width:min(100%,490px);max-width:490px;max-height:min(78vh,720px);max-height:min(78dvh,720px);
+ overflow-y:auto;overscroll-behavior:contain;padding:18px 19px 16px;border-radius:23px;
+}
+#cultoDetalheOverlay .detalhe-cabecalho{padding:0 0 12px;margin:0 0 13px;gap:10px}
+#cultoDetalheOverlay .detalhe-cabecalho .modal-title{font-size:20px;line-height:1.2;margin:0 0 3px}
+#cultoDetalheOverlay .detalhe-data{font-size:11px}
+#cultoDetalheOverlay .detalhe-cabecalho-lado{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#cultoDetalheOverlay .detalhe-status{font-size:9px;padding:5px 8px;margin:0}
+#cultoDetalheOverlay .detalhe-fechar-x{display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--dim);font-size:22px;line-height:1;cursor:pointer;transition:background .16s,color .16s,transform .16s}
+#cultoDetalheOverlay .detalhe-fechar-x:hover{background:var(--violet-soft);color:var(--violet);transform:rotate(90deg)}
+#cultoDetalheOverlay .detalhe-grid{gap:8px;margin-bottom:14px}
+#cultoDetalheOverlay .detalhe-campo{padding:9px 11px;border-radius:13px}
+#cultoDetalheOverlay .detalhe-label{font-size:9px;margin-bottom:4px}
+#cultoDetalheOverlay .detalhe-valor{font-size:12px;line-height:1.4}
+#cultoDetalheOverlay .detalhe-secao-titulo{font-size:12px;margin-bottom:6px}
+#cultoDetalheOverlay #detalheEscalados{margin-bottom:13px!important}
+#cultoDetalheOverlay .detalhe-escalado{padding:7px 0;font-size:11px}
+#cultoDetalheOverlay .detalhe-checklist-link,#cultoDetalheOverlay .detalhe-legenda{padding:9px 11px;margin-bottom:7px;border-radius:13px}
+#cultoDetalheOverlay .detalhe-checklist-icone,#cultoDetalheOverlay .detalhe-legenda-ico{width:33px;height:33px;flex:0 0 33px}
+#cultoDetalheOverlay .detalhe-checklist-texto strong,#cultoDetalheOverlay .detalhe-legenda-texto strong{font-size:11.5px}
+#cultoDetalheOverlay .detalhe-checklist-texto small,#cultoDetalheOverlay .detalhe-legenda-texto small{font-size:9.5px}
+#cultoDetalheOverlay .detalhe-galeria-topo{margin:15px 0 8px}
+#cultoDetalheOverlay .galeria-upload-card{padding:9px 11px;margin-bottom:9px;border-radius:14px}
+#cultoDetalheOverlay .galeria-upload-icone{width:34px;height:34px;flex-basis:34px;border-radius:11px}
+#cultoDetalheOverlay .galeria-upload-copy strong{font-size:11.5px}
+#cultoDetalheOverlay .galeria-upload-copy small{font-size:9.5px}
+#cultoDetalheOverlay .galeria-upload-mais{width:25px;height:25px;flex-basis:25px}
+#cultoDetalheOverlay .galeria-grid{gap:7px}
+#cultoDetalheOverlay .galeria-item{border-radius:11px}
+#cultoDetalheOverlay .detalhe-acoes{gap:7px;margin-top:14px;padding-top:11px}
+#cultoDetalheOverlay .detalhe-acoes .btn{min-height:36px;padding:7px 10px;border-radius:10px;font-size:10.5px}
+#cultoDetalheOverlay #detalheExcluirBtn{flex:0 0 38px!important;min-width:38px}
+@media(max-width:520px){#cultoDetalheOverlay{padding:16px}#cultoDetalheOverlay .modal-culto-sheet{width:min(100%,440px);max-height:80dvh;padding:15px;border-radius:21px}}
+@media(max-height:650px){#cultoDetalheOverlay .modal-culto-sheet{max-height:84dvh}}
+@media(prefers-reduced-motion:reduce){#cultoDetalheOverlay .detalhe-fechar-x{transition:none}}

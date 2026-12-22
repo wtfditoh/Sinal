@@ -992,6 +992,10 @@ document.getElementById("cultoDetalheFecharBtn").addEventListener("click", () =>
   document.getElementById("cultoDetalheOverlay").classList.remove("active");
 });
 
+document.getElementById("cultoDetalheFecharX").addEventListener("click", () => {
+  document.getElementById("cultoDetalheOverlay").classList.remove("active");
+});
+
 document.getElementById("detalheEditarBtn").addEventListener("click", () => {
   const id = document.getElementById("cultoDetalheOverlay").dataset.cultoAberto;
   if (!id) return;
