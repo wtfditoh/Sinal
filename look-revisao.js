@@ -17,7 +17,8 @@ function desenharEm(canvas, bmp, max) {
   return ctx;
 }
 
-const FORMATOS = { original: ["Original", 0], retrato: ["Post 4:5", 4 / 5], alto: ["Post 3:4", 3 / 4], quadrado: ["Quadrado", 1] };
+// nome, proporção e o desenho do formato (largura x altura do ícone)
+const FORMATOS = { original: ["Original", 0, 26, 20], retrato: ["Post em pé", 4 / 5, 20, 25], quadrado: ["Quadrado", 1, 23, 23] };
 
 // área da foto que entra no corte (em pixels da imagem W x H)
 function recorte(W, H, i) {
@@ -59,7 +60,7 @@ export async function gerarFinal(item, look, intensidade) {
 export function revisarFotos(arquivos) {
   const look = lookSalvo();
   const itens = arquivos.map((arquivo) => ({ arquivo, comLook: true, formato: "original", zoom: 1, cx: 0.5, cy: 0.5, url: URL.createObjectURL(arquivo) }));
-  let atual = itens[0], ligado = true, intensidade = 1, verAntes = false, antes = null, vez = 0;
+  let atual = itens[0], ligado = true, intensidade = 1, verAntes = false, antes = null, vez = 0, aba = "filtro";
   const tela = document.createElement("canvas"), feito = document.createElement("canvas"); // original e com filtro
 
   return new Promise((resolver) => {
@@ -69,14 +70,19 @@ export function revisarFotos(arquivos) {
       <div class="lr" role="dialog" aria-modal="true" aria-label="Revisar fotos">
         <div class="lr-cab"><div class="lr-tit"><b>Revisar fotos</b><small>Veja como vão ficar antes de enviar</small></div><button class="lr-x" type="button" aria-label="Cancelar envio">✕</button></div>
         <div class="lr-corpo">
-          <label class="lr-liga"><span><b>Aplicar filtro</b><small class="lr-nome"></small></span><input type="checkbox" role="switch" checked></label>
-          <div class="lr-palco"><canvas></canvas><div class="lr-grade"></div><p class="lr-msg" hidden></p></div>
-          <button type="button" class="lr-antes">Segurar pra ver o antes</button>
-          <div class="lr-formatos">${Object.entries(FORMATOS).map(([k, [n]]) => `<button type="button" data-f="${k}">${n}</button>`).join("")}</div>
-          <div class="lr-corte"><label class="lr-int">Zoom<input class="lr-zoom" type="range" min="100" max="300" value="100"></label><small>Arraste a foto pra centralizar. Dois dedos dão zoom.</small><button type="button" class="lr-todas">Usar este formato em todas</button></div>
-          <label class="lr-int lr-filtro">Intensidade<input class="lr-forca" type="range" min="0" max="100" value="100"><b>100%</b></label>
+          <div class="lr-palco"><canvas></canvas><div class="lr-grade"></div><p class="lr-msg" hidden></p><button type="button" class="lr-tirar">Remover</button></div>
           <div class="lr-tira"></div>
-          <div class="lr-acoes"><button type="button" class="lr-esta"></button><button type="button" class="lr-tirar">Remover do envio</button></div>
+          <div class="lr-abas"><button type="button" data-aba="filtro">Filtro</button><button type="button" data-aba="formato">Formato</button></div>
+          <div class="lr-painel" data-painel="filtro">
+            <label class="lr-liga"><span><b>Aplicar filtro</b><small class="lr-nome"></small></span><input type="checkbox" role="switch" checked></label>
+            <label class="lr-int lr-filtro">Intensidade<input class="lr-forca" type="range" min="0" max="100" value="100"><b>100%</b></label>
+            <div class="lr-acoes"><button type="button" class="lr-antes">Segurar: ver antes</button><button type="button" class="lr-esta"></button></div>
+          </div>
+          <div class="lr-painel" data-painel="formato">
+            <div class="lr-formatos">${Object.entries(FORMATOS).map(([k, [n, , w, h]]) => `<button type="button" data-f="${k}"><span><i style="width:${w}px;height:${h}px"></i></span>${n}</button>`).join("")}</div>
+            <div class="lr-corte"><label class="lr-int">Zoom<input class="lr-zoom" type="range" min="100" max="300" value="100"></label><small>Arraste a foto pra centralizar</small></div>
+            <button type="button" class="lr-todas">Usar este formato em todas</button>
+          </div>
         </div>
         <div class="lr-pe"><button type="button" class="btn btn-primary lr-enviar"></button></div>
       </div>`;
@@ -91,6 +97,8 @@ export function revisarFotos(arquivos) {
       const c = recorte(tela.width, tela.height, atual), k = Math.min(1, 800 / Math.max(c.w, c.h));
       const W = Math.round(c.w * k), H = Math.round(c.h * k);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      const caixa = $(".lr-corpo").clientWidth - 28, t = Math.min(caixa / c.w, Math.min(340, innerHeight * 0.4) / c.h);
+      canvas.style.width = `${c.w * t}px`; canvas.style.height = `${c.h * t}px`;
       canvas.getContext("2d").drawImage(fonte, c.x, c.y, c.w, c.h, 0, 0, W, H);
     }
     function recalcular() {
@@ -102,9 +110,12 @@ export function revisarFotos(arquivos) {
     function atualizar() {
       const n = itens.length, comLook = ligado ? itens.filter((i) => i.comLook && !i.falhou).length : 0;
       $(".lr-enviar").textContent = `Enviar ${n} ${n === 1 ? "foto" : "fotos"}${comLook ? (comLook === n ? " com filtro" : ` (${comLook} com filtro)`) : " sem filtro"}`;
-      $(".lr-esta").textContent = atual.comLook ? "Sem filtro nesta" : "Filtrar esta";
+      $(".lr-esta").textContent = atual.comLook ? "Tirar desta foto" : "Pôr nesta foto";
       $(".lr-esta").disabled = !ligado || !!atual.falhou;
-      $(".lr-filtro").hidden = $(".lr-antes").hidden = !ligado || !atual.comLook || !!atual.falhou;
+      $(".lr-filtro").hidden = !ligado;
+      $(".lr-antes").disabled = !ligado || !atual.comLook || !!atual.falhou;
+      el.querySelectorAll("[data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === aba));
+      el.querySelectorAll("[data-painel]").forEach((p) => (p.hidden = p.dataset.painel !== aba));
       el.querySelectorAll("[data-f]").forEach((b) => { b.classList.toggle("on", b.dataset.f === atual.formato); b.disabled = !!atual.falhou; });
       const corta = atual.formato !== "original" && !atual.falhou;
       $(".lr-corte").hidden = !corta; palco.classList.toggle("corta", corta); zoom.value = atual.zoom * 100;
@@ -131,6 +142,7 @@ export function revisarFotos(arquivos) {
     }
     const tecla = (e) => { if (e.key === "Escape") fechar(null); };
     document.addEventListener("keydown", tecla);
+    $(".lr-abas").onclick = (e) => { const b = e.target.closest("[data-aba]"); if (b) { aba = b.dataset.aba; atualizar(); } };
     $(".lr-x").onclick = () => fechar(null);
     chave.onchange = () => { ligado = chave.checked; atualizar(); desenhar(); };
     faixa.oninput = () => { intensidade = faixa.value / 100; $(".lr-int b").textContent = `${faixa.value}%`; recalcular(); };
@@ -151,7 +163,7 @@ export function revisarFotos(arquivos) {
       desenhar();
     }
     const distancia = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    palco.onpointerdown = (e) => { if (!palco.classList.contains("corta")) return; palco.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); palco.classList.add("mexendo"); };
+    palco.onpointerdown = (e) => { if (!palco.classList.contains("corta") || e.target.closest("button")) return; palco.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); palco.classList.add("mexendo"); };
     palco.onpointermove = (e) => {
       const p = dedos.get(e.pointerId); if (!p) return;
       const d0 = dedos.size === 2 ? distancia() : 0, dx = e.clientX - p.x, dy = e.clientY - p.y;
