@@ -11,7 +11,8 @@ import { iniciarFeedAtividades } from "./feed.js";
 import { dispararNotificacao } from "./notificar.js";
 import { abrirLegendaCulto } from "./legenda-culto.js";
 import { prepararFoto } from "./foto-upload.js";
-import { revisarFotos, gerarComLook } from "./look-revisao.js";
+import { podeCompartilhar, abrirCompartilharNoApp } from "./compartilhar-fotos.js";
+import { revisarFotos, gerarFinal } from "./look-revisao.js";
 import { abrirCompartilharFotos } from "./fotos-link.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
@@ -257,6 +258,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     <div class="cd-fotos-cab">
       <span><b>${todasFotos.length}</b> ${todasFotos.length === 1 ? "foto" : "fotos"}</span>
       <button type="button" class="cd-baixar-todas" data-download-all="culto">${ICONE_BAIXAR} Baixar todas</button>
+      ${podeAdicionar && podeCompartilhar() ? `<button type="button" class="cd-baixar-todas" data-compartilhar>Compartilhar</button>` : ""}
     </div>
     ${podeAdicionar ? `<label class="cd-add" for="galeriaFileInput" aria-label="Adicionar fotos">${ICONE_ADICIONAR}<b>Adicionar</b></label>` : ""}
     ${todasFotos.map((foto, i) => `
@@ -271,6 +273,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     `).join("")}
   `;
 
+  container.querySelector("[data-compartilhar]")?.addEventListener("click", () => abrirCompartilharNoApp(todasFotos.map((f) => f.url)));
   container.querySelector("[data-download-all]")?.addEventListener("click", () => {
     window.baixarVarias(todasFotos.map(f => f.url), "culto");
   });
@@ -1046,13 +1049,14 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   let ok = 0, otimizadas = 0, feitas = 0;
   const falhas = [];
   const fila = [...revisao.itens];
+  const precisa = (i) => i.comLook || i.formato !== "original";
   const mostrar = () => { status.textContent = `Enviando ${feitas}/${revisao.itens.length} foto(s)...`; };
   mostrar();
   const trabalho = async () => {
     while (fila.length) {
-      const { arquivo: arq, comLook } = fila.shift();
+      const item = fila.shift(), arq = item.arquivo;
       try {
-        const final = comLook ? await gerarComLook(arq, revisao.look, revisao.intensidade) : arq;
+        const final = precisa(item) ? await gerarFinal(item, revisao.look, revisao.intensidade) : arq;
         const r = await uploadFotoCulto(cultoId, final);
         ok++; if (!r.original) otimizadas++;
       } catch (err) {
@@ -1062,8 +1066,8 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
       feitas++; mostrar();
     }
   };
-  // com look, uma por vez para não estourar a memória do celular
-  await Promise.all(revisao.itens.some((i) => i.comLook) ? [trabalho()] : [trabalho(), trabalho(), trabalho()]);
+  // editando, uma por vez para não estourar a memória do celular
+  await Promise.all(revisao.itens.some(precisa) ? [trabalho()] : [trabalho(), trabalho(), trabalho()]);
 
   const linhas = [`✓ ${ok} foto(s) enviada(s)`];
   if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);

@@ -1,5 +1,6 @@
 // Revisão antes do envio: mostra as fotos do culto com o look e devolve o que o líder aprovou.
 import { aplicarLook, lookSalvo } from "./look-foto.js";
+import { LIMITE_BYTES } from "./foto-upload.js";
 
 if (!document.querySelector("link[data-look-revisao]")) {
   const l = document.createElement("link");
@@ -16,23 +17,50 @@ function desenharEm(canvas, bmp, max) {
   return ctx;
 }
 
-// Gera o arquivo com o look em resolução cheia (limitada a 16 MP, o teto do canvas no iPhone).
-export async function gerarComLook(arquivo, look, intensidade) {
-  const bmp = await abrirBitmap(arquivo), c = document.createElement("canvas");
-  const max = Math.max(bmp.width, bmp.height) * Math.min(1, Math.sqrt(16e6 / (bmp.width * bmp.height)));
-  const ctx = desenharEm(c, bmp, max); bmp.close?.();
-  const d = ctx.getImageData(0, 0, c.width, c.height); aplicarLook(d.data, look, intensidade); ctx.putImageData(d, 0, 0);
-  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.95));
+const FORMATOS = { original: ["Original", 0], retrato: ["Post 4:5", 4 / 5], alto: ["Post 3:4", 3 / 4], quadrado: ["Quadrado", 1] };
+
+// área da foto que entra no corte (em pixels da imagem W x H)
+function recorte(W, H, i) {
+  const r = FORMATOS[i.formato][1];
+  if (!r) return { x: 0, y: 0, w: W, h: H };
+  const w = Math.min(W, H * r) / i.zoom, h = w / r;
+  return { x: Math.min(W - w, Math.max(0, i.cx * W - w / 2)), y: Math.min(H - h, Math.max(0, i.cy * H - h / 2)), w, h };
+}
+
+// Gera o arquivo final (corte e filtro) na resolução original: nenhum pixel do enquadramento é reduzido.
+export async function gerarFinal(item, look, intensidade) {
+  const bmp = await abrirBitmap(item.arquivo);
+  const { x, y, w, h } = recorte(bmp.width, bmp.height, item);
+  const c = document.createElement("canvas");
+  const desenhar = (k) => {
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high"; ctx.drawImage(bmp, x, y, w, h, 0, 0, c.width, c.height);
+    return ctx.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] ? ctx : null; // vazio = o aparelho não aguentou
+  };
+  // só reduz se o celular não conseguir abrir a foto inteira (acima de ~16 MP no iPhone)
+  const ctx = desenhar(1) || desenhar(Math.min(1, Math.sqrt(16e6 / (w * h))));
+  bmp.close?.();
+  if (!ctx) throw new Error("não consegui preparar a foto");
+  if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); aplicarLook(d.data, look, intensidade); ctx.putImageData(d, 0, 0); }
+  // salva uma vez só, na maior qualidade que cabe no limite de envio
+  let blob = null;
+  for (const q of [0.98, 0.95, 0.92, 0.88, 0.84]) {
+    blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", q));
+    if (blob && blob.size <= LIMITE_BYTES) break;
+  }
   c.width = c.height = 0;
-  if (!blob) throw new Error("não consegui aplicar o look");
-  return new File([blob], arquivo.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  if (!blob) throw new Error("não consegui preparar a foto");
+  return new File([blob], item.arquivo.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
 // Devolve null se cancelar, ou { look, intensidade, itens: [{ arquivo, comLook }] }.
 export function revisarFotos(arquivos) {
   const look = lookSalvo();
-  const itens = arquivos.map((arquivo) => ({ arquivo, comLook: true, url: URL.createObjectURL(arquivo) }));
-  let atual = itens[0], ligado = true, intensidade = 1, divisao = 0.5, antes = null, depois = null, vez = 0;
+  const itens = arquivos.map((arquivo) => ({ arquivo, comLook: true, formato: "original", zoom: 1, cx: 0.5, cy: 0.5, url: URL.createObjectURL(arquivo) }));
+  let atual = itens[0], ligado = true, intensidade = 1, verAntes = false, antes = null, vez = 0;
+  const tela = document.createElement("canvas"), feito = document.createElement("canvas"); // original e com filtro
 
   return new Promise((resolver) => {
     const el = document.createElement("div");
@@ -41,9 +69,12 @@ export function revisarFotos(arquivos) {
       <div class="lr" role="dialog" aria-modal="true" aria-label="Revisar fotos">
         <div class="lr-cab"><div class="lr-tit"><b>Revisar fotos</b><small>Veja como vão ficar antes de enviar</small></div><button class="lr-x" type="button" aria-label="Cancelar envio">✕</button></div>
         <div class="lr-corpo">
-          <label class="lr-liga"><span><b>Aplicar look</b><small class="lr-nome"></small></span><input type="checkbox" role="switch" checked></label>
-          <div class="lr-palco"><canvas></canvas><span class="lr-tag a">Antes</span><span class="lr-tag d">Depois</span><i class="lr-linha"></i><p class="lr-msg" hidden></p></div>
-          <label class="lr-int">Intensidade<input type="range" min="0" max="100" value="100"><b>100%</b></label>
+          <label class="lr-liga"><span><b>Aplicar filtro</b><small class="lr-nome"></small></span><input type="checkbox" role="switch" checked></label>
+          <div class="lr-palco"><canvas></canvas><div class="lr-grade"></div><p class="lr-msg" hidden></p></div>
+          <button type="button" class="lr-antes">Segurar pra ver o antes</button>
+          <div class="lr-formatos">${Object.entries(FORMATOS).map(([k, [n]]) => `<button type="button" data-f="${k}">${n}</button>`).join("")}</div>
+          <div class="lr-corte"><label class="lr-int">Zoom<input class="lr-zoom" type="range" min="100" max="300" value="100"></label><small>Arraste a foto pra centralizar. Dois dedos dão zoom.</small><button type="button" class="lr-todas">Usar este formato em todas</button></div>
+          <label class="lr-int lr-filtro">Intensidade<input class="lr-forca" type="range" min="0" max="100" value="100"><b>100%</b></label>
           <div class="lr-tira"></div>
           <div class="lr-acoes"><button type="button" class="lr-esta"></button><button type="button" class="lr-tirar">Remover do envio</button></div>
         </div>
@@ -51,31 +82,34 @@ export function revisarFotos(arquivos) {
       </div>`;
     document.body.appendChild(el); document.body.classList.add("lr-aberto");
     const $ = (s) => el.querySelector(s);
-    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), faixa = $(".lr-int input");
+    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), faixa = $(".lr-forca"), zoom = $(".lr-zoom");
     $(".lr-nome").textContent = `Preset “${look.nome}”`;
 
-    const usaLook = () => ligado && atual.comLook && !!antes;
     function desenhar() {
       if (!antes) return;
-      const ctx = canvas.getContext("2d"), ver = usaLook();
-      ctx.putImageData(ver ? depois : antes, 0, 0);
-      // recorte do original à esquerda da divisória
-      if (ver) ctx.putImageData(antes, 0, 0, 0, 0, Math.round(canvas.width * divisao), canvas.height);
-      el.querySelectorAll(".lr-tag,.lr-linha").forEach((n) => (n.hidden = !ver));
-      $(".lr-linha").style.left = `${divisao * 100}%`;
+      const fonte = ligado && atual.comLook && !verAntes ? feito : tela;
+      const c = recorte(tela.width, tela.height, atual), k = Math.min(1, 800 / Math.max(c.w, c.h));
+      const W = Math.round(c.w * k), H = Math.round(c.h * k);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      canvas.getContext("2d").drawImage(fonte, c.x, c.y, c.w, c.h, 0, 0, W, H);
     }
     function recalcular() {
       if (!antes) return;
-      depois = new ImageData(new Uint8ClampedArray(antes.data), antes.width, antes.height);
-      aplicarLook(depois.data, look, intensidade); desenhar();
+      const d = new ImageData(new Uint8ClampedArray(antes.data), antes.width, antes.height);
+      aplicarLook(d.data, look, intensidade);
+      feito.width = tela.width; feito.height = tela.height; feito.getContext("2d").putImageData(d, 0, 0); desenhar();
     }
     function atualizar() {
       const n = itens.length, comLook = ligado ? itens.filter((i) => i.comLook && !i.falhou).length : 0;
-      $(".lr-enviar").textContent = `Enviar ${n} ${n === 1 ? "foto" : "fotos"}${comLook ? (comLook === n ? " com look" : ` (${comLook} com look)`) : " sem look"}`;
-      $(".lr-esta").textContent = atual.comLook ? "Deixar esta original" : "Usar look nesta";
+      $(".lr-enviar").textContent = `Enviar ${n} ${n === 1 ? "foto" : "fotos"}${comLook ? (comLook === n ? " com filtro" : ` (${comLook} com filtro)`) : " sem filtro"}`;
+      $(".lr-esta").textContent = atual.comLook ? "Sem filtro nesta" : "Filtrar esta";
       $(".lr-esta").disabled = !ligado || !!atual.falhou;
-      $(".lr-int").hidden = !ligado;
-      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}"><img src="${i.url}" alt="">${ligado && i.comLook && !i.falhou ? "<i>look</i>" : ""}</button>`).join("");
+      $(".lr-filtro").hidden = $(".lr-antes").hidden = !ligado || !atual.comLook || !!atual.falhou;
+      el.querySelectorAll("[data-f]").forEach((b) => { b.classList.toggle("on", b.dataset.f === atual.formato); b.disabled = !!atual.falhou; });
+      const corta = atual.formato !== "original" && !atual.falhou;
+      $(".lr-corte").hidden = !corta; palco.classList.toggle("corta", corta); zoom.value = atual.zoom * 100;
+      $(".lr-todas").hidden = itens.length < 2;
+      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}"><img src="${i.url}" alt="">${ligado && i.comLook && !i.falhou ? "<i>filtro</i>" : ""}</button>`).join("");
     }
     async function mostrar(item) {
       atual = item; antes = null; const minha = ++vez, msg = $(".lr-msg");
@@ -83,8 +117,8 @@ export function revisarFotos(arquivos) {
       try {
         const bmp = await abrirBitmap(item.arquivo);
         if (minha !== vez) return bmp.close?.();
-        const ctx = desenharEm(canvas, bmp, 900); bmp.close?.();
-        antes = ctx.getImageData(0, 0, canvas.width, canvas.height); msg.hidden = true; recalcular();
+        const ctx = desenharEm(tela, bmp, 1400); bmp.close?.();
+        antes = ctx.getImageData(0, 0, tela.width, tela.height); msg.hidden = true; recalcular();
       } catch (e) {
         if (minha !== vez) return;
         item.falhou = true; msg.textContent = "Sem prévia para este formato. Ela vai original."; atualizar();
@@ -106,10 +140,33 @@ export function revisarFotos(arquivos) {
       const k = itens.indexOf(atual); URL.revokeObjectURL(atual.url); itens.splice(k, 1);
       if (itens.length) mostrar(itens[Math.min(k, itens.length - 1)]); else fechar(null);
     };
-    const mover = (e) => { const r = palco.getBoundingClientRect(); divisao = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); desenhar(); };
-    palco.onpointerdown = (e) => { palco.setPointerCapture(e.pointerId); mover(e); };
-    palco.onpointermove = (e) => { if (palco.hasPointerCapture(e.pointerId)) mover(e); };
-    $(".lr-enviar").onclick = () => fechar({ look, intensidade, itens: itens.map((i) => ({ arquivo: i.arquivo, comLook: ligado && i.comLook && !i.falhou && intensidade > 0 })) });
+    // arrastar e pinçar para enquadrar
+    const dedos = new Map();
+    function ajustar(dx, dy, fator) {
+      atual.zoom = Math.min(3, Math.max(1, atual.zoom * fator)); zoom.value = atual.zoom * 100;
+      const c = recorte(tela.width, tela.height, atual), r = canvas.getBoundingClientRect();
+      // parte da posição já limitada, para o arrasto não "acumular" fora da borda
+      atual.cx = (c.x + c.w / 2 - (dx / r.width) * c.w) / tela.width;
+      atual.cy = (c.y + c.h / 2 - (dy / r.height) * c.h) / tela.height;
+      desenhar();
+    }
+    const distancia = () => { const [a, b] = [...dedos.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    palco.onpointerdown = (e) => { if (!palco.classList.contains("corta")) return; palco.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); palco.classList.add("mexendo"); };
+    palco.onpointermove = (e) => {
+      const p = dedos.get(e.pointerId); if (!p) return;
+      const d0 = dedos.size === 2 ? distancia() : 0, dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (dedos.size === 2) ajustar(0, 0, d0 ? distancia() / d0 : 1); else ajustar(dx, dy, 1);
+    };
+    palco.onpointerup = palco.onpointercancel = (e) => { dedos.delete(e.pointerId); if (!dedos.size) palco.classList.remove("mexendo"); };
+    zoom.oninput = () => ajustar(0, 0, zoom.value / 100 / atual.zoom);
+    $(".lr-formatos").onclick = (e) => { const b = e.target.closest("[data-f]"); if (!b) return; Object.assign(atual, { formato: b.dataset.f, zoom: 1, cx: 0.5, cy: 0.5 }); atualizar(); desenhar(); };
+    $(".lr-todas").onclick = () => { itens.forEach((i) => { if (i !== atual) Object.assign(i, { formato: atual.formato, zoom: 1, cx: 0.5, cy: 0.5 }); }); $(".lr-todas").textContent = "Formato aplicado em todas"; setTimeout(() => ($(".lr-todas").textContent = "Usar este formato em todas"), 1800); };
+    const antesBtn = $(".lr-antes"), segurar = (v) => { verAntes = v; desenhar(); };
+    antesBtn.onpointerdown = (e) => { antesBtn.setPointerCapture(e.pointerId); segurar(true); };
+    antesBtn.onpointerup = antesBtn.onpointercancel = () => segurar(false);
+    antesBtn.oncontextmenu = (e) => e.preventDefault();
+    $(".lr-enviar").onclick = () => fechar({ look, intensidade, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
     mostrar(atual);
   });
 }

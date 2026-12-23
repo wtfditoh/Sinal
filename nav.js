@@ -22,6 +22,7 @@ const ICONES = {
   diario: '<rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M16 15h2"/>',
   visitantes: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   controle: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  filtros: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   admin: '<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/>'
 };
 
@@ -36,6 +37,7 @@ const ABAS = [
 const RECURSOS = [
   { id: 'comunidade', nome: 'Comunidade', desc: 'Mural e comunicação da equipe', href: 'comunidade.html', icon: 'comunidade', paginas: ['comunidade.html'] },
   { id: 'biblioteca', nome: 'Biblioteca', desc: 'Logos, senhas e mídias', href: 'logos.html', icon: 'biblioteca', paginas: ['logos.html', 'biblioteca.html'] },
+  { id: 'filtros', nome: 'Filtros de foto', desc: 'Preset das fotos dos cultos', href: 'looks.html', icon: 'filtros', paginas: ['looks.html'] },
   { id: 'metricas', nome: 'Métricas', desc: 'Presença e participação', href: 'metricas.html', icon: 'metricas', paginas: ['metricas.html'] },
   { id: 'tv', nome: 'Telão', desc: 'Apresentação e conteúdo no telão', href: 'telao.html', icon: 'tv', paginas: ['telao.html'] },
   { id: 'controle', nome: 'Controle do telão', desc: 'Comandar a apresentação ao vivo', href: 'controle.html', icon: 'controle', paginas: ['controle.html'] },

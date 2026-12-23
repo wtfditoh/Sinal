@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>SINAL — Looks</title>
+<title>SINAL — Filtros</title>
 <link rel="icon" href="icon-192.png"/>
 <meta name="theme-color" content="#5B3DF5"/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="ui.css"/>
 <style>
-.lk{max-width:560px;margin:0 auto;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+.lk{max-width:560px;margin:0 auto;padding:0 0 calc(120px + env(safe-area-inset-bottom))}
 .lk-hero{position:relative;overflow:hidden;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 64px;border-radius:0 0 36px 36px;background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 55%,#8A6CFF 100%)}
 .lk-hero::before{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-100px;border-radius:50%;background:rgba(255,255,255,.09)}
 .lk-hero>*{position:relative}.lk-hero a{display:inline-block;margin-bottom:14px;font-weight:800;font-size:14px;color:#fff;opacity:.9}
 .lk-hero h1{font-size:32px;font-weight:800;letter-spacing:-.045em;line-height:1.05}.lk-hero p{margin:8px 0 0;max-width:36ch;font-size:15px;line-height:1.5;opacity:.9}
+.lk-topo{display:flex;align-items:center;justify-content:flex-end;min-height:44px;margin-bottom:12px;padding-left:64px}.lk-hero .lk-topo a{margin:0}
 .lk-corpo{position:relative;z-index:1;padding:0 16px;margin-top:-34px;display:grid;gap:14px}
 .lk-card{padding:16px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 .lk-preset{display:flex;align-items:center;gap:12px}
@@ -37,7 +38,7 @@
 </head>
 <body>
 <main class="lk">
-  <header class="lk-hero"><a href="dashboard.html">← Voltar</a><h1>Looks</h1><p>Aplique o preset do Lightroom na foto, vendo o antes e o depois. O preset escolhido aqui também vale para as fotos do culto neste aparelho.</p></header>
+  <header class="lk-hero"><div class="linha-topo lk-topo"><a href="dashboard.html">← Voltar</a></div><h1>Filtros</h1><p>Aplique o preset do Lightroom na foto, vendo o antes e o depois. O preset escolhido aqui também vale para as fotos do culto neste aparelho.</p></header>
   <div class="lk-corpo">
     <section class="lk-card">
       <div class="lk-preset"><span class="lk-ico" aria-hidden="true">🎞️</span><div><b id="lkNome">perfeito</b><small id="lkOrigem">Seu preset, calibrado com o antes e depois do Lightroom</small></div>
@@ -48,15 +49,16 @@
     </section>
     <section class="lk-card">
       <div class="lk-palco" id="lkPalco"><canvas id="lkCanvas" width="1024" height="768"></canvas><span class="lk-tag a">Antes</span><span class="lk-tag d">Depois</span><i class="lk-linha" id="lkLinha"></i><i class="lk-alca" id="lkAlca">↔</i></div>
-      <div class="lk-campo"><span>Intensidade</span><input id="lkInt" type="range" min="0" max="100" value="100" aria-label="Intensidade do look"><b id="lkIntV">100%</b></div>
+      <div class="lk-campo"><span>Intensidade</span><input id="lkInt" type="range" min="0" max="100" value="100" aria-label="Intensidade do filtro"><b id="lkIntV">100%</b></div>
       <div class="lk-botoes">
-        <button class="btn btn-primary" id="lkBaixar" type="button">⬇ Baixar foto com o look</button>
+        <button class="btn btn-primary" id="lkBaixar" type="button">⬇ Baixar foto com o filtro</button>
         <label class="btn" id="lkTrocarFoto">📷 Escolher outra foto<input id="lkArquivoFoto" type="file" accept="image/*" hidden></label>
       </div>
     </section>
-    <p class="lk-nota">O look é aplicado só no que você baixa. A foto original continua intacta. Ajustes muito específicos do Lightroom (máscaras, perfis de câmera) não são reproduzidos, e o app avisa quando o preset usa algum deles.</p>
+    <p class="lk-nota">O filtro é aplicado só no que você baixa. A foto original continua intacta. Ajustes muito específicos do Lightroom (máscaras, perfis de câmera) não são reproduzidos, e o app avisa quando o preset usa algum deles.</p>
   </div>
 </main>
+<script type="module" src="nav.js"></script>
 <script type="module" src="looks.js"></script>
 </body>
 </html>
