@@ -52,16 +52,43 @@ export function abrirCompartilharFotos({ cultoId, titulo = "culto", dataTexto = 
     corpo.innerHTML = `
       <div class="fl-ok"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Link pronto · expira em ${dia(link.expiraEm)}</span></div>
       <div class="fl-link"><input readonly value="${esc(link.url)}" aria-label="Link das fotos"><button type="button" id="flCopiar">Copiar</button></div>
+      <small class="fl-copia-status" id="flCopiaStatus" role="status" aria-live="polite"></small>
       <a class="btn btn-primary fl-grande fl-zap" id="flZap" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.6A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 8.5c.5 2.5 2.5 4.5 5 5"/></svg> Mandar no WhatsApp</a>
       <button class="btn fl-grande" type="button" id="flShare" hidden>Compartilhar em outro app…</button>
       <div class="fl-info"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg><span>${link.fotos} ${link.fotos === 1 ? "foto" : "fotos"} no link. Fotos novas entram sozinhas.</span></div>
       <button class="fl-desativar" type="button" id="flOff">Desativar este link</button>`;
     const input = corpo.querySelector("input");
-    corpo.querySelector("#flCopiar").addEventListener("click", async (e) => {
-      try { await navigator.clipboard.writeText(link.url); } catch (x) { input.select(); document.execCommand("copy"); }
-      e.currentTarget.textContent = "✓ Copiado"; setTimeout(() => (e.currentTarget.textContent = "Copiar"), 1800);
+    const botaoCopiar = corpo.querySelector("#flCopiar");
+    const statusCopia = corpo.querySelector("#flCopiaStatus");
+    botaoCopiar.addEventListener("click", async () => {
+      let copiou = false;
+      // Clipboard API exige contexto seguro e pode ser bloqueada em alguns WebViews.
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(link.url);
+          copiou = true;
+        }
+      } catch (x) {}
+      // Fallback para navegadores móveis e versões instaladas como aplicativo.
+      if (!copiou) {
+        try {
+          input.focus({ preventScroll: true });
+          input.select(); input.setSelectionRange(0, input.value.length);
+          copiou = document.execCommand("copy");
+        } catch (x) {}
+      }
+      if (copiou) {
+        botaoCopiar.textContent = "✓ Copiado";
+        statusCopia.textContent = "Link copiado! Pode colar onde quiser.";
+      } else {
+        input.focus({ preventScroll: true });
+        input.select(); input.setSelectionRange(0, input.value.length);
+        botaoCopiar.textContent = "Link selecionado";
+        statusCopia.textContent = "Não foi possível copiar automaticamente. O link ficou selecionado: toque em Copiar no menu do celular.";
+      }
+      setTimeout(() => { botaoCopiar.textContent = "Copiar"; }, 2200);
     });
-    input.addEventListener("focus", () => input.select());
+    input.addEventListener("focus", () => { input.select(); input.setSelectionRange(0, input.value.length); });
     if (navigator.share) { const b = corpo.querySelector("#flShare"); b.hidden = false; b.addEventListener("click", () => navigator.share({ title: `Fotos do ${titulo}`, text: texto }).catch(() => {})); }
     corpo.querySelector("#flOff").addEventListener("click", async (e) => {
       if (!confirm("Desativar o link? Quem já recebeu deixa de conseguir abrir as fotos.")) return;

@@ -77,3 +77,5 @@ body.fl-aberto{overflow:hidden}
  .fl-corpo{padding:10px 13px calc(12px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.fl,.fl-fundo{animation:none}}
+
+.fl-copia-status{display:block;min-height:0;color:var(--dim);font-size:11px;line-height:1.4;text-align:center}.fl-copia-status:empty{display:none}

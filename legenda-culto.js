@@ -23,9 +23,13 @@ FORMATO OBRIGATÓRIO: exatamente 3 parágrafos, cada um iniciado por "- ", com u
 - Exemplo: "- Culto de Jovens 🔥"
 
 2) MENSAGEM PRINCIPAL
-- Ajuste o tamanho à quantidade de informações: se houver poucas anotações, faça uma legenda simples e direta (2 a 3 frases); se houver muitos detalhes, desenvolva melhor (4 a 6 frases). Não invente conteúdo para aumentar o texto.
+- O tamanho deve ser PROPORCIONAL ao que foi realmente informado. Poucas anotações não autorizam completar com reflexão genérica.
+- Se o conjunto de informações tiver até 35 palavras: escreva somente 1 frase curta na mensagem principal (aprox. 15 a 25 palavras).
+- Se tiver de 36 a 90 palavras: escreva 2 frases objetivas (aprox. 25 a 45 palavras).
+- Se tiver mais de 90 palavras e vários detalhes concretos: use 3 a 5 frases, sem ultrapassar o necessário.
+- Título e versículo continuam separados; não aumente a mensagem principal só para preencher espaço. Nunca repita a mesma ideia com outras palavras.
 - Comece com uma ideia específica da pregação ou com uma lembrança real do culto. Evite aberturas vazias como "Uma noite abençoada", "Uma palavra poderosa" ou "Foi uma noite especial" quando não acrescentarem informação.
-- Construa uma mensagem com começo, desenvolvimento e fechamento: apresente o ensinamento central, conecte os pontos importantes das anotações, mencione os exemplos bíblicos ou acontecimentos relevantes e conclua com uma aplicação para a igreja.
+- Com poucas informações, não force começo, desenvolvimento e fechamento: registre apenas a ideia central com naturalidade. Só conecte vários pontos, exemplos e aplicações quando eles realmente estiverem nas anotações.
 - Quando houver vários detalhes, aproveite os mais importantes. Não descarte exemplos como Sansão e Daniel, alertas sobre escolhas, momentos de louvor, oração, testemunhos ou participação especial.
 - Quando as anotações descrevem algo que aconteceu no culto, escreva como recordação: "Nesta noite...", "A igreja foi lembrada...", "O louvor nos conduziu..." etc. Não transforme tudo em uma reflexão abstrata que poderia servir para qualquer culto.
 - Seja caloroso, expressivo e espiritual, mas natural. Pode ter força e entusiasmo quando as anotações indicarem um culto intenso; não deixe o texto frio, burocrático ou morno.
@@ -46,14 +50,11 @@ FORMATO OBRIGATÓRIO: exatamente 3 parágrafos, cada um iniciado por "- ", com u
 - Se não houver referência em nenhum campo, pode sugerir uma passagem conhecida e diretamente ligada ao tema, mas só cite palavras cuja redação você conheça com segurança.
 
 EXEMPLO DE COMO TRANSFORMAR ANOTAÇÕES EM LEGENDA (use como referência de qualidade, não copie o texto):
-Anotações: Culto de Jovens; Eclesiastes 12:1 em diante; a vida passa; somos responsáveis diante do Criador; cuidado com atalhos e escolhas; Sansão teve um final triste; Daniel é um bom exemplo.
-Resultado esperado:
-- Culto de Jovens 🔥
-- A vida passa, e as escolhas que fazemos hoje têm consequências diante de Deus. Nesta noite, fomos alertados a não buscar atalhos que nos tirem da direção que o Senhor preparou para nós. Sansão nos lembra como escolhas podem levar a um final triste, enquanto Daniel é um exemplo de alguém que permaneceu firme. Temos liberdade para escolher, mas também somos responsáveis por nossas decisões. Que a nossa juventude escolha permanecer no caminho do Senhor!
-- “Lembra-te também do teu Criador nos dias da tua mocidade...” – Eclesiastes 12:1 part.
+Anotações curtas: Culto de oração; aprendemos a confiar em Deus mesmo nos dias difíceis.
+Resultado esperado: título, UMA frase curta e o versículo informado. Não acrescente acontecimentos nem uma reflexão longa.
 
 REGRAS FINAIS:
-- Use exatamente três parágrafos, nesta ordem: título, mensagem e versículo.
+- Use exatamente três parágrafos, nesta ordem: título, mensagem e versículo. A mensagem deve respeitar rigorosamente a faixa de tamanho calculada para as anotações.
 - Cada parágrafo começa com "- ".
 - Os campos são independentes e opcionais: o usuário pode preencher nome, tema e versículo separadamente OU escrever tudo junto no campo de tema. Leia o conjunto como uma única anotação e identifique nele o nome do culto, o emoji e qualquer referência bíblica.
 - Se o campo de nome estiver vazio, tente identificar o nome/tipo do culto nas anotações. Se não for possível, use um título simples e neutro, sem inventar um evento específico.
@@ -102,6 +103,13 @@ export function montarPromptLegenda({ nome = "", tema = "", versiculo = "", preg
   ].filter(Boolean).join("\n");
   const emoji = nome ? emojiParaCulto(nome) : "identifique pelo conteúdo, se possível";
 
+  const totalPalavras = [tema, pregador, observacoes, contexto].join(" ").trim().split(/\s+/).filter(Boolean).length;
+  const faixaTamanho = totalPalavras <= 35
+    ? "CURTA: a mensagem principal deve ter apenas UMA frase, com cerca de 15 a 25 palavras."
+    : totalPalavras <= 90
+      ? "MÉDIA: a mensagem principal deve ter 2 frases objetivas, com cerca de 25 a 45 palavras no total."
+      : "DETALHADA: use 3 a 5 frases, aproveitando os detalhes concretos sem ultrapassar o necessário.";
+
   let prompt = `${ESTILO_LEGENDA_CULTO}
 
 INFORMAÇÕES RECEBIDAS (os campos podem estar incompletos; interprete tudo em conjunto):
@@ -110,7 +118,9 @@ ${nome ? `Emoji do título: ${emoji}` : "Emoji do título: identifique pelo tipo
 ${anotacoes ? `Tema / anotações: ${anotacoes}` : "Tema / anotações: não informado separadamente; confira se há informações nos outros campos."}
 ${versiculo ? `Versículo informado: ${versiculo}` : "Versículo separado: vazio. IMPORTANTE: procure referências bíblicas também dentro do campo de tema/anotações antes de sugerir qualquer passagem."}
 
-O usuário pode ter colocado nome, tema e versículo todos juntos no mesmo campo. Não descarte nenhuma informação por ela estar no campo diferente do esperado. Ajuste o tamanho da legenda à quantidade de conteúdo disponível.`;
+O usuário pode ter colocado nome, tema e versículo todos juntos no mesmo campo. Não descarte nenhuma informação por ela estar no campo diferente do esperado.
+
+CONTROLE DE TAMANHO OBRIGATÓRIO: foram fornecidas aproximadamente ${totalPalavras} palavras no total. ${faixaTamanho} Considere esta regra mais importante que qualquer exemplo de legenda longa acima. Não invente conteúdo, não repita ideias e não aumente a legenda apenas para parecer mais elaborada.`;
   if (anterior.trim()) prompt += `\n\nJá existe uma versão (abaixo). Escreva uma NOVA versão diferente, com outras palavras e outro ângulo, mantendo todos os fatos e o mesmo formato de 3 parágrafos:\n${anterior.trim()}`;
   return prompt;
 }
@@ -174,7 +184,7 @@ export function abrirLegendaCulto(culto) {
         <div class="leg-res" hidden>
           <div class="leg-res-tit"><b>Sua legenda</b><small>pode editar antes de copiar</small></div>
           <textarea class="leg-saida" aria-label="Legenda gerada"></textarea>
-          <div class="leg-acoes"><button class="btn btn-primary" type="button" data-a="copiar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copiar</button><button class="btn" type="button" data-a="outra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg> Gerar outra</button></div>
+          <div class="leg-acoes"><button class="btn btn-primary" type="button" data-a="copiar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copiar</button><button class="btn" type="button" data-a="outra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg> Gerar outra</button><button class="btn leg-excluir" type="button" data-a="excluir"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6m4 4v6m6-6v6"/></svg> Excluir legenda</button></div>
         </div>
       </div>
     </div>`;
@@ -213,6 +223,15 @@ export function abrirLegendaCulto(culto) {
   }
   gerar.addEventListener("click", () => criar(!!saida.value.trim()));
   q('[data-a="outra"]').addEventListener("click", () => criar(true));
+  q('[data-a="excluir"]').addEventListener("click", () => {
+    if (!saida.value.trim()) return;
+    if (!window.confirm("Excluir a legenda gerada? Os campos preenchidos serão mantidos.")) return;
+    saida.value = "";
+    res.hidden = true;
+    guardar();
+    gerar.querySelector("span").innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar legenda';
+    mostrarErro("");
+  });
   q('[data-a="copiar"]').addEventListener("click", async (e) => {
     const b = e.currentTarget, antes = b.textContent;
     b.textContent = (await copiarTexto(saida.value)) ? "✓ Copiado!" : "Não consegui copiar";

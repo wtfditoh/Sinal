@@ -110,3 +110,6 @@ body.leg-aberto{overflow:hidden}
  .leg-corpo{padding:10px 13px calc(12px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){.leg,.leg-fundo{animation:none}}
+
+.leg-acoes .leg-excluir{grid-column:1/-1;min-height:36px;background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 28%,var(--line));font-size:11.5px}
+.leg-acoes .leg-excluir svg{flex:none}
