@@ -271,3 +271,7 @@
   scrollbar-width:thin;
   scrollbar-color:color-mix(in srgb,var(--violet) 28%,var(--line)) transparent;
 }
+#cultoDetalheOverlay .cd-fotos-cab{flex-wrap:wrap}
+#cultoDetalheOverlay .cd-botoes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;width:100%}
+#cultoDetalheOverlay .cd-botoes .cd-baixar-todas{min-height:40px;border-radius:13px;font-size:12px}
+#cultoDetalheOverlay .cd-botoes [data-compartilhar]{background:var(--violet);color:#fff}

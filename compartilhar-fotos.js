@@ -12,7 +12,7 @@ async function baixar(url, n) {
   return new File([b], `culto-${n}.${b.type.split("/")[1]?.replace("jpeg", "jpg") || "jpg"}`, { type: b.type || "image/jpeg" });
 }
 
-export function abrirCompartilharNoApp(urls) {
+export function abrirCompartilharNoApp(urls, miniaturas = urls) {
   if (!document.querySelector("link[data-look-revisao]")) {
     const l = document.createElement("link");
     l.rel = "stylesheet"; l.href = new URL("look-revisao.css", import.meta.url).href; l.dataset.lookRevisao = "1";
@@ -23,10 +23,10 @@ export function abrirCompartilharNoApp(urls) {
   el.innerHTML = `
     <div class="lr" role="dialog" aria-modal="true" aria-label="Compartilhar fotos">
       <div class="lr-cab"><div class="lr-tit"><b>Compartilhar fotos</b><small>Toque na ordem do carrossel (até ${MAX})</small></div><button class="lr-x" type="button" aria-label="Fechar">✕</button></div>
-      <div class="lr-corpo"><div class="lr-grid">${urls.map((u, i) => `<button type="button" data-i="${i}" aria-pressed="false" aria-label="Foto ${i + 1}"><img alt="" loading="lazy"><i></i></button>`).join("")}</div><p class="lr-aviso" role="status"></p></div>
+      <div class="lr-corpo"><div class="lr-grid">${urls.map((u, i) => `<button type="button" data-i="${i}" aria-pressed="false" aria-label="Foto ${i + 1}"><img alt="" loading="lazy" decoding="async"><i></i></button>`).join("")}</div><p class="lr-aviso" role="status"></p></div>
       <div class="lr-pe"><button type="button" class="btn btn-primary lr-enviar" disabled>Escolha as fotos</button></div>
     </div>`;
-  el.querySelectorAll(".lr-grid img").forEach((img, i) => (img.src = urls[i]));
+  el.querySelectorAll(".lr-grid img").forEach((img, i) => (img.src = miniaturas[i]));
   document.body.appendChild(el); document.body.classList.add("lr-aberto");
 
   const botao = el.querySelector(".lr-enviar"), aviso = el.querySelector(".lr-aviso");

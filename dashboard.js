@@ -257,8 +257,8 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
   container.innerHTML = `
     <div class="cd-fotos-cab">
       <span><b>${todasFotos.length}</b> ${todasFotos.length === 1 ? "foto" : "fotos"}</span>
-      <button type="button" class="cd-baixar-todas" data-download-all="culto">${ICONE_BAIXAR} Baixar todas</button>
-      ${podeAdicionar && podeCompartilhar() ? `<button type="button" class="cd-baixar-todas" data-compartilhar>Compartilhar</button>` : ""}
+      <div class="cd-botoes"><button type="button" class="cd-baixar-todas" data-download-all="culto">${ICONE_BAIXAR} Baixar todas</button>
+      ${podeAdicionar && podeCompartilhar() ? `<button type="button" class="cd-baixar-todas" data-compartilhar>Compartilhar</button>` : ""}</div>
     </div>
     ${podeAdicionar ? `<label class="cd-add" for="galeriaFileInput" aria-label="Adicionar fotos">${ICONE_ADICIONAR}<b>Adicionar</b></label>` : ""}
     ${todasFotos.map((foto, i) => `
@@ -273,7 +273,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     `).join("")}
   `;
 
-  container.querySelector("[data-compartilhar]")?.addEventListener("click", () => abrirCompartilharNoApp(todasFotos.map((f) => f.url)));
+  container.querySelector("[data-compartilhar]")?.addEventListener("click", () => abrirCompartilharNoApp(todasFotos.map((f) => f.url), todasFotos.map((f) => f.thumb || f.url)));
   container.querySelector("[data-download-all]")?.addEventListener("click", () => {
     window.baixarVarias(todasFotos.map(f => f.url), "culto");
   });

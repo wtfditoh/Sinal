@@ -9,7 +9,11 @@ let dados = null, fotos = [], titulo = "Culto", selecionando = false, sel = new 
 const kb = (n) => (!n ? "—" : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const slug = (t) => (t || "fotos").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "fotos";
 const extDe = (f, blob) => (blob?.type.match(/png|webp|gif/) || [(f.url.match(/\.(png|webp|gif)(\?|$)/i) || [])[1] || "jpg"])[0].toLowerCase();
-const nomeDe = (f, i) => (f.nome || `foto-${String(i + 1).padStart(3, "0")}`).replace(/\.[^.]+$/, "");
+// nome bonito na hora de baixar, ex.: sinal-20-12-01
+const nomeDe = (f, i) => {
+  const dia = dados?.dataMs ? new Date(dados.dataMs).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Fortaleza" }).replace("/", "-") : "";
+  return ["sinal", dia, String(i + 1).padStart(2, "0")].filter(Boolean).join("-");
+};
 
 function erro(emoji, t, p) {
   $("fGrid").hidden = true; $("fErro").hidden = false;
