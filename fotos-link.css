@@ -33,3 +33,47 @@ body.fl-aberto{overflow:hidden}
 .fl-desativar{border:0;background:none;padding:8px;color:var(--bad);font:800 13.5px inherit}
 @media(prefers-color-scheme:dark){.fl-dias button.on,.fl-link button{color:#C4B8FF}.fl-dias button.on{border-color:#C4B8FF}}
 @media(prefers-reduced-motion:reduce){.fl,.fl-fundo{animation:none}}
+
+
+/* Refinamento compacto — painel de link das fotos */
+.fl-fundo{
+  z-index:2400;align-items:center;justify-content:center;padding:16px;
+}
+.fl{
+  width:min(100%,410px);max-height:min(78dvh,590px);min-height:0;
+  border:1px solid color-mix(in srgb,var(--violet) 20%,var(--line));
+  border-radius:25px;background:var(--card);
+  box-shadow:0 26px 80px rgba(10,6,40,.34);overflow:hidden;
+}
+.fl-cab{
+  padding:14px 16px 11px;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--violet-soft) 78%,var(--card)),var(--card) 72%);
+  border-bottom:1px solid color-mix(in srgb,var(--violet) 13%,var(--line));
+}
+.fl-ico{width:39px;height:39px;border-radius:13px;color:#fff}
+.fl-ico svg{width:20px;height:20px}
+.fl-tit b{font-size:16px}
+.fl-tit small{font-size:11.5px}
+.fl-x{width:34px;height:34px;border-radius:11px;font-size:13px}
+.fl-corpo{gap:11px;padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+.fl-txt{font-size:12.5px;line-height:1.5}
+.fl-info,.fl-ok{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;font-size:11.5px;line-height:1.45}
+.fl-info svg,.fl-ok svg{flex:none;color:var(--violet)}
+.fl-campo{gap:7px}
+.fl-campo>span{font-size:11.5px}
+.fl-dias{gap:7px}
+.fl-dias button{min-height:40px;font-size:12.5px;border-radius:12px}
+.fl-grande{min-height:43px;border-radius:13px;font-size:13px;gap:8px}
+.fl-grande svg{flex:none}
+.fl-link{gap:7px}
+.fl-link input{min-height:42px;padding:0 11px;border-radius:12px;font-size:12px}
+.fl-link button{min-height:42px;padding:0 13px;border-radius:12px;font-size:12px}
+.fl-desativar{font-size:11.5px;padding:5px}
+.fl-erro{padding:9px 11px;font-size:11.5px;border-radius:12px}
+@media(max-width:420px){
+ .fl-fundo{padding:13px}
+ .fl{width:100%;max-height:80dvh;border-radius:22px}
+ .fl-cab{padding:12px 13px 10px}
+ .fl-corpo{padding:10px 13px calc(12px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.fl,.fl-fundo{animation:none}}

@@ -145,19 +145,23 @@ export function abrirLegendaCulto(culto) {
   const chave = `sinal_legenda_${culto.id || "novo"}`;
   let salvo = {}; try { salvo = JSON.parse(localStorage.getItem(chave)) || {}; } catch (e) {}
   const nomeInicial = salvo.nome ?? culto.tipo ?? "";
-  const sabido = [culto.tema && `📖 ${culto.tema}`, culto.pregador && `🎤 ${culto.pregador}`, culto.eventoParte && `📝 ${culto.eventoParte}`].filter(Boolean);
+  const sabido = [
+    culto.tema && { icone: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 17a2.5 2.5 0 0 1 2.5-2.5H20"/></svg>', texto: culto.tema },
+    culto.pregador && { icone: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>', texto: culto.pregador },
+    culto.eventoParte && { icone: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>', texto: culto.eventoParte }
+  ].filter(Boolean);
 
   const el = document.createElement("div");
   el.className = "leg-fundo";
   el.innerHTML = `
     <div class="leg" role="dialog" aria-modal="true" aria-label="Legenda com IA">
       <div class="leg-cab">
-        <span class="leg-ico" aria-hidden="true">✨</span>
+        <span class="leg-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></span>
         <div class="leg-tit"><b>Legenda com IA</b><small>${esc(culto.tipo || "Culto")}${culto.dataTexto ? " · " + esc(culto.dataTexto) : ""}</small></div>
         <button class="leg-x" type="button" aria-label="Fechar">✕</button>
       </div>
       <div class="leg-corpo">
-        ${sabido.length ? `<div class="leg-ja"><span>Já peguei do culto</span>${sabido.map((s) => `<i>${esc(s)}</i>`).join("")}</div>` : ""}
+        ${sabido.length ? `<div class="leg-ja"><span>Já peguei do culto</span>${sabido.map((s) => `<i>${s.icone}<span>${esc(s.texto)}</span></i>`).join("")}</div>` : ""}
         <div class="leg-campo"><label for="legNome">Nome do culto</label>
           <div class="leg-emoji"><input id="legNome" maxlength="60" placeholder="ex: Culto de Jovens" value="${esc(nomeInicial)}"><span id="legEmoji" aria-hidden="true"></span></div></div>
         <div class="leg-campo"><label for="legVers">Versículo <em>opcional</em></label>
@@ -166,11 +170,11 @@ export function abrirLegendaCulto(culto) {
           <textarea id="legCtx" rows="5" maxlength="3000" placeholder="ex: Louvor forte no começo. O pastor falou de Sansão e Daniel, alertou sobre atalhos e escolhas. Teve oração pelos jovens no final.">${esc(salvo.contexto || "")}</textarea>
           <small>Pode escrever solto, colar do WhatsApp, com erro e tudo. Eu organizo.</small></div>
         <div class="leg-erro" role="alert" hidden></div>
-        <button class="btn btn-primary leg-gerar" type="button"><span>✨ Gerar legenda</span></button>
+        <button class="btn btn-primary leg-gerar" type="button"><span><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar legenda</span></button>
         <div class="leg-res" hidden>
           <div class="leg-res-tit"><b>Sua legenda</b><small>pode editar antes de copiar</small></div>
           <textarea class="leg-saida" aria-label="Legenda gerada"></textarea>
-          <div class="leg-acoes"><button class="btn btn-primary" type="button" data-a="copiar">📋 Copiar</button><button class="btn" type="button" data-a="outra">🔄 Gerar outra</button></div>
+          <div class="leg-acoes"><button class="btn btn-primary" type="button" data-a="copiar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copiar</button><button class="btn" type="button" data-a="outra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg> Gerar outra</button></div>
         </div>
       </div>
     </div>`;
@@ -191,7 +195,7 @@ export function abrirLegendaCulto(culto) {
   nome.addEventListener("input", () => { emoji(); guardar(); }); vers.addEventListener("input", guardar); ctx.addEventListener("input", guardar);
   saida.addEventListener("input", () => { ajustar(); guardar(); });
   emoji();
-  if (salvo.resultado) { saida.value = salvo.resultado; res.hidden = false; requestAnimationFrame(ajustar); gerar.querySelector("span").textContent = "✨ Gerar de novo"; }
+  if (salvo.resultado) { saida.value = salvo.resultado; res.hidden = false; requestAnimationFrame(ajustar); gerar.querySelector("span").innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar de novo'; }
   else setTimeout(() => ctx.focus({ preventScroll: true }), 250);
 
   async function criar(variar) {
@@ -202,7 +206,7 @@ export function abrirLegendaCulto(culto) {
     try {
       const prompt = montarPromptLegenda({ nome: nome.value, tema: culto.tema || "", versiculo: vers.value, pregador: culto.pregador || "", observacoes: culto.eventoParte || "", contexto: ctx.value, anterior: variar ? saida.value : "" });
       saida.value = await gerarLegendaIA(prompt);
-      res.hidden = false; ajustar(); guardar(); gerar.querySelector("span").textContent = "✨ Gerar de novo";
+      res.hidden = false; ajustar(); guardar(); gerar.querySelector("span").innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar de novo';
       res.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (e) { mostrarErro(e.message); gerar.querySelector("span").textContent = textoOriginal; }
     finally { botoes.forEach((b) => (b.disabled = false)); }

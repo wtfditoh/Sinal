@@ -251,3 +251,23 @@
   #cultoDetalheOverlay .cd-add,
   #cultoDetalheOverlay .cd-add-grande{animation:none;transition:none}
 }
+
+
+/* Mais vida nos detalhes sem pesar o visual */
+#cultoDetalheOverlay .cd-info-card,
+#cultoDetalheOverlay .detalhe-campo{
+  border-color:color-mix(in srgb,var(--violet) 16%,var(--line));
+  background:linear-gradient(145deg,color-mix(in srgb,var(--violet-soft) 52%,var(--card)),var(--card) 72%);
+}
+#cultoDetalheOverlay .cd-section-title,
+#cultoDetalheOverlay .detalhe-secao-titulo{
+  color:var(--violet);
+}
+#cultoDetalheOverlay .cd-status,
+#cultoDetalheOverlay .detalhe-status{
+  box-shadow:0 4px 14px rgba(55,35,160,.08);
+}
+#cultoDetalheOverlay .cd-scroll{
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--violet) 28%,var(--line)) transparent;
+}
