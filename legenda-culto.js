@@ -223,14 +223,36 @@ export function abrirLegendaCulto(culto) {
   }
   gerar.addEventListener("click", () => criar(!!saida.value.trim()));
   q('[data-a="outra"]').addEventListener("click", () => criar(true));
+  function confirmarExclusao() {
+    if (q(".leg-confirmar")) return;
+    const confirmacao = document.createElement("div");
+    confirmacao.className = "leg-confirmar";
+    confirmacao.innerHTML = `
+      <div class="leg-confirmar-card" role="alertdialog" aria-modal="true" aria-labelledby="legConfirmarTitulo" aria-describedby="legConfirmarTexto">
+        <div class="leg-confirmar-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-.8 14H5.8L5 6m4 4v6m6-6v6"/></svg></div>
+        <b id="legConfirmarTitulo">Excluir esta legenda?</b>
+        <p id="legConfirmarTexto">A legenda gerada será apagada, mas o nome do culto, o versículo e suas anotações continuarão salvos.</p>
+        <div class="leg-confirmar-acoes"><button type="button" class="leg-confirmar-cancelar">Cancelar</button><button type="button" class="leg-confirmar-ok">Excluir legenda</button></div>
+      </div>`;
+    el.appendChild(confirmacao);
+    const cancelar = confirmacao.querySelector(".leg-confirmar-cancelar");
+    const excluir = confirmacao.querySelector(".leg-confirmar-ok");
+    const fecharConfirmacao = () => confirmacao.remove();
+    cancelar.addEventListener("click", fecharConfirmacao);
+    confirmacao.addEventListener("click", (e) => { if (e.target === confirmacao) fecharConfirmacao(); });
+    excluir.addEventListener("click", () => {
+      saida.value = "";
+      res.hidden = true;
+      guardar();
+      gerar.querySelector("span").innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar legenda';
+      mostrarErro("");
+      fecharConfirmacao();
+    });
+    cancelar.focus({ preventScroll: true });
+  }
   q('[data-a="excluir"]').addEventListener("click", () => {
     if (!saida.value.trim()) return;
-    if (!window.confirm("Excluir a legenda gerada? Os campos preenchidos serão mantidos.")) return;
-    saida.value = "";
-    res.hidden = true;
-    guardar();
-    gerar.querySelector("span").innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg> Gerar legenda';
-    mostrarErro("");
+    confirmarExclusao();
   });
   q('[data-a="copiar"]').addEventListener("click", async (e) => {
     const b = e.currentTarget, antes = b.textContent;
