@@ -6,6 +6,7 @@ function criarModalSeNaoExiste() {
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.id = "confirmModalOverlay";
+  overlay.style.zIndex = "3000"; // sempre por cima dos outros modais
   overlay.innerHTML = `
     <div class="modal-sheet confirm-sheet">
       <div class="confirm-icone">🗑️</div>
