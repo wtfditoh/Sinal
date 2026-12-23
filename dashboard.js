@@ -194,6 +194,9 @@ async function abrirModalCultoDetalhe(id) {
     ? `✓ Postado por ${c.postadoPor || "—"}`
     : "Pendente";
   el("detalheStatus").className = `detalhe-status ${c.status === "postado" ? "postado" : "pendente"}`;
+  document.querySelectorAll("#cultoDetalheOverlay .cd-cartao").forEach((card) => {
+    card.classList.toggle("vazio", card.querySelector("b").textContent.trim() === "—");
+  });
 
   const fotosPredefinidas = [];
   if (c.fotoPregador) fotosPredefinidas.push({ url: c.fotoPregador, legenda: "Pregador" });
@@ -238,25 +241,30 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     ...fotosSalvas
   ];
 
+  const podeAdicionar = usuarioAtual?.papel !== "visitante";
+
   if (todasFotos.length === 0) {
-    container.innerHTML = `<div class="galeria-vazia">Nenhuma foto ainda. Adicione abaixo ↓</div>`;
+    container.innerHTML = podeAdicionar
+      ? `<label class="cd-add-grande" for="galeriaFileInput"><span class="cd-add-ico">📷</span><b>Adicionar fotos do culto</b><small>Escolha várias de uma vez. Guardamos na qualidade original.</small></label>`
+      : `<div class="galeria-vazia">Nenhuma foto ainda.</div>`;
     return;
   }
 
+  const ICONE_BAIXAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>';
   container.innerHTML = `
-    <div style="grid-column:1/-1; display:flex; justify-content:flex-end; margin-bottom:8px;">
-      <button type="button" class="galeria-add-btn" data-download-all="culto">
-        📥 Baixar todas (${todasFotos.length})
-      </button>
+    <div class="cd-fotos-cab">
+      <span><b>${todasFotos.length}</b> ${todasFotos.length === 1 ? "foto" : "fotos"}</span>
+      <button type="button" class="cd-baixar-todas" data-download-all="culto">${ICONE_BAIXAR} Baixar todas</button>
     </div>
+    ${podeAdicionar ? `<label class="cd-add" for="galeriaFileInput"><span class="cd-add-ico">＋</span><b>Adicionar</b></label>` : ""}
     ${todasFotos.map((foto, i) => `
       <div class="galeria-item" style="animation-delay:${i*0.04}s;">
         <div class="galeria-thumb carregando">
-          <img src="${escapeHtml(foto.url)}" alt="">
+          <img src="${escapeHtml(foto.url)}" alt="" loading="lazy">
         </div>
         ${foto.legenda ? `<div class="galeria-legenda">${escapeHtml(foto.legenda)}</div>` : ""}
-        <button class="galeria-download" data-url="${escapeHtml(foto.url)}" title="Baixar" style="position:absolute; bottom:5px; right:5px; width:24px; height:24px; border-radius:50%; background:rgba(0,0,0,0.7); border:none; color:#fff; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📥</button>
-        ${foto.id ? `<button class="galeria-del" data-foto-id="${foto.id}" data-culto-id="${cultoId}" title="Remover">✕</button>` : ""}
+        <button class="galeria-download" data-url="${escapeHtml(foto.url)}" title="Baixar" aria-label="Baixar foto">${ICONE_BAIXAR}</button>
+        ${foto.id && podeAdicionar ? `<button class="galeria-del" data-foto-id="${foto.id}" data-culto-id="${cultoId}" title="Remover" aria-label="Remover foto">✕</button>` : ""}
       </div>
     `).join("")}
   `;
@@ -273,6 +281,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
 
   container.querySelectorAll(".galeria-del").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (!(await confirmarExclusao("Remover esta foto do culto?"))) return;
       await deleteDoc(doc(db, "cultos", btn.dataset.cultoId, "fotos", btn.dataset.fotoId));
       renderGaleriaCulto(cultoId, fotosPredefinidas);
     });
@@ -295,14 +304,15 @@ async function renderEscaladosDia(dataCulto) {
     ));
 
     if (snap.empty) {
-      container.innerHTML = `<span class="detalhe-vazio">Ninguém escalado nesse dia ainda.</span>`;
+      container.innerHTML = `<div class="cd-vazio">Ninguém escalado nesse dia ainda.</div>`;
     } else {
       container.innerHTML = snap.docs.map((d) => {
         const e = d.data();
-        return `<div class="detalhe-escalado">
-          <span class="escala-funcao-tag">${escapeHtml(e.funcao)}</span>
-          <span>${escapeHtml(e.pessoa)}</span>
-          ${e.confirmado ? `<span style="color:var(--green); font-size:11px;">✓ confirmado</span>` : ""}
+        const nome = String(e.pessoa || "?");
+        return `<div class="cd-pessoa">
+          <span class="cd-av">${escapeHtml(nome.trim().charAt(0).toUpperCase())}</span>
+          <span class="cd-pessoa-txt"><b>${escapeHtml(nome)}</b><small>${escapeHtml(e.funcao || "")}</small></span>
+          ${e.confirmado ? `<span class="cd-conf">✓ Confirmou</span>` : `<span class="cd-pend">Aguardando</span>`}
         </div>`;
       }).join("");
     }
@@ -988,11 +998,8 @@ function carregarPedidos() {
 
 // ---- Modal detalhe: fechar, editar, excluir e upload ----
 
+document.getElementById("cultoDetalheXBtn")?.addEventListener("click", () => document.getElementById("cultoDetalheFecharBtn").click());
 document.getElementById("cultoDetalheFecharBtn").addEventListener("click", () => {
-  document.getElementById("cultoDetalheOverlay").classList.remove("active");
-});
-
-document.getElementById("cultoDetalheFecharX").addEventListener("click", () => {
   document.getElementById("cultoDetalheOverlay").classList.remove("active");
 });
 

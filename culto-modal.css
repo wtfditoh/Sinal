@@ -1,0 +1,84 @@
+/* SINAL — modais do culto (detalhe e novo/editar). Carrega depois do cultos.css. */
+
+/* ===== detalhe do culto ===== */
+#cultoDetalheOverlay .cd-sheet{display:flex;flex-direction:column;max-width:460px;max-height:92dvh;padding:0;overflow:hidden;border-radius:30px}
+.cd-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.cd-hero{position:relative;overflow:hidden;padding:22px 20px 26px;color:#fff;background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 55%,#8A6CFF 100%)}
+.cd-hero::before,.cd-hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.09);pointer-events:none}
+.cd-hero::before{width:200px;height:200px;right:-70px;top:-80px}.cd-hero::after{width:110px;height:110px;left:-40px;bottom:-60px}
+.cd-hero>*{position:relative}
+.cd-x{position:absolute;right:14px;top:14px;z-index:2;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:15px}
+.cd-tipo{margin:12px 56px 4px 0;font-size:27px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.cd-data{font-size:14.5px;opacity:.9;font-weight:600}
+#cultoDetalheOverlay .detalhe-status{display:inline-flex;align-items:center;padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:800;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);color:#fff}
+#cultoDetalheOverlay .detalhe-status.postado{background:#18B884;border-color:transparent}
+#cultoDetalheOverlay .detalhe-status.pendente{background:rgba(255,200,87,.95);border-color:transparent;color:#4A2F00}
+.cd-corpo{padding:18px 18px 8px}
+
+.cd-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.cd-cartao{display:flex;align-items:flex-start;gap:11px;padding:13px;border-radius:18px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.cd-cartao.cd-tema,.cd-cartao.cd-obs{grid-column:1/-1}
+.cd-cartao .cd-ico{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-size:17px}
+.cd-cartao div{min-width:0}
+.cd-cartao small{display:block;font-size:12px;font-weight:700;color:var(--dim)}
+.cd-cartao:not(.cd-tema):not(.cd-obs){flex-direction:column;gap:8px}
+.cd-cartao b{display:block;margin-top:2px;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:break-word}
+.cd-cartao.cd-tema b{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.cd-cartao.vazio{opacity:.55}.cd-cartao.vazio b{font-weight:500}
+.cd-cartao.cd-obs.vazio{display:none}
+
+.cd-secao{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:15px;font-weight:800;letter-spacing:-.02em}
+.cd-secao::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.cd-escala{display:flex;flex-direction:column;gap:8px}
+.cd-pessoa{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.cd-av{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--violet-2));color:#fff;font-weight:800;font-size:15px}
+.cd-pessoa-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.cd-pessoa-txt b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cd-pessoa-txt small{font-size:12.5px;color:var(--dim)}
+.cd-conf,.cd-pend{flex:none;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800}
+.cd-conf{background:var(--ok-soft);color:var(--ok)}.cd-pend{background:var(--warn-soft);color:var(--warn)}
+.cd-vazio{padding:14px;border-radius:16px;background:var(--bg);border:1px dashed var(--line);color:var(--dim);font-size:13.5px;text-align:center}
+
+.cd-acoes{display:grid;gap:10px}
+.cd-acoes>*{margin:0!important}
+.cd-acoes .detalhe-legenda{padding:12px 14px}
+
+/* fotos */
+.cd-upload{margin-bottom:10px;padding:11px 14px;border-radius:14px;background:var(--violet-soft);color:var(--violet);font-size:13px;font-weight:700;line-height:1.45}
+@media(prefers-color-scheme:dark){.cd-upload{color:#C4B8FF}}
+#detalheGaleria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cd-fotos-cab{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;font-size:14px;color:var(--dim)}
+.cd-fotos-cab b{color:var(--ink);font-size:15px}
+.cd-baixar-todas{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:99px;background:var(--violet-soft);color:var(--violet);font:800 13px inherit}
+@media(prefers-color-scheme:dark){.cd-baixar-todas{color:#C4B8FF}}
+.cd-add,.cd-add-grande{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed color-mix(in srgb,var(--violet) 40%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--violet-soft) 55%,transparent);color:var(--violet);cursor:pointer;text-align:center;transition:background .2s,transform .12s}
+.cd-add:active,.cd-add-grande:active{transform:scale(.96)}
+@media(hover:hover){.cd-add:hover,.cd-add-grande:hover{background:var(--violet-soft)}}
+.cd-add{aspect-ratio:1}.cd-add .cd-add-ico{font-size:26px;line-height:1;font-weight:300}.cd-add b{font-size:12.5px;font-weight:800}
+.cd-add-grande{grid-column:1/-1;padding:26px 18px}.cd-add-grande .cd-add-ico{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--card);box-shadow:var(--shadow);font-size:26px}
+.cd-add-grande b{margin-top:6px;font-size:15.5px;font-weight:800;color:var(--ink)}.cd-add-grande small{font-size:12.5px;line-height:1.45;color:var(--dim);max-width:30ch}
+@media(prefers-color-scheme:dark){.cd-add,.cd-add-grande{color:#C4B8FF}.cd-add-grande b{color:var(--ink)}}
+#detalheGaleria .galeria-item{border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line) inset}
+#detalheGaleria .galeria-thumb img{width:100%;height:100%;object-fit:cover}
+#detalheGaleria .galeria-download,#detalheGaleria .galeria-del{position:absolute;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(20,10,60,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:12px;line-height:1}
+#detalheGaleria .galeria-download{right:6px;bottom:6px;top:auto}
+#detalheGaleria .galeria-del{right:6px;top:6px;bottom:auto}
+#detalheGaleria .galeria-del:hover{background:var(--bad)}
+#detalheGaleria .galeria-legenda{left:6px;bottom:6px;padding:3px 9px;border-radius:99px;background:rgba(20,10,60,.62);color:#fff;font-size:11px;font-weight:700}
+
+/* rodapé fixo */
+.cd-rodape{flex:none;display:flex;gap:10px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.cd-rodape .btn{min-height:50px;justify-content:center;font-weight:800}
+.cd-editar{flex:1.4}.cd-fechar{flex:1}.cd-lixo{flex:0 0 52px;padding:0}
+
+/* ===== novo / editar culto ===== */
+#modalOverlay .modal-sheet{display:flex;flex-direction:column;max-width:460px;padding:0;overflow:hidden;border-radius:30px}
+#modalOverlay .modal-title{position:relative;overflow:hidden;margin:0;padding:22px 20px 20px;color:#fff;font-size:23px;font-weight:800;letter-spacing:-.04em;background:linear-gradient(150deg,#3A22C9 0%,#5B3DF5 55%,#8A6CFF 100%)}
+#modalOverlay .modal-title::before{content:"🗓️";display:inline-grid;place-items:center;width:38px;height:38px;margin-right:11px;vertical-align:middle;border-radius:13px;background:rgba(255,255,255,.2);font-size:18px}
+#modalOverlay .modal-title::after{content:"";position:absolute;right:-50px;top:-70px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.09)}
+#modalOverlay form{flex:1;min-height:0;overflow-y:auto;padding:18px 20px 0}
+#modalOverlay .field{margin-bottom:14px}
+#modalOverlay .field label{font-size:13px;font-weight:800;color:var(--dim);letter-spacing:0;text-transform:none}
+#modalOverlay .modal-actions{position:sticky;bottom:0;margin:6px -20px 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+#modalOverlay .modal-actions .btn{min-height:50px;font-weight:800;justify-content:center}
+#modalOverlay .modal-actions .btn-primary{flex:1.5}
