@@ -1,8 +1,8 @@
-import { aplicarLook, lerPreset, descreverLook, PRESET_PERFEITO } from "./look-foto.js";
+import { aplicarLook, lerPreset, descreverLook, PRESET_PERFEITO, lookSalvo, salvarLook } from "./look-foto.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("lkCanvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
-let look = PRESET_PERFEITO, origem = "Seu preset, calibrado com o antes e depois do Lightroom";
+let look = lookSalvo(), origem = look.nome === PRESET_PERFEITO.nome ? "Seu preset, calibrado com o antes e depois do Lightroom" : "Preset importado. Reprodução aproximada dos ajustes.";
 let fonte = null /* ImageBitmap */, nomeFoto = "foto", intensidade = 1, divisao = 0.5, antes = null, depois = null;
 const MAX_PREVIA = 1400;
 
@@ -46,7 +46,7 @@ $("lkInt").addEventListener("input", (e) => { intensidade = e.target.value / 100
 $("lkArquivoFoto").addEventListener("change", async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) await carregarFoto(f, f.name).catch(() => erro("Não consegui abrir essa foto.")); });
 $("lkArquivoPreset").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return; erro("");
-  try { look = await lerPreset(f); origem = "Importado de " + f.name + ". Reprodução aproximada dos ajustes."; mostrarPreset(); recalcular(); }
+  try { look = await lerPreset(f); salvarLook(look); origem = "Importado de " + f.name + ". Reprodução aproximada dos ajustes."; mostrarPreset(); recalcular(); }
   catch (err) { erro(err.message); }
 });
 function erro(t) { const el = $("lkErro"); el.hidden = !t; el.textContent = t || ""; }

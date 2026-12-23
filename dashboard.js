@@ -11,6 +11,7 @@ import { iniciarFeedAtividades } from "./feed.js";
 import { dispararNotificacao } from "./notificar.js";
 import { abrirLegendaCulto } from "./legenda-culto.js";
 import { prepararFoto } from "./foto-upload.js";
+import { revisarFotos, gerarComLook } from "./look-revisao.js";
 import { abrirCompartilharFotos } from "./fotos-link.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
@@ -1036,19 +1037,23 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   const cultoId = overlay.dataset.cultoAberto;
   if (!cultoId) return;
 
+  const revisao = await revisarFotos(arquivos);
+  if (!revisao) return;
+
   const status = document.getElementById("galeriaUploadStatus");
   status.style.display = "block";
 
   let ok = 0, otimizadas = 0, feitas = 0;
   const falhas = [];
-  const fila = [...arquivos];
-  const mostrar = () => { status.textContent = `Enviando ${feitas}/${arquivos.length} foto(s)...`; };
+  const fila = [...revisao.itens];
+  const mostrar = () => { status.textContent = `Enviando ${feitas}/${revisao.itens.length} foto(s)...`; };
   mostrar();
   const trabalho = async () => {
     while (fila.length) {
-      const arq = fila.shift();
+      const { arquivo: arq, comLook } = fila.shift();
       try {
-        const r = await uploadFotoCulto(cultoId, arq);
+        const final = comLook ? await gerarComLook(arq, revisao.look, revisao.intensidade) : arq;
+        const r = await uploadFotoCulto(cultoId, final);
         ok++; if (!r.original) otimizadas++;
       } catch (err) {
         console.error("Erro no upload:", err);
@@ -1057,7 +1062,8 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
       feitas++; mostrar();
     }
   };
-  await Promise.all([trabalho(), trabalho(), trabalho()]);
+  // com look, uma por vez para não estourar a memória do celular
+  await Promise.all(revisao.itens.some((i) => i.comLook) ? [trabalho()] : [trabalho(), trabalho(), trabalho()]);
 
   const linhas = [`✓ ${ok} foto(s) enviada(s)`];
   if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);

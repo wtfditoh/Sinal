@@ -1,0 +1,28 @@
+/* SINAL — revisão das fotos do culto com o look */
+body.lr-aberto{overflow:hidden}
+.lr-fundo{position:fixed;inset:0;z-index:2400;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,8,30,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.lr{display:flex;flex-direction:column;width:min(100%,420px);max-height:90dvh;overflow:hidden;border-radius:24px;background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--violet) 20%,var(--line));box-shadow:0 26px 80px rgba(10,6,40,.34)}
+.lr-cab{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);background:linear-gradient(115deg,var(--violet-soft),var(--card) 72%)}
+.lr-tit{flex:1}.lr-tit b{display:block;font-size:16px;font-weight:800}.lr-tit small,.lr-liga small{display:block;font-size:11.5px;color:var(--dim)}
+.lr-x{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.lr-corpo{display:flex;flex-direction:column;gap:11px;padding:12px 14px;overflow-y:auto;min-height:0}
+.lr-liga{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.lr-liga input{appearance:none;flex:none;width:48px;height:28px;margin:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
+.lr-liga input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .18s}
+.lr-liga input:checked{background:var(--violet)}.lr-liga input:checked::after{left:23px}
+.lr-palco{position:relative;flex:none;align-self:center;max-width:100%;min-width:200px;min-height:160px;overflow:hidden;border-radius:16px;background:#111;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.lr-palco canvas{display:block;max-width:100%;max-height:40dvh;margin:auto}
+.lr-linha{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.5)}
+.lr-tag{position:absolute;top:8px;padding:4px 10px;border-radius:99px;background:rgba(20,10,60,.65);color:#fff;font-size:11px;font-weight:800}.lr-tag.a{left:8px}.lr-tag.d{right:8px}
+.lr-msg{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:#fff;font-size:12.5px}
+.lr-int{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--dim)}.lr-int input{flex:1;accent-color:var(--violet)}.lr-int b{width:38px;text-align:right;color:var(--ink)}
+.lr-tira{display:flex;flex:none;gap:7px;overflow-x:auto;padding:2px}
+.lr-tira button{position:relative;flex:none;width:58px;height:58px;padding:0;overflow:hidden;border:2px solid transparent;border-radius:13px;background:var(--violet-soft)}
+.lr-tira button.on{border-color:var(--violet)}.lr-tira img{width:100%;height:100%;object-fit:cover}
+.lr-tira i{position:absolute;right:3px;bottom:3px;padding:1px 5px;border-radius:99px;background:var(--violet);color:#fff;font-size:9px;font-style:normal;font-weight:800}
+.lr-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lr-acoes button{min-height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:800 12px inherit}
+.lr-acoes button:disabled{opacity:.45}.lr-acoes .lr-tirar{color:var(--bad)}
+.lr [hidden]{display:none!important}
+.lr-pe{padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.lr-enviar{width:100%;min-height:46px;justify-content:center;font-weight:800}

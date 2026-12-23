@@ -59,6 +59,14 @@ export function descreverLook(p) {
   return linhas;
 }
 
+// preset escolhido na aba Looks, guardado neste aparelho
+const CHAVE = "sinal-look";
+export function salvarLook(p) { try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch (e) {} }
+export function lookSalvo() {
+  try { const p = JSON.parse(localStorage.getItem(CHAVE)); if (p?.nome && Array.isArray(p.curva)) return p; } catch (e) {}
+  return PRESET_PERFEITO;
+}
+
 // ---------- aplicar na foto ----------
 const S2L = new Float32Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; S2L[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
 const N_L2S = 8192, L2S = new Float32Array(N_L2S + 1); for (let i = 0; i <= N_L2S; i++) { const l = i / N_L2S; L2S[i] = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055; }
