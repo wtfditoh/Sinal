@@ -12,7 +12,6 @@ import { dispararNotificacao } from "./notificar.js";
 import { abrirLegendaCulto } from "./legenda-culto.js";
 import { prepararFoto } from "./foto-upload.js";
 import { abrirCompartilharFotos } from "./fotos-link.js";
-import { abrirEditorFotosCulto } from "./editor-fotos-culto.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp,
@@ -1029,11 +1028,9 @@ document.getElementById("cultoDetalheOverlay").addEventListener("click", (e) => 
 });
 
 document.getElementById("galeriaFileInput").addEventListener("change", async (e) => {
-  const selecionados = [...e.target.files];
+  const arquivos = [...e.target.files];
   e.target.value = "";
-  if (!selecionados.length) return;
-  const arquivos = await abrirEditorFotosCulto(selecionados);
-  if (!arquivos?.length) return;
+  if (!arquivos.length) return;
 
   const overlay = document.getElementById("cultoDetalheOverlay");
   const cultoId = overlay.dataset.cultoAberto;
