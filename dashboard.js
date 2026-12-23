@@ -240,23 +240,24 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     ...fotosPredefinidas.map((f) => ({ ...f, predefinida: true })),
     ...fotosSalvas
   ];
-
   const podeAdicionar = usuarioAtual?.papel !== "visitante";
+
+  const ICONE_BAIXAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg>';
+  const ICONE_ADICIONAR = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
   if (todasFotos.length === 0) {
     container.innerHTML = podeAdicionar
-      ? `<label class="cd-add-grande" for="galeriaFileInput"><span class="cd-add-ico">📷</span><b>Adicionar fotos do culto</b><small>Escolha várias de uma vez. Guardamos na qualidade original.</small></label>`
+      ? `<label class="cd-add-grande" for="galeriaFileInput"><span class="cd-add-ico"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg></span><b>Adicionar fotos do culto</b><small>Escolha várias imagens de uma vez.</small></label>`
       : `<div class="galeria-vazia">Nenhuma foto ainda.</div>`;
     return;
   }
 
-  const ICONE_BAIXAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>';
   container.innerHTML = `
     <div class="cd-fotos-cab">
       <span><b>${todasFotos.length}</b> ${todasFotos.length === 1 ? "foto" : "fotos"}</span>
       <button type="button" class="cd-baixar-todas" data-download-all="culto">${ICONE_BAIXAR} Baixar todas</button>
     </div>
-    ${podeAdicionar ? `<label class="cd-add" for="galeriaFileInput"><span class="cd-add-ico">＋</span><b>Adicionar</b></label>` : ""}
+    ${podeAdicionar ? `<label class="cd-add" for="galeriaFileInput" aria-label="Adicionar fotos">${ICONE_ADICIONAR}<b>Adicionar</b></label>` : ""}
     ${todasFotos.map((foto, i) => `
       <div class="galeria-item" style="animation-delay:${i*0.04}s;">
         <div class="galeria-thumb carregando">
@@ -264,7 +265,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
         </div>
         ${foto.legenda ? `<div class="galeria-legenda">${escapeHtml(foto.legenda)}</div>` : ""}
         <button class="galeria-download" data-url="${escapeHtml(foto.url)}" title="Baixar" aria-label="Baixar foto">${ICONE_BAIXAR}</button>
-        ${foto.id && podeAdicionar ? `<button class="galeria-del" data-foto-id="${foto.id}" data-culto-id="${cultoId}" title="Remover" aria-label="Remover foto">✕</button>` : ""}
+        ${foto.id && podeAdicionar ? `<button class="galeria-del" data-foto-id="${foto.id}" data-culto-id="${cultoId}" title="Remover" aria-label="Remover foto"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg></button>` : ""}
       </div>
     `).join("")}
   `;
@@ -291,12 +292,12 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
 async function renderEscaladosDia(dataCulto) {
   const container = document.getElementById("detalheEscalados");
   container.innerHTML = "";
-  if (!dataCulto) { container.innerHTML = `<span class="detalhe-vazio">—</span>`; return; }
+  if (!dataCulto) { container.innerHTML = `<div class="cd-vazio">—</div>`; return; }
 
   try {
     const d = dataCulto.toDate();
     const inicio = new Date(d); inicio.setHours(0,0,0,0);
-    const fim    = new Date(d); fim.setHours(23,59,59,999);
+    const fim = new Date(d); fim.setHours(23,59,59,999);
     const snap = await getDocs(query(
       collection(db, "escalas"),
       where("data", ">=", Timestamp.fromDate(inicio)),
@@ -312,12 +313,12 @@ async function renderEscaladosDia(dataCulto) {
         return `<div class="cd-pessoa">
           <span class="cd-av">${escapeHtml(nome.trim().charAt(0).toUpperCase())}</span>
           <span class="cd-pessoa-txt"><b>${escapeHtml(nome)}</b><small>${escapeHtml(e.funcao || "")}</small></span>
-          ${e.confirmado ? `<span class="cd-conf">✓ Confirmou</span>` : `<span class="cd-pend">Aguardando</span>`}
+          ${e.confirmado ? `<span class="cd-conf">Confirmou</span>` : `<span class="cd-pend">Aguardando</span>`}
         </div>`;
       }).join("");
     }
   } catch(e) {
-    container.innerHTML = `<span class="detalhe-vazio">—</span>`;
+    container.innerHTML = `<div class="cd-vazio">Não foi possível carregar a escala.</div>`;
   }
 }
 
@@ -998,7 +999,10 @@ function carregarPedidos() {
 
 // ---- Modal detalhe: fechar, editar, excluir e upload ----
 
-document.getElementById("cultoDetalheXBtn")?.addEventListener("click", () => document.getElementById("cultoDetalheFecharBtn").click());
+document.getElementById("cultoDetalheXBtn")?.addEventListener("click", () => {
+  document.getElementById("cultoDetalheFecharBtn").click();
+});
+
 document.getElementById("cultoDetalheFecharBtn").addEventListener("click", () => {
   document.getElementById("cultoDetalheOverlay").classList.remove("active");
 });
@@ -1038,7 +1042,7 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   let ok = 0, otimizadas = 0, feitas = 0;
   const falhas = [];
   const fila = [...arquivos];
-  const mostrar = () => { status.textContent = `⏳ Enviando ${feitas}/${arquivos.length} foto(s)...`; };
+  const mostrar = () => { status.textContent = `Enviando ${feitas}/${arquivos.length} foto(s)...`; };
   mostrar();
   const trabalho = async () => {
     while (fila.length) {

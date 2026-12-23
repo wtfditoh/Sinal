@@ -188,53 +188,77 @@
 <!-- Modal: detalhe do culto -->
 <div class="modal-overlay" id="cultoDetalheOverlay">
 <div class="modal-sheet cd-sheet" role="dialog" aria-modal="true" aria-labelledby="detalheTipo">
-<div class="cd-scroll">
-<header class="cd-hero">
-<button aria-label="Fechar" class="cd-x" id="cultoDetalheXBtn" type="button">✕</button>
-<div class="detalhe-status pendente" id="detalheStatus"></div>
-<h2 class="cd-tipo" id="detalheTipo">Culto</h2>
-<div class="cd-data" id="detalheData"></div>
-</header>
-<div class="cd-corpo">
-<div class="cd-info">
-<div class="cd-cartao cd-tema"><span class="cd-ico" aria-hidden="true">📖</span><div><small>Tema</small><b id="detalheTema"></b></div></div>
-<div class="cd-cartao"><span class="cd-ico" aria-hidden="true">🎤</span><div><small>Pregador</small><b id="detalhePregador"></b></div></div>
-<div class="cd-cartao"><span class="cd-ico" aria-hidden="true">✝️</span><div><small>Versículo</small><b id="detalheVersiculo"></b></div></div>
-<div class="cd-cartao cd-obs"><span class="cd-ico" aria-hidden="true">📝</span><div><small>Observações</small><b id="detalheEventoParte"></b></div></div>
-</div>
-<h3 class="cd-secao">Escalados no dia</h3>
-<div class="cd-escala" id="detalheEscalados"></div>
-<h3 class="cd-secao">Atalhos</h3>
-<div class="cd-acoes">
-<a class="detalhe-checklist-link" href="#" id="detalheChecklistBtn">
-  <span class="detalhe-checklist-icone" aria-hidden="true">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="m8 10 1.5 1.5L12 9M14 10h2M8 16h8"></path></svg>
-  </span>
-  <span class="detalhe-checklist-texto"><strong>Checklist do culto</strong><small>Ver e atualizar os preparativos</small></span>
-  <svg class="detalhe-checklist-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-</a>
-<button class="detalhe-legenda" id="detalheLegendaBtn" type="button">
-  <span class="detalhe-legenda-ico" aria-hidden="true">✨</span>
-  <span class="detalhe-legenda-texto"><strong>Legenda com IA</strong><small>Texto pronto pro Instagram</small></span>
-  <svg class="detalhe-legenda-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-</button>
-<button class="detalhe-legenda alt" id="galeriaCompartilharBtn" type="button">
-  <span class="detalhe-legenda-ico" aria-hidden="true">🔗</span>
-  <span class="detalhe-legenda-texto"><strong>Link das fotos</strong><small>Mandar no grupo, baixa em qualidade original</small></span>
-  <svg class="detalhe-legenda-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-</button>
-</div>
-<h3 class="cd-secao">Fotos</h3>
-<input accept="image/*" hidden="" id="galeriaFileInput" multiple="" type="file"/>
-<div class="cd-upload" id="galeriaUploadStatus" style="display:none;">⏳ Enviando fotos...</div>
-<div class="galeria-grid" id="detalheGaleria"></div>
-</div>
-</div>
-<div class="cd-rodape">
-<button class="btn btn-primary cd-editar" id="detalheEditarBtn" type="button">✎ Editar</button>
-<button aria-label="Excluir culto" class="btn btn-excluir cd-lixo" id="detalheExcluirBtn" type="button">🗑</button>
-<button class="btn cd-fechar" id="cultoDetalheFecharBtn" type="button">Fechar</button>
-</div>
+  <div class="cd-scroll">
+    <header class="cd-hero">
+      <button aria-label="Fechar" class="cd-x" id="cultoDetalheXBtn" type="button">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+      <div class="detalhe-status pendente" id="detalheStatus"></div>
+      <h2 class="cd-tipo" id="detalheTipo">Culto</h2>
+      <div class="cd-data" id="detalheData"></div>
+    </header>
+
+    <div class="cd-corpo">
+      <div class="cd-info">
+        <div class="cd-cartao cd-tema">
+          <span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 6h7M9 10h7"/></svg></span>
+          <div><small>Tema</small><b id="detalheTema"></b></div>
+        </div>
+        <div class="cd-cartao">
+          <span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span>
+          <div><small>Pregador</small><b id="detalhePregador"></b></div>
+        </div>
+        <div class="cd-cartao">
+          <span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 9h14M7 9c0 5 2 8 5 8s5-3 5-8"/></svg></span>
+          <div><small>Versículo</small><b id="detalheVersiculo"></b></div>
+        </div>
+        <div class="cd-cartao cd-obs">
+          <span class="cd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></svg></span>
+          <div><small>Observações</small><b id="detalheEventoParte"></b></div>
+        </div>
+      </div>
+
+      <h3 class="cd-secao">Escalados no dia</h3>
+      <div class="cd-escala" id="detalheEscalados"></div>
+
+      <h3 class="cd-secao">Atalhos</h3>
+      <div class="cd-acoes">
+        <a class="detalhe-checklist-link" href="#" id="detalheChecklistBtn">
+          <span class="detalhe-checklist-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="m8 10 1.5 1.5L12 9M14 10h2M8 16h8"></path></svg>
+          </span>
+          <span class="detalhe-checklist-texto"><strong>Checklist do culto</strong><small>Ver e atualizar os preparativos</small></span>
+          <svg class="detalhe-checklist-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </a>
+        <button class="detalhe-legenda" id="detalheLegendaBtn" type="button">
+          <span class="detalhe-legenda-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span>
+          <span class="detalhe-legenda-texto"><strong>Legenda com IA</strong><small>Texto pronto pro Instagram</small></span>
+          <svg class="detalhe-legenda-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+        <button class="detalhe-legenda alt" id="galeriaCompartilharBtn" type="button">
+          <span class="detalhe-legenda-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"/></svg></span>
+          <span class="detalhe-legenda-texto"><strong>Link das fotos</strong><small>Compartilhar a galeria em qualidade original</small></span>
+          <svg class="detalhe-legenda-seta" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+      </div>
+
+      <h3 class="cd-secao cd-fotos-titulo">Fotos</h3>
+      <input accept="image/*" hidden id="galeriaFileInput" multiple type="file"/>
+      <div class="cd-upload" id="galeriaUploadStatus" style="display:none;">Enviando fotos...</div>
+      <div class="galeria-grid" id="detalheGaleria"></div>
+    </div>
+  </div>
+
+  <footer class="cd-rodape">
+    <button class="btn btn-primary cd-editar" id="detalheEditarBtn" type="button">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/></svg>
+      Editar
+    </button>
+    <button aria-label="Excluir culto" class="btn btn-excluir cd-lixo" id="detalheExcluirBtn" type="button">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
+    </button>
+    <button class="btn cd-fechar" id="cultoDetalheFecharBtn" type="button">Fechar</button>
+  </footer>
 </div>
 </div>
 <script src="dashboard.js" type="module"></script>
