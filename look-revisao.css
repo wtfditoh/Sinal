@@ -49,4 +49,6 @@ body.lr-aberto{overflow:hidden}
 .lr-formatos span{display:grid;place-items:center;height:27px}
 .lr-formatos i{display:block;border:2.5px solid currentColor;border-radius:5px}
 .lr-grid i{box-sizing:border-box;top:6px;right:6px;width:24px;height:24px;padding:0;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
-.lr-rapido{margin-bottom:9px}
+
+/* miniatura ainda carregando */
+.lr-tira .lr-ph{display:block;width:100%;height:100%;background:var(--violet-soft)}

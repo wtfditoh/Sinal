@@ -12,7 +12,8 @@ import { dispararNotificacao } from "./notificar.js";
 import { abrirLegendaCulto } from "./legenda-culto.js";
 import { prepararFoto } from "./foto-upload.js";
 import { podeCompartilhar, abrirCompartilharNoApp } from "./compartilhar-fotos.js";
-import { revisarFotos, gerarFinal } from "./look-revisao.js";
+import { revisarFotos } from "./look-revisao.js";
+import { enviarFotos } from "./envio-fotos.js";
 import { abrirCompartilharFotos } from "./fotos-link.js";
 import {
   collection, query, where, orderBy, onSnapshot, limit,
@@ -204,8 +205,8 @@ async function abrirModalCultoDetalhe(id) {
   if (c.fotoPregador) fotosPredefinidas.push({ url: c.fotoPregador, legenda: "Pregador" });
   if (c.fotoLouvor)   fotosPredefinidas.push({ url: c.fotoLouvor,   legenda: "Louvor" });
 
-  document.getElementById("detalheGaleria").innerHTML = `<div class="galeria-vazia">Carregando fotos…</div>`;
-  document.getElementById("detalheEscalados").innerHTML = "";
+  await renderGaleriaCulto(id, fotosPredefinidas);
+  await renderEscaladosDia(c.data);
 
   const ckBtn = document.getElementById("detalheChecklistBtn");
   if (ckBtn) ckBtn.href = `checklist.html?id=${id}`;
@@ -224,7 +225,6 @@ async function abrirModalCultoDetalhe(id) {
 
   overlay.dataset.cultoAberto = id;
   overlay.classList.add("active");
-  await Promise.all([renderGaleriaCulto(id, fotosPredefinidas), renderEscaladosDia(c.data)]);
 }
 
 async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
@@ -238,8 +238,6 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     );
     fotosSalvas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) { /* vazio é ok */ }
-  const aberto = document.getElementById("cultoDetalheOverlay").dataset.cultoAberto;
-  if (aberto && aberto !== cultoId) return; // já abriram outro culto
 
   const todasFotos = [
     ...fotosPredefinidas.map((f) => ({ ...f, predefinida: true })),
@@ -267,7 +265,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     ${todasFotos.map((foto, i) => `
       <div class="galeria-item" style="animation-delay:${i*0.04}s;">
         <div class="galeria-thumb carregando">
-          <img src="${escapeHtml(foto.thumb || foto.url)}" alt="" loading="lazy" decoding="async">
+          <img src="${escapeHtml(foto.url)}" alt="" loading="lazy">
         </div>
         ${foto.legenda ? `<div class="galeria-legenda">${escapeHtml(foto.legenda)}</div>` : ""}
         <button class="galeria-download" data-url="${escapeHtml(foto.url)}" title="Baixar" aria-label="Baixar foto">${ICONE_BAIXAR}</button>
@@ -329,14 +327,14 @@ async function renderEscaladosDia(dataCulto) {
   }
 }
 
-async function uploadFotoCulto(cultoId, arquivo, aoProgredir) {
-  const prep = await prepararFoto(arquivo); // original se couber em 4 MB; senão só reduz a qualidade
-  const data = await uploadImagemSinal(prep.arquivo, aoProgredir);
+async function uploadFotoCulto(cultoId, arquivo, meta, nomeOriginal) {
+  const prep = await prepararFoto(arquivo, meta); // original se couber em 4 MB; senão só reduz a qualidade
+  const data = await uploadImagemSinal(prep.arquivo);
 
   await addDoc(collection(db, "cultos", cultoId, "fotos"), {
     url: data.data.url,
     thumb: data.data.thumb?.url || data.data.url,
-    nome: arquivo.name,
+    nome: nomeOriginal || arquivo.name,
     tamanho: prep.arquivo.size,
     largura: prep.largura || null,
     altura: prep.altura || null,
@@ -1049,31 +1047,19 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   const status = document.getElementById("galeriaUploadStatus");
   status.style.display = "block";
 
-  let ok = 0, otimizadas = 0, feitas = 0;
-  const falhas = [];
-  const fila = [...revisao.itens];
-  const precisa = (i) => revisao.rapido || i.comLook || i.formato !== "original";
-  const andamento = new Map();
-  let preparo = Promise.resolve();
-  const preparar = (i) => (preparo = preparo.catch(() => {}).then(() => gerarFinal(i, revisao.look, revisao.intensidade, revisao.rapido ? 2560 : 0)));
-  const mostrar = () => { const total = revisao.itens.length, soma = [...andamento.values()].reduce((a, b) => a + b, feitas);
-    status.textContent = `${feitas} de ${total} enviadas · ${Math.min(100, Math.round((soma / total) * 100))}%${feitas < total ? " · não feche o app" : ""}`; };
-  mostrar();
-  const trabalho = async () => {
-    while (fila.length) {
-      const item = fila.shift(), arq = item.arquivo;
-      try {
-        const final = precisa(item) ? await preparar(item) : arq;
-        const r = await uploadFotoCulto(cultoId, final, (p) => { andamento.set(item, p * 0.95); mostrar(); });
-        ok++; if (!r.original) otimizadas++;
-      } catch (err) {
-        console.error("Erro no upload:", err);
-        falhas.push(`${arq.name} (${err.message || "erro"})`);
-      }
-      andamento.delete(item); feitas++; mostrar();
-    }
+  // andamento de verdade: barra + o que está acontecendo agora
+  const mostrar = (e) => {
+    const pct = Math.round((e.prontas / e.total) * 100);
+    const partes = [`${e.prontas} de ${e.total} prontas`];
+    if (e.preparando) partes.push(`preparando ${e.preparando}`);
+    if (e.enviando) partes.push(`enviando ${e.enviando}`);
+    status.innerHTML = `<div style="height:6px;border-radius:99px;background:rgba(91,61,245,.18);overflow:hidden;margin-bottom:8px"><i style="display:block;height:100%;width:${Math.max(3, pct)}%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--violet-2));transition:width .25s"></i></div>${escapeHtml(partes.join(" · "))}`;
   };
-  await Promise.all([trabalho(), trabalho(), trabalho()]);
+  const est = await enviarFotos({
+    itens: revisao.itens, look: revisao.look, intensidade: revisao.intensidade, aoMudar: mostrar,
+    enviar: (arq, meta, nome) => uploadFotoCulto(cultoId, arq, meta, nome)
+  });
+  const ok = est.ok, otimizadas = est.otimizadas, falhas = est.falhas;
 
   const linhas = [`✓ ${ok} foto(s) enviada(s)`];
   if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);

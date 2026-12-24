@@ -8,34 +8,7 @@ if (!document.querySelector("link[data-look-revisao]")) {
   document.head.appendChild(l);
 }
 
-// filtro em segundo plano, dividido entre os núcleos do celular
-let grupo, seq = 0;
-const espera = new Map();
-function criarGrupo() {
-  try {
-    return Array.from({ length: Math.min(4, navigator.hardwareConcurrency || 2) }, () => {
-      const w = new Worker(new URL("look-worker.js", import.meta.url), { type: "module" });
-      w.onmessage = ({ data }) => { espera.get(data.id)?.ok(data.pixels); espera.delete(data.id); };
-      w.onerror = () => { grupo = null; espera.forEach((p) => p.falha()); espera.clear(); };
-      return w;
-    });
-  } catch (e) { return null; }
-}
-async function filtrar(pixels, look, intensidade) {
-  if (grupo === undefined) grupo = criarGrupo();
-  const aqui = () => aplicarLook(pixels.slice(), look, intensidade);
-  if (!grupo) return aqui();
-  const passo = Math.ceil(pixels.length / 4 / grupo.length) * 4, saida = new Uint8ClampedArray(pixels.length);
-  try {
-    await Promise.all(grupo.map((w, n) => new Promise((ok, falha) => {
-      const id = ++seq, faixa = pixels.slice(n * passo, (n + 1) * passo);
-      const limite = setTimeout(() => { espera.delete(id); falha(); }, 20000);
-      espera.set(id, { ok: (r) => { clearTimeout(limite); saida.set(r, n * passo); ok(); }, falha: () => { clearTimeout(limite); falha(); } });
-      w.postMessage({ id, pixels: faixa, look, intensidade }, [faixa.buffer]);
-    })));
-    return saida;
-  } catch (e) { grupo = null; return aqui(); }
-}
+const PREVIA = 960; // lado maior da prévia: suficiente para a tela e bem mais leve que 1400
 const abrirBitmap = (f) => createImageBitmap(f, { imageOrientation: "from-image" });
 function desenharEm(canvas, bmp, max) {
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -57,7 +30,7 @@ function recorte(W, H, i) {
 }
 
 // Gera o arquivo final (corte e filtro) na resolução original: nenhum pixel do enquadramento é reduzido.
-export async function gerarFinal(item, look, intensidade, maxLado = 0) {
+export async function gerarFinal(item, look, intensidade) {
   const bmp = await abrirBitmap(item.arquivo);
   const { x, y, w, h } = recorte(bmp.width, bmp.height, item);
   const c = document.createElement("canvas");
@@ -69,18 +42,24 @@ export async function gerarFinal(item, look, intensidade, maxLado = 0) {
     return ctx.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] ? ctx : null; // vazio = o aparelho não aguentou
   };
   // só reduz se o celular não conseguir abrir a foto inteira (acima de ~16 MP no iPhone)
-  const base = maxLado ? Math.min(1, maxLado / Math.max(w, h)) : 1; // envio rápido limita o lado maior
-  const ctx = desenhar(base) || desenhar(Math.min(base, Math.sqrt(16e6 / (w * h))));
+  const ctx = desenhar(1) || desenhar(Math.min(1, Math.sqrt(16e6 / (w * h))));
   bmp.close?.();
   if (!ctx) throw new Error("não consegui preparar a foto");
-  if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); d.data.set(await filtrar(d.data, look, intensidade)); ctx.putImageData(d, 0, 0); }
-  // salva uma vez só, na maior qualidade que cabe no limite de envio
-  let blob = null;
-  for (const q of maxLado ? [0.9] : [0.95, 0.91, 0.87]) {
-    blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", q));
-    if (blob && blob.size <= LIMITE_BYTES) break;
+  if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); aplicarLook(d.data, look, intensidade); ctx.putImageData(d, 0, 0); }
+  // salva na maior qualidade que cabe no limite, ajustando pelo tamanho (normalmente 1 ou 2 tentativas)
+  let blob = null, q = 0.92, tent = 0, tela = c;
+  for (;;) {
+    blob = await new Promise((ok) => tela.toBlob(ok, "image/jpeg", q));
+    if (!blob || blob.size <= LIMITE_BYTES) break;
+    if (tent++ >= 4 || q <= 0.6) { // ainda grande: reduz a resolução aos poucos
+      const f = Math.max(0.6, Math.sqrt(LIMITE_BYTES / blob.size) * 1.05), menor = document.createElement("canvas");
+      menor.width = Math.round(tela.width * f); menor.height = Math.round(tela.height * f);
+      const m = menor.getContext("2d"); m.imageSmoothingQuality = "high"; m.drawImage(tela, 0, 0, menor.width, menor.height);
+      if (tela !== c) tela.width = tela.height = 0; tela = menor; q = 0.88; tent = 0; continue;
+    }
+    const r = blob.size / LIMITE_BYTES; q = Math.max(0.6, q - (r > 1.6 ? 0.2 : r > 1.3 ? 0.12 : 0.06));
   }
-  c.width = c.height = 0;
+  c.width = c.height = 0; if (tela !== c) tela.width = tela.height = 0;
   if (!blob) throw new Error("não consegui preparar a foto");
   return new File([blob], item.arquivo.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
 }
@@ -88,9 +67,10 @@ export async function gerarFinal(item, look, intensidade, maxLado = 0) {
 // Devolve null se cancelar, ou { look, intensidade, itens: [{ arquivo, comLook }] }.
 export function revisarFotos(arquivos) {
   const look = lookSalvo();
-  const itens = arquivos.map((arquivo) => ({ arquivo, comLook: true, formato: "original", zoom: 1, cx: 0.5, cy: 0.5, url: URL.createObjectURL(arquivo) }));
-  let atual = itens[0], ligado = true, intensidade = 1, verAntes = false, antes = null, vez = 0, aba = "filtro";
-  const tela = document.createElement("canvas"), feito = document.createElement("canvas"); // original e com filtro
+  const itens = arquivos.map((arquivo) => ({ arquivo, comLook: true, formato: "original", zoom: 1, cx: 0.5, cy: 0.5, mini: null, pronto: null }));
+  let fechado = false, atual = itens[0], ligado = true, intensidade = 1, verAntes = false, antes = null, vez = 0, aba = "filtro";
+  let tela = document.createElement("canvas"); const feito = document.createElement("canvas"); // original e com filtro
+  let quadro = 0; // controle do slider (1 atualização por quadro)
 
   return new Promise((resolver) => {
     const el = document.createElement("div");
@@ -113,11 +93,11 @@ export function revisarFotos(arquivos) {
             <button type="button" class="lr-todas">Usar este formato em todas</button>
           </div>
         </div>
-        <div class="lr-pe"><label class="lr-liga lr-rapido"><span><b>Envio rápido</b><small>Bem mais leve, reduz para 2560 px</small></span><input type="checkbox" role="switch"></label><button type="button" class="btn btn-primary lr-enviar"></button></div>
+        <div class="lr-pe"><button type="button" class="btn btn-primary lr-enviar"></button></div>
       </div>`;
     document.body.appendChild(el); document.body.classList.add("lr-aberto");
     const $ = (s) => el.querySelector(s);
-    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), rapido = $(".lr-rapido input"), faixa = $(".lr-forca"), zoom = $(".lr-zoom");
+    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), faixa = $(".lr-forca"), zoom = $(".lr-zoom");
     $(".lr-nome").textContent = `Preset “${look.nome}”`;
 
     function desenhar() {
@@ -130,18 +110,12 @@ export function revisarFotos(arquivos) {
       canvas.style.width = `${c.w * t}px`; canvas.style.height = `${c.h * t}px`;
       canvas.getContext("2d").drawImage(fonte, c.x, c.y, c.w, c.h, 0, 0, W, H);
     }
-    let ocupado = false, pendente = false;
-    async function recalcular() {
+    function recalcular() {
       if (!antes) return;
-      if (ocupado) { pendente = true; return; }
-      ocupado = true;
-      const base = antes, pronto = await filtrar(base.data.slice(), look, intensidade);
-      ocupado = false;
-      if (base === antes) {
-        feito.width = base.width; feito.height = base.height;
-        feito.getContext("2d").putImageData(new ImageData(pronto, base.width, base.height), 0, 0); desenhar();
-      }
-      if (pendente) { pendente = false; recalcular(); }
+      const d = recalcular.buf && recalcular.buf.width === antes.width && recalcular.buf.height === antes.height ? recalcular.buf : (recalcular.buf = new ImageData(antes.width, antes.height));
+      d.data.set(antes.data);
+      aplicarLook(d.data, look, intensidade);
+      feito.width = tela.width; feito.height = tela.height; feito.getContext("2d").putImageData(d, 0, 0); desenhar();
     }
     function atualizar() {
       const n = itens.length, comLook = ligado ? itens.filter((i) => i.comLook && !i.falhou).length : 0;
@@ -156,40 +130,63 @@ export function revisarFotos(arquivos) {
       const corta = atual.formato !== "original" && !atual.falhou;
       $(".lr-corte").hidden = !corta; palco.classList.toggle("corta", corta); zoom.value = atual.zoom * 100;
       $(".lr-todas").hidden = itens.length < 2;
-      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}"><img src="${i.mini || ""}" alt="">${ligado && i.comLook && !i.falhou ? "<i>filtro</i>" : ""}</button>`).join("");
+      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}">${i.mini ? `<img src="${i.mini}" alt="">` : "<span class=\"lr-ph\"></span>"}${ligado && i.comLook && !i.falhou ? "<i>filtro</i>" : ""}</button>`).join("");
     }
     async function mostrar(item) {
-      atual = item; antes = null; const minha = ++vez, msg = $(".lr-msg");
-      msg.hidden = false; msg.textContent = "Preparando…"; canvas.width = canvas.height = 0; atualizar();
+      atual = item; const minha = ++vez, msg = $(".lr-msg");
+      if (item.pronto) { tela = item.pronto.tela; antes = item.pronto.antes; msg.hidden = true; atualizar(); recalcular(); return; }
+      antes = null; msg.hidden = false; msg.textContent = "Preparando…"; canvas.width = canvas.height = 0; atualizar();
       try {
         const bmp = await abrirBitmap(item.arquivo);
         if (minha !== vez) return bmp.close?.();
-        const ctx = desenharEm(tela, bmp, 1000); bmp.close?.();
-        antes = ctx.getImageData(0, 0, tela.width, tela.height);
-        feito.width = tela.width; feito.height = tela.height; feito.getContext("2d").drawImage(tela, 0, 0);
-        msg.hidden = true; desenhar(); recalcular();
+        const t = document.createElement("canvas"), ctx = desenharEm(t, bmp, PREVIA); bmp.close?.();
+        item.pronto = { tela: t, antes: ctx.getImageData(0, 0, t.width, t.height) };
+        if (!item.mini) item.mini = miniDe(t);
+        tela = t; antes = item.pronto.antes; msg.hidden = true; atualizar(); recalcular();
+        minis();
       } catch (e) {
         if (minha !== vez) return;
         item.falhou = true; msg.textContent = "Sem prévia para este formato. Ela vai original."; atualizar();
       }
     }
+    // miniatura pequena (JPEG de ~120 px) a partir de um canvas
+    function miniDe(origem) {
+      const k = 120 / Math.max(origem.width, origem.height), m = document.createElement("canvas");
+      m.width = Math.max(1, Math.round(origem.width * k)); m.height = Math.max(1, Math.round(origem.height * k));
+      m.getContext("2d").drawImage(origem, 0, 0, m.width, m.height); return m.toDataURL("image/jpeg", 0.7);
+    }
+    // gera as miniaturas das outras fotos uma por vez, em segundo plano, sem abrir a foto inteira
+    let gerando = false;
+    async function minis() {
+      if (gerando) return; gerando = true;
+      for (const i of itens.slice()) {
+        if (i.mini || !itens.includes(i)) continue;
+        try {
+          let bmp;
+          try { bmp = await createImageBitmap(i.arquivo, { imageOrientation: "from-image", resizeWidth: 240, resizeQuality: "low" }); }
+          catch (e) { bmp = await abrirBitmap(i.arquivo); }
+          const t = document.createElement("canvas"); desenharEm(t, bmp, 160); bmp.close?.(); i.mini = miniDe(t);
+          if (!fechado) { const im = $(`.lr-tira [data-k="${itens.indexOf(i)}"]`); if (im) atualizar(); }
+        } catch (e) { i.mini = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; }
+        await new Promise((ok) => setTimeout(ok, 20)); // respira entre uma e outra
+      }
+      gerando = false;
+    }
     function fechar(resultado) {
-      vez++; itens.forEach((i) => URL.revokeObjectURL(i.url));
+      vez++; fechado = true; itens.forEach((i) => { i.pronto = null; });
       el.remove(); document.body.classList.remove("lr-aberto"); document.removeEventListener("keydown", tecla);
       resolver(resultado);
     }
     const tecla = (e) => { if (e.key === "Escape") fechar(null); };
     document.addEventListener("keydown", tecla);
     $(".lr-abas").onclick = (e) => { const b = e.target.closest("[data-aba]"); if (b) { aba = b.dataset.aba; atualizar(); } };
-    try { rapido.checked = localStorage.getItem("sinal-envio-rapido") === "1"; } catch (e) {}
-    rapido.onchange = () => { try { localStorage.setItem("sinal-envio-rapido", rapido.checked ? "1" : "0"); } catch (e) {} };
     $(".lr-x").onclick = () => fechar(null);
     chave.onchange = () => { ligado = chave.checked; atualizar(); desenhar(); };
-    faixa.oninput = () => { intensidade = faixa.value / 100; $(".lr-int b").textContent = `${faixa.value}%`; recalcular(); };
+    faixa.oninput = () => { intensidade = faixa.value / 100; $(".lr-int b").textContent = `${faixa.value}%`; if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; recalcular(); }); };
     $(".lr-tira").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) mostrar(itens[b.dataset.k]); };
     $(".lr-esta").onclick = () => { atual.comLook = !atual.comLook; atualizar(); desenhar(); };
     $(".lr-tirar").onclick = () => {
-      const k = itens.indexOf(atual); URL.revokeObjectURL(atual.url); itens.splice(k, 1);
+      const k = itens.indexOf(atual); itens.splice(k, 1);
       if (itens.length) mostrar(itens[Math.min(k, itens.length - 1)]); else fechar(null);
     };
     // arrastar e pinçar para enquadrar
@@ -218,17 +215,7 @@ export function revisarFotos(arquivos) {
     antesBtn.onpointerdown = (e) => { antesBtn.setPointerCapture(e.pointerId); segurar(true); };
     antesBtn.onpointerup = antesBtn.onpointercancel = () => segurar(false);
     antesBtn.oncontextmenu = (e) => e.preventDefault();
-    $(".lr-enviar").onclick = () => fechar({ look, intensidade, rapido: rapido.checked, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
+    $(".lr-enviar").onclick = () => fechar({ look, intensidade, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
     mostrar(atual);
-    (async () => {
-      for (const i of [...itens]) {
-        if (!el.isConnected) return;
-        try {
-          const bmp = await abrirBitmap(i.arquivo), c = document.createElement("canvas");
-          desenharEm(c, bmp, 160); bmp.close?.(); i.mini = c.toDataURL("image/jpeg", 0.7);
-        } catch (e) { i.mini = i.url; }
-        const img = el.querySelector(`[data-k="${itens.indexOf(i)}"] img`); if (img) img.src = i.mini;
-      }
-    })();
   });
 }
