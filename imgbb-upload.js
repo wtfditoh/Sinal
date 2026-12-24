@@ -1,6 +1,6 @@
 // Upload seguro de imagens: a chave ImgBB fica somente na função Netlify.
 import { auth } from "./firebase-config.js";
-export async function uploadImagemSinal(arquivo) {
+export async function uploadImagemSinal(arquivo, aoProgredir) {
   if (!(arquivo instanceof File)) throw new Error("Arquivo de imagem inválido.");
   if (!arquivo.type || !arquivo.type.startsWith("image/")) throw new Error("Selecione uma imagem válida.");
   if (arquivo.size > 4 * 1024 * 1024) throw new Error("A imagem deve ter no máximo 4MB para o envio seguro.");
@@ -12,14 +12,22 @@ export async function uploadImagemSinal(arquivo) {
     reader.readAsDataURL(arquivo);
   });
 
-  const resposta = await fetch("/.netlify/functions/upload-imgbb", {
-    method: "POST",
-    signal: AbortSignal.timeout?.(90000), // não deixa o envio preso para sempre
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
-    body: JSON.stringify({ image: base64, mimeType: arquivo.type, name: arquivo.name })
+  const token = await auth.currentUser?.getIdToken();
+  // XMLHttpRequest porque o fetch não informa quanto já subiu
+  const resposta = await new Promise((ok, erro) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/.netlify/functions/upload-imgbb");
+    x.setRequestHeader("Content-Type", "application/json");
+    x.setRequestHeader("Authorization", `Bearer ${token}`);
+    x.timeout = 180000;
+    x.upload.onprogress = (e) => { if (e.lengthComputable) aoProgredir?.(e.loaded / e.total); };
+    x.onload = () => ok({ ok: x.status >= 200 && x.status < 300, texto: x.responseText });
+    x.onerror = () => erro(new Error("Falha de internet no envio."));
+    x.ontimeout = () => erro(new Error("O envio demorou demais. Tente com uma internet melhor."));
+    x.send(JSON.stringify({ image: base64, mimeType: arquivo.type, name: arquivo.name }));
   });
   let dados;
-  try { dados = await resposta.json(); } catch { throw new Error("Resposta inválida do servidor de upload."); }
+  try { dados = JSON.parse(resposta.texto); } catch { throw new Error("Resposta inválida do servidor de upload."); }
   if (!resposta.ok || !dados.success || !dados.data?.url) {
     throw new Error(dados.erro || "Não foi possível enviar a imagem.");
   }

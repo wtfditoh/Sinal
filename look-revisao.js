@@ -57,7 +57,7 @@ function recorte(W, H, i) {
 }
 
 // Gera o arquivo final (corte e filtro) na resolução original: nenhum pixel do enquadramento é reduzido.
-export async function gerarFinal(item, look, intensidade) {
+export async function gerarFinal(item, look, intensidade, maxLado = 0) {
   const bmp = await abrirBitmap(item.arquivo);
   const { x, y, w, h } = recorte(bmp.width, bmp.height, item);
   const c = document.createElement("canvas");
@@ -69,13 +69,14 @@ export async function gerarFinal(item, look, intensidade) {
     return ctx.getImageData(c.width - 1, c.height - 1, 1, 1).data[3] ? ctx : null; // vazio = o aparelho não aguentou
   };
   // só reduz se o celular não conseguir abrir a foto inteira (acima de ~16 MP no iPhone)
-  const ctx = desenhar(1) || desenhar(Math.min(1, Math.sqrt(16e6 / (w * h))));
+  const base = maxLado ? Math.min(1, maxLado / Math.max(w, h)) : 1; // envio rápido limita o lado maior
+  const ctx = desenhar(base) || desenhar(Math.min(base, Math.sqrt(16e6 / (w * h))));
   bmp.close?.();
   if (!ctx) throw new Error("não consegui preparar a foto");
   if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); d.data.set(await filtrar(d.data, look, intensidade)); ctx.putImageData(d, 0, 0); }
   // salva uma vez só, na maior qualidade que cabe no limite de envio
   let blob = null;
-  for (const q of [0.95, 0.91, 0.87]) {
+  for (const q of maxLado ? [0.9] : [0.95, 0.91, 0.87]) {
     blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", q));
     if (blob && blob.size <= LIMITE_BYTES) break;
   }
@@ -112,11 +113,11 @@ export function revisarFotos(arquivos) {
             <button type="button" class="lr-todas">Usar este formato em todas</button>
           </div>
         </div>
-        <div class="lr-pe"><button type="button" class="btn btn-primary lr-enviar"></button></div>
+        <div class="lr-pe"><label class="lr-liga lr-rapido"><span><b>Envio rápido</b><small>Bem mais leve, reduz para 2560 px</small></span><input type="checkbox" role="switch"></label><button type="button" class="btn btn-primary lr-enviar"></button></div>
       </div>`;
     document.body.appendChild(el); document.body.classList.add("lr-aberto");
     const $ = (s) => el.querySelector(s);
-    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), faixa = $(".lr-forca"), zoom = $(".lr-zoom");
+    const canvas = $("canvas"), palco = $(".lr-palco"), chave = $(".lr-liga input"), rapido = $(".lr-rapido input"), faixa = $(".lr-forca"), zoom = $(".lr-zoom");
     $(".lr-nome").textContent = `Preset “${look.nome}”`;
 
     function desenhar() {
@@ -180,6 +181,8 @@ export function revisarFotos(arquivos) {
     const tecla = (e) => { if (e.key === "Escape") fechar(null); };
     document.addEventListener("keydown", tecla);
     $(".lr-abas").onclick = (e) => { const b = e.target.closest("[data-aba]"); if (b) { aba = b.dataset.aba; atualizar(); } };
+    try { rapido.checked = localStorage.getItem("sinal-envio-rapido") === "1"; } catch (e) {}
+    rapido.onchange = () => { try { localStorage.setItem("sinal-envio-rapido", rapido.checked ? "1" : "0"); } catch (e) {} };
     $(".lr-x").onclick = () => fechar(null);
     chave.onchange = () => { ligado = chave.checked; atualizar(); desenhar(); };
     faixa.oninput = () => { intensidade = faixa.value / 100; $(".lr-int b").textContent = `${faixa.value}%`; recalcular(); };
@@ -215,7 +218,7 @@ export function revisarFotos(arquivos) {
     antesBtn.onpointerdown = (e) => { antesBtn.setPointerCapture(e.pointerId); segurar(true); };
     antesBtn.onpointerup = antesBtn.onpointercancel = () => segurar(false);
     antesBtn.oncontextmenu = (e) => e.preventDefault();
-    $(".lr-enviar").onclick = () => fechar({ look, intensidade, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
+    $(".lr-enviar").onclick = () => fechar({ look, intensidade, rapido: rapido.checked, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
     mostrar(atual);
     (async () => {
       for (const i of [...itens]) {

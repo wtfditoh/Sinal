@@ -329,9 +329,9 @@ async function renderEscaladosDia(dataCulto) {
   }
 }
 
-async function uploadFotoCulto(cultoId, arquivo) {
+async function uploadFotoCulto(cultoId, arquivo, aoProgredir) {
   const prep = await prepararFoto(arquivo); // original se couber em 4 MB; senão só reduz a qualidade
-  const data = await uploadImagemSinal(prep.arquivo);
+  const data = await uploadImagemSinal(prep.arquivo, aoProgredir);
 
   await addDoc(collection(db, "cultos", cultoId, "fotos"), {
     url: data.data.url,
@@ -1052,23 +1052,25 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   let ok = 0, otimizadas = 0, feitas = 0;
   const falhas = [];
   const fila = [...revisao.itens];
-  const precisa = (i) => i.comLook || i.formato !== "original";
+  const precisa = (i) => revisao.rapido || i.comLook || i.formato !== "original";
+  const andamento = new Map();
   let preparo = Promise.resolve();
-  const preparar = (i) => (preparo = preparo.catch(() => {}).then(() => gerarFinal(i, revisao.look, revisao.intensidade)));
-  const mostrar = () => { status.textContent = `${feitas} de ${revisao.itens.length} enviadas. ${feitas < revisao.itens.length ? "Preparando e enviando, não feche o app…" : ""}`; };
+  const preparar = (i) => (preparo = preparo.catch(() => {}).then(() => gerarFinal(i, revisao.look, revisao.intensidade, revisao.rapido ? 2560 : 0)));
+  const mostrar = () => { const total = revisao.itens.length, soma = [...andamento.values()].reduce((a, b) => a + b, feitas);
+    status.textContent = `${feitas} de ${total} enviadas · ${Math.min(100, Math.round((soma / total) * 100))}%${feitas < total ? " · não feche o app" : ""}`; };
   mostrar();
   const trabalho = async () => {
     while (fila.length) {
       const item = fila.shift(), arq = item.arquivo;
       try {
         const final = precisa(item) ? await preparar(item) : arq;
-        const r = await uploadFotoCulto(cultoId, final);
+        const r = await uploadFotoCulto(cultoId, final, (p) => { andamento.set(item, p * 0.95); mostrar(); });
         ok++; if (!r.original) otimizadas++;
       } catch (err) {
         console.error("Erro no upload:", err);
         falhas.push(`${arq.name} (${err.message || "erro"})`);
       }
-      feitas++; mostrar();
+      andamento.delete(item); feitas++; mostrar();
     }
   };
   await Promise.all([trabalho(), trabalho(), trabalho()]);
