@@ -204,8 +204,8 @@ async function abrirModalCultoDetalhe(id) {
   if (c.fotoPregador) fotosPredefinidas.push({ url: c.fotoPregador, legenda: "Pregador" });
   if (c.fotoLouvor)   fotosPredefinidas.push({ url: c.fotoLouvor,   legenda: "Louvor" });
 
-  await renderGaleriaCulto(id, fotosPredefinidas);
-  await renderEscaladosDia(c.data);
+  document.getElementById("detalheGaleria").innerHTML = `<div class="galeria-vazia">Carregando fotos…</div>`;
+  document.getElementById("detalheEscalados").innerHTML = "";
 
   const ckBtn = document.getElementById("detalheChecklistBtn");
   if (ckBtn) ckBtn.href = `checklist.html?id=${id}`;
@@ -224,6 +224,7 @@ async function abrirModalCultoDetalhe(id) {
 
   overlay.dataset.cultoAberto = id;
   overlay.classList.add("active");
+  await Promise.all([renderGaleriaCulto(id, fotosPredefinidas), renderEscaladosDia(c.data)]);
 }
 
 async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
@@ -237,6 +238,8 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     );
     fotosSalvas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) { /* vazio é ok */ }
+  const aberto = document.getElementById("cultoDetalheOverlay").dataset.cultoAberto;
+  if (aberto && aberto !== cultoId) return; // já abriram outro culto
 
   const todasFotos = [
     ...fotosPredefinidas.map((f) => ({ ...f, predefinida: true })),
@@ -264,7 +267,7 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
     ${todasFotos.map((foto, i) => `
       <div class="galeria-item" style="animation-delay:${i*0.04}s;">
         <div class="galeria-thumb carregando">
-          <img src="${escapeHtml(foto.url)}" alt="" loading="lazy">
+          <img src="${escapeHtml(foto.thumb || foto.url)}" alt="" loading="lazy" decoding="async">
         </div>
         ${foto.legenda ? `<div class="galeria-legenda">${escapeHtml(foto.legenda)}</div>` : ""}
         <button class="galeria-download" data-url="${escapeHtml(foto.url)}" title="Baixar" aria-label="Baixar foto">${ICONE_BAIXAR}</button>
@@ -1050,13 +1053,15 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   const falhas = [];
   const fila = [...revisao.itens];
   const precisa = (i) => i.comLook || i.formato !== "original";
-  const mostrar = () => { status.textContent = `Enviando ${feitas}/${revisao.itens.length} foto(s)...`; };
+  let preparo = Promise.resolve();
+  const preparar = (i) => (preparo = preparo.catch(() => {}).then(() => gerarFinal(i, revisao.look, revisao.intensidade)));
+  const mostrar = () => { status.textContent = `${feitas} de ${revisao.itens.length} enviadas. ${feitas < revisao.itens.length ? "Preparando e enviando, não feche o app…" : ""}`; };
   mostrar();
   const trabalho = async () => {
     while (fila.length) {
       const item = fila.shift(), arq = item.arquivo;
       try {
-        const final = precisa(item) ? await gerarFinal(item, revisao.look, revisao.intensidade) : arq;
+        const final = precisa(item) ? await preparar(item) : arq;
         const r = await uploadFotoCulto(cultoId, final);
         ok++; if (!r.original) otimizadas++;
       } catch (err) {
@@ -1066,8 +1071,7 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
       feitas++; mostrar();
     }
   };
-  // editando, uma por vez para não estourar a memória do celular
-  await Promise.all(revisao.itens.some(precisa) ? [trabalho()] : [trabalho(), trabalho(), trabalho()]);
+  await Promise.all([trabalho(), trabalho(), trabalho()]);
 
   const linhas = [`✓ ${ok} foto(s) enviada(s)`];
   if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);

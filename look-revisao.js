@@ -8,6 +8,34 @@ if (!document.querySelector("link[data-look-revisao]")) {
   document.head.appendChild(l);
 }
 
+// filtro em segundo plano, dividido entre os núcleos do celular
+let grupo, seq = 0;
+const espera = new Map();
+function criarGrupo() {
+  try {
+    return Array.from({ length: Math.min(4, navigator.hardwareConcurrency || 2) }, () => {
+      const w = new Worker(new URL("look-worker.js", import.meta.url), { type: "module" });
+      w.onmessage = ({ data }) => { espera.get(data.id)?.ok(data.pixels); espera.delete(data.id); };
+      w.onerror = () => { grupo = null; espera.forEach((p) => p.falha()); espera.clear(); };
+      return w;
+    });
+  } catch (e) { return null; }
+}
+async function filtrar(pixels, look, intensidade) {
+  if (grupo === undefined) grupo = criarGrupo();
+  const aqui = () => aplicarLook(pixels.slice(), look, intensidade);
+  if (!grupo) return aqui();
+  const passo = Math.ceil(pixels.length / 4 / grupo.length) * 4, saida = new Uint8ClampedArray(pixels.length);
+  try {
+    await Promise.all(grupo.map((w, n) => new Promise((ok, falha) => {
+      const id = ++seq, faixa = pixels.slice(n * passo, (n + 1) * passo);
+      const limite = setTimeout(() => { espera.delete(id); falha(); }, 20000);
+      espera.set(id, { ok: (r) => { clearTimeout(limite); saida.set(r, n * passo); ok(); }, falha: () => { clearTimeout(limite); falha(); } });
+      w.postMessage({ id, pixels: faixa, look, intensidade }, [faixa.buffer]);
+    })));
+    return saida;
+  } catch (e) { grupo = null; return aqui(); }
+}
 const abrirBitmap = (f) => createImageBitmap(f, { imageOrientation: "from-image" });
 function desenharEm(canvas, bmp, max) {
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -44,10 +72,10 @@ export async function gerarFinal(item, look, intensidade) {
   const ctx = desenhar(1) || desenhar(Math.min(1, Math.sqrt(16e6 / (w * h))));
   bmp.close?.();
   if (!ctx) throw new Error("não consegui preparar a foto");
-  if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); aplicarLook(d.data, look, intensidade); ctx.putImageData(d, 0, 0); }
+  if (item.comLook) { const d = ctx.getImageData(0, 0, c.width, c.height); d.data.set(await filtrar(d.data, look, intensidade)); ctx.putImageData(d, 0, 0); }
   // salva uma vez só, na maior qualidade que cabe no limite de envio
   let blob = null;
-  for (const q of [0.98, 0.95, 0.92, 0.88, 0.84]) {
+  for (const q of [0.95, 0.91, 0.87]) {
     blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", q));
     if (blob && blob.size <= LIMITE_BYTES) break;
   }
@@ -101,11 +129,18 @@ export function revisarFotos(arquivos) {
       canvas.style.width = `${c.w * t}px`; canvas.style.height = `${c.h * t}px`;
       canvas.getContext("2d").drawImage(fonte, c.x, c.y, c.w, c.h, 0, 0, W, H);
     }
-    function recalcular() {
+    let ocupado = false, pendente = false;
+    async function recalcular() {
       if (!antes) return;
-      const d = new ImageData(new Uint8ClampedArray(antes.data), antes.width, antes.height);
-      aplicarLook(d.data, look, intensidade);
-      feito.width = tela.width; feito.height = tela.height; feito.getContext("2d").putImageData(d, 0, 0); desenhar();
+      if (ocupado) { pendente = true; return; }
+      ocupado = true;
+      const base = antes, pronto = await filtrar(base.data.slice(), look, intensidade);
+      ocupado = false;
+      if (base === antes) {
+        feito.width = base.width; feito.height = base.height;
+        feito.getContext("2d").putImageData(new ImageData(pronto, base.width, base.height), 0, 0); desenhar();
+      }
+      if (pendente) { pendente = false; recalcular(); }
     }
     function atualizar() {
       const n = itens.length, comLook = ligado ? itens.filter((i) => i.comLook && !i.falhou).length : 0;
@@ -120,7 +155,7 @@ export function revisarFotos(arquivos) {
       const corta = atual.formato !== "original" && !atual.falhou;
       $(".lr-corte").hidden = !corta; palco.classList.toggle("corta", corta); zoom.value = atual.zoom * 100;
       $(".lr-todas").hidden = itens.length < 2;
-      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}"><img src="${i.url}" alt="">${ligado && i.comLook && !i.falhou ? "<i>filtro</i>" : ""}</button>`).join("");
+      $(".lr-tira").innerHTML = itens.map((i, k) => `<button type="button" data-k="${k}" class="${i === atual ? "on" : ""}" aria-label="Foto ${k + 1}"><img src="${i.mini || ""}" alt="">${ligado && i.comLook && !i.falhou ? "<i>filtro</i>" : ""}</button>`).join("");
     }
     async function mostrar(item) {
       atual = item; antes = null; const minha = ++vez, msg = $(".lr-msg");
@@ -128,8 +163,10 @@ export function revisarFotos(arquivos) {
       try {
         const bmp = await abrirBitmap(item.arquivo);
         if (minha !== vez) return bmp.close?.();
-        const ctx = desenharEm(tela, bmp, 1400); bmp.close?.();
-        antes = ctx.getImageData(0, 0, tela.width, tela.height); msg.hidden = true; recalcular();
+        const ctx = desenharEm(tela, bmp, 1000); bmp.close?.();
+        antes = ctx.getImageData(0, 0, tela.width, tela.height);
+        feito.width = tela.width; feito.height = tela.height; feito.getContext("2d").drawImage(tela, 0, 0);
+        msg.hidden = true; desenhar(); recalcular();
       } catch (e) {
         if (minha !== vez) return;
         item.falhou = true; msg.textContent = "Sem prévia para este formato. Ela vai original."; atualizar();
@@ -180,5 +217,15 @@ export function revisarFotos(arquivos) {
     antesBtn.oncontextmenu = (e) => e.preventDefault();
     $(".lr-enviar").onclick = () => fechar({ look, intensidade, itens: itens.map((i) => ({ ...i, comLook: ligado && i.comLook && !i.falhou && intensidade > 0, formato: i.falhou ? "original" : i.formato })) });
     mostrar(atual);
+    (async () => {
+      for (const i of [...itens]) {
+        if (!el.isConnected) return;
+        try {
+          const bmp = await abrirBitmap(i.arquivo), c = document.createElement("canvas");
+          desenharEm(c, bmp, 160); bmp.close?.(); i.mini = c.toDataURL("image/jpeg", 0.7);
+        } catch (e) { i.mini = i.url; }
+        const img = el.querySelector(`[data-k="${itens.indexOf(i)}"] img`); if (img) img.src = i.mini;
+      }
+    })();
   });
 }

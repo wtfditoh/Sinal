@@ -14,6 +14,7 @@ export async function uploadImagemSinal(arquivo) {
 
   const resposta = await fetch("/.netlify/functions/upload-imgbb", {
     method: "POST",
+    signal: AbortSignal.timeout?.(90000), // não deixa o envio preso para sempre
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
     body: JSON.stringify({ image: base64, mimeType: arquivo.type, name: arquivo.name })
   });

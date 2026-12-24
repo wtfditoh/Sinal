@@ -98,40 +98,26 @@ function lutCurva(pts) {
 }
 
 // Aplica o look nos pixels (Uint8ClampedArray RGBA) e devolve o mesmo array. intensidade: 0 a 1.
-// Versão rápida: o que depende de um canal só vira tabela pronta (256 valores); no pixel sobram poucas contas.
 export function aplicarLook(pixels, p, intensidade = 1) {
   const gR = 1 + K.tempR * p.temperatura, gB = 1 - K.tempB * p.temperatura, gG = 1 - 0.0007 * p.matiz, ex = Math.pow(2, p.exposicao);
   const kc = 1 + (K.contraste * p.contraste) / 100, kh = (K.realces * p.realces) / 100, ks = (K.sombras * p.sombras) / 100;
-  const branco = 1 - (K.brancos * p.brancos) / 100, preto = (-K.pretos * p.pretos) / 100, inv = 1 / Math.max(0.2, branco - preto);
-  const vib = (K.vibracao * p.vibracao) / 100, sat = 1 + p.saturacao / 100, mix = Math.min(1, Math.max(0, intensidade));
+  const branco = 1 - (K.brancos * p.brancos) / 100, preto = (-K.pretos * p.pretos) / 100, faixa = Math.max(0.2, branco - preto);
+  const vib = (K.vibracao * p.vibracao) / 100, sat = 1 + p.saturacao / 100;
+  const cM = lutCurva(p.curva), cR = lutCurva(p.curvaR), cG = lutCurva(p.curvaG), cB = lutCurva(p.curvaB), mix = Math.min(1, Math.max(0, intensidade));
   const l2s = (l) => L2S[Math.min(N_L2S, Math.max(0, (l * N_L2S + 0.5) | 0))];
-  // 1) balanço de branco + exposição + contraste, por canal
-  const etapa1 = (g) => { const t = new Float32Array(256); for (let v = 0; v < 256; v++) t[v] = 0.5 + (l2s(S2L[v] * g * ex) - 0.5) * kc; return t; };
-  const tR = etapa1(gR), tG = etapa1(gG), tB = etapa1(gB);
-  // 2) realces e sombras dependem da luminosidade do pixel
-  const NF = 4096, dTab = new Float32Array(NF + 1);
-  for (let i = 0; i <= NF; i++) { const L = i / NF; dTab[i] = kh * smooth(0.35, 1, L) + ks * (1 - smooth(0, 0.6, L)); }
-  // 3) curva de tons (geral + por cor) numa tabela só por canal
-  const cM = lutCurva(p.curva), cR = lutCurva(p.curvaR), cG = lutCurva(p.curvaG), cB = lutCurva(p.curvaB);
-  const juntar = (c) => { const t = new Float32Array(1024); for (let i = 0; i < 1024; i++) t[i] = c[(cM[i] * 1023 + 0.5) | 0]; return t; };
-  const uR = juntar(cR), uG = juntar(cG), uB = juntar(cB);
-  const n = pixels.length;
-  for (let i = 0; i < n; i += 4) {
+  for (let i = 0; i < pixels.length; i += 4) {
     const r0 = pixels[i], g0 = pixels[i + 1], b0 = pixels[i + 2];
-    let r = tR[r0], g = tG[g0], b = tB[b0];
+    let r = l2s(S2L[r0] * gR * ex), g = l2s(S2L[g0] * gG * ex), b = l2s(S2L[b0] * gB * ex);
+    r = 0.5 + (r - 0.5) * kc; g = 0.5 + (g - 0.5) * kc; b = 0.5 + (b - 0.5) * kc;
     let L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const f = 1 + dTab[L <= 0 ? 0 : L >= 1 ? NF : (L * NF + 0.5) | 0] / (L > 1e-4 ? L : 1e-4);
-    r *= f; g *= f; b *= f;
-    r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
-    r = (r - preto) * inv; g = (g - preto) * inv; b = (b - preto) * inv;
-    r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
+    const d = kh * smooth(0.35, 1, L) + ks * (1 - smooth(0, 0.6, L)), f = (L + d) / Math.max(L, 1e-4);
+    r = Math.min(1, Math.max(0, r * f)); g = Math.min(1, Math.max(0, g * f)); b = Math.min(1, Math.max(0, b * f));
+    r = Math.min(1, Math.max(0, (r - preto) / faixa)); g = Math.min(1, Math.max(0, (g - preto) / faixa)); b = Math.min(1, Math.max(0, (b - preto) / faixa));
     L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    const q = (1 + vib * (1 - (mx - mn) / (mx > 1e-4 ? mx : 1e-4))) * sat;
-    r = L + (r - L) * q; g = L + (g - L) * q; b = L + (b - L) * q;
-    r = uR[((r < 0 ? 0 : r > 1 ? 1 : r) * 1023 + 0.5) | 0] * 255; g = uG[((g < 0 ? 0 : g > 1 ? 1 : g) * 1023 + 0.5) | 0] * 255; b = uB[((b < 0 ? 0 : b > 1 ? 1 : b) * 1023 + 0.5) | 0] * 255;
-    if (mix === 1) { pixels[i] = r; pixels[i + 1] = g; pixels[i + 2] = b; }
-    else { pixels[i] = r0 + (r - r0) * mix; pixels[i + 1] = g0 + (g - g0) * mix; pixels[i + 2] = b0 + (b - b0) * mix; }
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), s = (mx - mn) / Math.max(mx, 1e-4), q = (1 + vib * (1 - s)) * sat;
+    r = Math.min(1, Math.max(0, L + (r - L) * q)); g = Math.min(1, Math.max(0, L + (g - L) * q)); b = Math.min(1, Math.max(0, L + (b - L) * q));
+    r = cR[(cM[(r * 1023 + 0.5) | 0] * 1023 + 0.5) | 0]; g = cG[(cM[(g * 1023 + 0.5) | 0] * 1023 + 0.5) | 0]; b = cB[(cM[(b * 1023 + 0.5) | 0] * 1023 + 0.5) | 0];
+    pixels[i] = r0 + (r * 255 - r0) * mix; pixels[i + 1] = g0 + (g * 255 - g0) * mix; pixels[i + 2] = b0 + (b * 255 - b0) * mix;
   }
   return pixels;
 }
