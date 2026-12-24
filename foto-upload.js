@@ -4,10 +4,37 @@ export const LIMITE_BYTES = 4 * 1024 * 1024 - 100 * 1024; // folga para o envio
 
 const paraBlob = (canvas, q) => new Promise((ok) => canvas.toBlob(ok, "image/jpeg", q));
 
-export async function prepararFoto(arquivo) {
+// Lê largura e altura olhando só o início do arquivo (JPEG/PNG), sem decodificar a foto inteira.
+async function lerDimensoes(arquivo) {
+  try {
+    const v = new DataView(await arquivo.slice(0, 262144).arrayBuffer());
+    if (v.getUint16(0) === 0xffd8) { // JPEG
+      let o = 2, orient = 1;
+      while (o + 4 < v.byteLength) {
+        const m = v.getUint16(o), len = v.getUint16(o + 2);
+        if (m === 0xffe1 && v.getUint32(o + 4) === 0x45786966) { // EXIF: orientação
+          const t = o + 10, le = v.getUint16(t) === 0x4949, n = v.getUint16(t + v.getUint32(t + 4, le), le);
+          for (let i = 0; i < n; i++) { const e = t + v.getUint32(t + 4, le) + 2 + i * 12; if (v.getUint16(e, le) === 0x0112) orient = v.getUint16(e + 8, le); }
+        }
+        if (m >= 0xffc0 && m <= 0xffcf && m !== 0xffc4 && m !== 0xffc8 && m !== 0xffcc) {
+          const h = v.getUint16(o + 5), w = v.getUint16(o + 7);
+          return orient >= 5 && orient <= 8 ? { largura: h, altura: w } : { largura: w, altura: h };
+        }
+        o += 2 + len;
+      }
+    } else if (v.getUint32(0) === 0x89504e47) return { largura: v.getUint32(16), altura: v.getUint32(20) }; // PNG
+  } catch (e) {}
+  return null;
+}
+
+// meta (opcional): { largura, altura } quando a foto acabou de ser gerada pelo app.
+export async function prepararFoto(arquivo, meta) {
+  if (arquivo.size <= LIMITE_BYTES) { // cabe no limite: vai o arquivo original, sem decodificar nada
+    const d = meta?.largura ? meta : await lerDimensoes(arquivo);
+    return { arquivo, original: true, largura: d?.largura || null, altura: d?.altura || null };
+  }
   const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" }).catch(() => null);
   const base = { arquivo, original: true, largura: bmp?.width || null, altura: bmp?.height || null };
-  if (arquivo.size <= LIMITE_BYTES) { bmp?.close?.(); return base; }
   if (!bmp) throw new Error("não consegui abrir a foto para ajustar o tamanho");
   if (arquivo.type === "image/gif") throw new Error("GIF acima de 4 MB");
 
