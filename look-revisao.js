@@ -1,6 +1,6 @@
 // Revisão antes do envio: mostra as fotos do culto com o look e devolve o que o líder aprovou.
 import { aplicarLook, lookSalvo } from "./look-foto.js";
-import { LIMITE_BYTES } from "./foto-upload.js";
+import { LIMITE_BYTES, abrirReduzida } from "./foto-upload.js";
 
 if (!document.querySelector("link[data-look-revisao]")) {
   const l = document.createElement("link");
@@ -9,7 +9,8 @@ if (!document.querySelector("link[data-look-revisao]")) {
 }
 
 const PREVIA = 960; // lado maior da prévia: suficiente para a tela e bem mais leve que 1400
-const abrirBitmap = (f) => createImageBitmap(f, { imageOrientation: "from-image" });
+// abre a foto já reduzida (prévia/miniatura) ou até 16 MP (modo sem trabalhador): nunca carrega 108 MP inteiros
+const abrirBitmap = (f, lado) => abrirReduzida(f, lado);
 function desenharEm(canvas, bmp, max) {
   const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
   canvas.width = Math.round(bmp.width * k); canvas.height = Math.round(bmp.height * k);
@@ -137,7 +138,7 @@ export function revisarFotos(arquivos) {
       if (item.pronto) { tela = item.pronto.tela; antes = item.pronto.antes; msg.hidden = true; atualizar(); recalcular(); return; }
       antes = null; msg.hidden = false; msg.textContent = "Preparando…"; canvas.width = canvas.height = 0; atualizar();
       try {
-        const bmp = await abrirBitmap(item.arquivo);
+        const bmp = await abrirBitmap(item.arquivo, PREVIA);
         if (minha !== vez) return bmp.close?.();
         const t = document.createElement("canvas"), ctx = desenharEm(t, bmp, PREVIA); bmp.close?.();
         item.pronto = { tela: t, antes: ctx.getImageData(0, 0, t.width, t.height) };
@@ -162,9 +163,7 @@ export function revisarFotos(arquivos) {
       for (const i of itens.slice()) {
         if (i.mini || !itens.includes(i)) continue;
         try {
-          let bmp;
-          try { bmp = await createImageBitmap(i.arquivo, { imageOrientation: "from-image", resizeWidth: 240, resizeQuality: "low" }); }
-          catch (e) { bmp = await abrirBitmap(i.arquivo); }
+          const bmp = await abrirBitmap(i.arquivo, 160);
           const t = document.createElement("canvas"); desenharEm(t, bmp, 160); bmp.close?.(); i.mini = miniDe(t);
           if (!fechado) { const im = $(`.lr-tira [data-k="${itens.indexOf(i)}"]`); if (im) atualizar(); }
         } catch (e) { i.mini = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; }

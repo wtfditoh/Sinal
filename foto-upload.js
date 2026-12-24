@@ -1,11 +1,12 @@
 // Prepara a foto para o envio. Se couber no limite (4 MB), vai o ARQUIVO ORIGINAL, sem mexer em nada.
 // Se for maior, mantém a resolução e reduz só a qualidade do JPEG o mínimo necessário.
 export const LIMITE_BYTES = 4 * 1024 * 1024 - 100 * 1024; // folga para o envio
+export const MAX_PIXELS = 16e6; // fotos maiores (câmeras de 50 a 200 MP) são reduzidas para isso: ~4600×3500
 
 const paraBlob = (canvas, q) => new Promise((ok) => canvas.toBlob(ok, "image/jpeg", q));
 
 // Lê largura e altura olhando só o início do arquivo (JPEG/PNG), sem decodificar a foto inteira.
-async function lerDimensoes(arquivo) {
+export async function lerDimensoes(arquivo) {
   try {
     const v = new DataView(await arquivo.slice(0, 262144).arrayBuffer());
     if (v.getUint16(0) === 0xffd8) { // JPEG
@@ -33,7 +34,7 @@ export async function prepararFoto(arquivo, meta) {
     const d = meta?.largura ? meta : await lerDimensoes(arquivo);
     return { arquivo, original: true, largura: d?.largura || null, altura: d?.altura || null };
   }
-  const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" }).catch(() => null);
+  const bmp = await abrirReduzida(arquivo).catch(() => null);
   const base = { arquivo, original: true, largura: bmp?.width || null, altura: bmp?.height || null };
   if (!bmp) throw new Error("não consegui abrir a foto para ajustar o tamanho");
   if (arquivo.type === "image/gif") throw new Error("GIF acima de 4 MB");
@@ -54,4 +55,16 @@ export async function prepararFoto(arquivo, meta) {
   }
   bmp.close?.();
   throw new Error("não consegui reduzir abaixo de 4 MB");
+}
+
+// Abre a foto reduzida: lado maior até "lado" px (ou até MAX_PIXELS se não passar nada). Respeita a rotação do celular.
+export async function abrirReduzida(arquivo, lado, dims) {
+  const d = dims || (await lerDimensoes(arquivo));
+  if (d && d.largura && d.altura) {
+    const k = Math.min(1, lado ? lado / Math.max(d.largura, d.altura) : Math.sqrt(MAX_PIXELS / (d.largura * d.altura)));
+    if (k < 1) {
+      try { return await createImageBitmap(arquivo, { imageOrientation: "from-image", resizeWidth: Math.max(1, Math.round(d.largura * k)), resizeHeight: Math.max(1, Math.round(d.altura * k)), resizeQuality: lado ? "medium" : "high" }); } catch (e) {}
+    }
+  }
+  return createImageBitmap(arquivo, { imageOrientation: "from-image" });
 }

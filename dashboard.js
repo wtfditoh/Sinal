@@ -1062,7 +1062,7 @@ document.getElementById("galeriaFileInput").addEventListener("change", async (e)
   const ok = est.ok, otimizadas = est.otimizadas, falhas = est.falhas;
 
   const linhas = [`✓ ${ok} foto(s) enviada(s)`];
-  if (otimizadas) linhas.push(`${otimizadas} passou(aram) de 4 MB e foi(ram) reduzida(s) só na qualidade (mesma resolução)`);
+  if (otimizadas) linhas.push(`${otimizadas} foto(s) muito grande(s) foi(ram) reduzida(s) para caber no envio (até 16 MP, ainda bem nítida)`);
   status.innerHTML = escapeHtml(linhas.join(" · ")) +
     (falhas.length ? `<br><span style="color:var(--bad)">✕ ${falhas.length} não enviada(s): ${escapeHtml(falhas.slice(0, 3).join("; "))}${falhas.length > 3 ? "…" : ""}</span>` : "");
   setTimeout(() => { status.style.display = "none"; }, falhas.length ? 10000 : 3500);
