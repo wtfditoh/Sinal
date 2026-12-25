@@ -9,6 +9,11 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/departamento/:slug"
+  to = "/departamento.html"
+  status = 200
+
+[[redirects]]
   from = "/cantina/:id"
   to = "/.netlify/functions/cantina-preview?id=:id"
   status = 200

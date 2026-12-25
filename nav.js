@@ -43,6 +43,7 @@ const RECURSOS = [
   { id: 'controle', nome: 'Controle do telão', desc: 'Comandar a apresentação ao vivo', href: 'controle.html', icon: 'controle', paginas: ['controle.html'] },
   { id: 'visitantes', nome: 'Visitantes', desc: 'Acompanhar pedidos de visita', href: 'visitantes.html', icon: 'visitantes', paginas: ['visitantes.html'] },
   { id: 'diario', nome: 'Diário', desc: 'Anotações e registros pessoais', href: 'diario.html', icon: 'diario', paginas: ['diario.html'] },
+  { id: 'central', nome: 'Central da Mídia', desc: 'Departamentos e pedidos', href: 'central-midia.html', icon: 'admin', paginas: ['central-midia.html'] },
   { id: 'admin', nome: 'Painel admin', desc: 'Gerenciamento e configurações', href: 'admin.html', icon: 'admin', paginas: ['admin.html'] }
 ];
 

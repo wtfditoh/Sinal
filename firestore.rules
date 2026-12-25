@@ -4,17 +4,52 @@ service cloud.firestore {
 
     function logado() { return request.auth != null; }
     function meuDoc() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
-    function ativo() { return logado() && !('bloqueado' in meuDoc() && meuDoc().bloqueado == true); }
+    function conta() { return logado() && !('bloqueado' in meuDoc() && meuDoc().bloqueado == true); }
+    function ativo() { return conta() && meuDoc().get('papel', '') != 'lider'; }
     function admin() { return ativo() && meuDoc().papel == 'admin'; }
     function editor() { return ativo() && meuDoc().papel != 'visitante'; }
 
     // Usuários: todos logados leem; cada um edita o próprio perfil SEM mexer em papel/bloqueio.
     match /usuarios/{uid} {
       allow read: if ativo();
+      allow get: if conta() && request.auth.uid == uid;
       allow update: if (ativo() && request.auth.uid == uid
                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['papel','bloqueado']))
                        || admin();
       allow create, delete: if admin();
+      // Líder só pode registrar o próprio aparelho para receber avisos.
+      allow update: if conta() && request.auth.uid == uid && meuDoc().get('papel', '') == 'lider'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['push','pushTokens']);
+    }
+
+    match /departamentos/{slug} {
+      allow get: if true;
+      allow list, write: if admin();
+    }
+    match /pedidosDep/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['dep','tipo','titulo','data','hora','local','texto','detalhes','link','status','criadoEm','imagens'])
+        && request.resource.data.get('imagens', []) is list && request.resource.data.get('imagens', []).size() <= 3
+        && get(/databases/$(database)/documents/departamentos/$(request.resource.data.dep)).data.ativo == true
+        && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 40
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 120
+        && request.resource.data.data is string && request.resource.data.data.size() <= 10
+        && request.resource.data.hora is string && request.resource.data.hora.size() <= 5
+        && request.resource.data.local is string && request.resource.data.local.size() <= 120
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000
+        && request.resource.data.detalhes is string && request.resource.data.detalhes.size() <= 2000
+        && request.resource.data.link is string && request.resource.data.link.size() <= 500
+        && request.resource.data.status == 'aguardando' && request.resource.data.criadoEm == request.time;
+      allow read: if admin() || (conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().departamento == resource.data.dep);
+      allow update, delete: if admin();
+    }
+
+    match /pedidosDep/{id}/msgs/{m} {
+      function participa() { return admin() || (conta() && meuDoc().get('papel', '') == 'lider'
+        && meuDoc().departamento == get(/databases/$(database)/documents/pedidosDep/$(id)).data.dep); }
+      allow read: if participa();
+      allow create: if participa() && request.resource.data.keys().hasOnly(['texto','de','em'])
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1000
+        && request.resource.data.de == (admin() ? 'midia' : 'lider') && request.resource.data.em == request.time;
     }
 
     // Config do app: leitura pública (tela de login checa manutenção); escrita só admin.

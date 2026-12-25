@@ -777,6 +777,7 @@ function renderUsuarios() {
             <select class="usuario-select" data-uid="${u.uid}" data-acao="papel">
               <option value="membro" ${u.papel === "membro" ? "selected" : ""}>Membro</option>
               <option value="admin" ${u.papel === "admin" ? "selected" : ""}>Admin</option>
+              <option value="lider" disabled ${u.papel === "lider" ? "selected" : ""}>Líder</option>
               <option value="visitante" ${u.papel === "visitante" ? "selected" : ""}>Visitante</option>
             </select>
             <button type="button" class="usuario-btn" data-uid="${u.uid}" data-acao="${u.bloqueado ? "desbloquear" : "bloquear"}">
