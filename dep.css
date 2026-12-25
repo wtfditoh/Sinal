@@ -1,24 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@800&display=swap');
-:root{color-scheme:light dark;--cor:#5B3DF5;--cor2:#42D6B0;--bg:#F5F7FC;--card:#fff;--border:#DDE3EF;--dim:#5B6780}
-@media(prefers-color-scheme:dark){:root{--bg:#090E1A;--card:#131E30;--border:#253146;--dim:#A8B5CA}}
-html{font-size:112%}html.grande{font-size:140%}
-body{font:1rem/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);margin:0 auto;max-width:640px;padding:16px 16px 100px}
-h1,h2{font-family:Manrope,system-ui,sans-serif;line-height:1.25}small{color:var(--dim)}[hidden]{display:none!important}
-header,.hero{background:linear-gradient(135deg,var(--cor),var(--cor2));color:#fff;border-radius:18px;padding:4px 18px;text-shadow:0 1px 4px #0008}
-label{display:block;margin-bottom:10px}
-input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;min-height:56px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:inherit}
-button{background:var(--cor);color:#fff;border:0;margin-top:8px;font-weight:700}
-.sec{background:var(--card);color:inherit;border:1px solid var(--border)}
-.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
-.op{display:block;box-sizing:border-box;text-align:left;background:var(--card);color:inherit;border:2px solid var(--cor);border-radius:14px;padding:14px;margin:8px 0}
-.nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nums button{margin:0;text-align:left}.nums b{display:block;font-size:1.8rem}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{width:auto}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border)}
-.on{outline:3px solid var(--cor2)}
-progress{width:100%;accent-color:var(--cor)}img{max-width:100%;border-radius:12px;margin-top:8px}.logo{width:72px;height:72px;object-fit:cover}
-dialog{background:var(--bg);color:inherit;border:1px solid var(--border);border-radius:18px;width:min(560px,92vw)}
-summary{min-height:44px;font-weight:700;cursor:pointer}
-.nums>.card{margin:0}.nums{margin:12px 0}
-.selo{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700;background:#A78BFA;color:#10142a}
-.selo.aguardando{background:#FBBF24}.selo.concluido{background:#42D6B0}.selo.respondido{background:#7DD3FC}
-.verde{background:#0B7A43}form .card,form.card>input,form.card>select,form.card>textarea{margin-bottom:6px}
+/* Complementa ui.css + inicio.css do SINAL: usa as mesmas variáveis e formas */
+:root{--cor:var(--violet)}html{font-size:112%}html.grande{font-size:138%}[hidden]{display:none!important}
+body.dp{font-family:var(--font);background:var(--bg);color:var(--ink);max-width:560px;margin:0 auto;padding:16px 16px 120px;line-height:1.5}
+.dp header,.dp .hero{background:linear-gradient(135deg,var(--violet),var(--cor));color:#fff;border-radius:var(--r-xl);padding:22px;margin-bottom:14px;box-shadow:var(--shadow)}
+.dp h1{font-size:1.55rem;font-weight:800;margin:0;letter-spacing:-.03em;color:inherit}.dp h2{font-size:1.1rem;font-weight:800;margin:26px 2px 12px}
+.dp .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px;margin:12px 0;overflow-wrap:anywhere}
+.dp .card>h2{margin-top:6px}.dp label{display:block;margin:0 0 12px;font-weight:700;font-size:.9rem}
+.dp input,.dp select,.dp textarea{display:block;box-sizing:border-box;width:100%;min-height:52px;margin-top:5px;padding:12px 14px;border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.dp button{box-sizing:border-box;width:100%;min-height:54px;margin-top:8px;padding:12px;border:0;border-radius:18px;background:var(--violet);color:#fff;font:800 1rem var(--font);cursor:pointer}
+.dp button.sec{background:var(--violet-soft);color:var(--ink)}.dp button.verde{background:var(--ok)}.dp #novo{min-height:68px;font-size:1.1rem}
+.dp .op{display:block;box-sizing:border-box;width:100%;text-align:left;padding:16px;margin:10px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--cor);border-radius:var(--r-md);box-shadow:var(--shadow);font-weight:600}
+.dp .nums{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.dp .nums>*{margin:0;padding:16px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);font-weight:600;font-size:.85rem}
+.dp .nums b{display:block;font-size:1.9rem;color:var(--violet)}
+.dp .chips{display:flex;flex-wrap:wrap;gap:6px}.dp .chips button{width:auto;min-height:44px;font-size:.85rem}
+.dp nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100% - 24px),460px);display:flex;gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow)}
+.dp nav button{margin:0;background:transparent;color:var(--dim);font-size:.82rem}.dp nav button.on{background:var(--violet-soft);color:var(--ink)}
+.dp .chips .on{background:var(--violet);color:#fff}
+.dp progress{width:100%;height:8px;accent-color:var(--violet)}.dp img{max-width:100%;border-radius:14px;margin-top:8px}.dp .logo{width:64px;height:64px;object-fit:cover;margin:0 0 10px}
+.dp summary{font-weight:800;min-height:40px;cursor:pointer}.dp small{color:var(--dim)}
+.dp dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);width:min(520px,92vw)}
+.selo{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800;background:var(--violet-soft);color:var(--ink)}
+.selo.aguardando{background:var(--warn-soft);color:var(--warn)}.selo.concluido{background:var(--ok-soft);color:var(--ok)}
+.dp main{min-height:0;padding:0;margin:0}.dp nav button.sec{background:transparent;color:var(--dim)}.dp nav button.sec.on{background:var(--violet-soft);color:var(--ink)}
