@@ -1,1 +1,11 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solicitação — SINAL</title><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/inicio.css"><link rel="stylesheet" href="/dep.css"><body class="dp"><header><h1 id="nome">Carregando…</h1></header><main></main><script type="module" src="/departamento.js"></script>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solicitação — SINAL</title><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/inicio.css"><link rel="stylesheet" href="/dep.css"><body class="dp"><div class="topbar ini-top"><div class="brand"><span class="avatar-btn" id="avatar">S</span><div class="ini-quem"><h1 id="nome">Carregando…</h1><p class="ini-data" id="sub">Pedidos para a Mídia</p></div></div></div><main></main><script>
+var falha = "";
+addEventListener("error", function (e) { falha = e.message || ("arquivo não carregou: " + (e.target && e.target.src)); }, true);
+addEventListener("unhandledrejection", function (e) { falha = String(e.reason); });
+setTimeout(function () {
+  var n = document.getElementById("nome");
+  if (n.textContent !== "Carregando…") return;
+  n.textContent = "Não foi possível abrir";
+  document.querySelector("main").textContent = "Mande um print para a Mídia. Motivo: " + (falha || "o banco de dados não respondeu (tente abrir no Chrome ou Safari)");
+}, 10000);
+</script><script type="module" src="/departamento.js"></script>

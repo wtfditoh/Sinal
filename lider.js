@@ -4,9 +4,11 @@ import { auth, AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, formulario, resumo, recentes, STATUS, conversa, zap, updateDoc, arrayRemove } from "./dep.js";
 let convite;
-if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#app-box").hidden = true;
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#instalar").hidden = true;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); convite = e; });
-$("#instalar").onclick = () => {
+$("#instalar").onclick = (e) => {
+  e.preventDefault();
+  $("#ajuda").hidden = !!convite;
   if (convite) { convite.prompt(); convite = null; return; }
   $("#ajuda").textContent = /iPhone|iPad/.test(navigator.userAgent)
     ? "No iPhone, abra esta página no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”."
@@ -35,13 +37,20 @@ onAuthStateChanged(auth, (user) => {
   if (!user || iniciado) return;
   iniciado = true;
 exigirLogin(async (u) => {
-  if (u.papel !== "lider") return location.replace("/inicio.html");
+  if (u.papel !== "lider") {
+    // Antes mandava para o app principal; agora explica e deixa trocar de conta
+    $("#painel").innerHTML = `<div class="card"><h2>Você está com a conta da equipe</h2><p>Esta área é só da liderança. Saia e entre com o nome e a senha do líder.</p><button>Sair e trocar de conta</button></div>`;
+    $("#painel button").onclick = async () => { await signOut(auth); location.reload(); };
+    return;
+  }
+  $("#saudacao").textContent = "A paz do Senhor, " + String(u.nome).split(" ")[0];
+  $("#avatar").textContent = String(u.nome)[0].toUpperCase();
   const d = (await getDoc(doc(db, "departamentos", u.departamento))).data();
   if (!d?.ativo) return ($("#nome").textContent = "Departamento indisponível");
   $("#nome").textContent = d.nome;
   document.documentElement.style.setProperty("--cor", d.cor);
   document.documentElement.style.setProperty("--cor2", d.cor2 || d.cor);
-  if (d.logo) { $("#logo").src = d.logo; $("#logo").hidden = false; }
+  if (d.logo) $("#avatar").innerHTML = `<img src="${esc(d.logo)}" alt="">`;
   $("#dados").innerHTML = `<p><b>${esc(d.nome)}</b></p><p>Líder: ${esc(d.lider) || "—"}<br>Vice: ${esc(d.vice) || "—"}<br>Contato: ${esc(d.whatsapp) || "—"}</p>`;
   $("#compartilhar").onclick = () => zap(`Faça seu pedido à Mídia (${d.nome}): ${location.origin}/departamento/${u.departamento}`);
   const GRUPOS = { todos: ["📋 Todos"], espera: ["⏳ Aguardando", "aguardando", "visualizado"], producao: ["🎨 Em andamento", "producao"], respondido: ["💬 Respondidos", "respondido"], concluido: ["✅ Concluídos", "concluido"] };
@@ -57,6 +66,9 @@ exigirLogin(async (u) => {
     $("#nums").innerHTML = Object.entries(GRUPOS).slice(1).map(([g, [n]]) => `<button class="sec" data-g="${g}"><b>${lista(g).length}</b>${n}</button>`).join("");
     $("#chips").innerHTML = Object.entries(GRUPOS).map(([g, [n]]) => `<button class="sec ${g === filtro ? "on" : ""}" data-g="${g}">${n}</button>`).join("");
     $("#lista").innerHTML = lista(filtro).map((p) => `<button class="op" data-id="${p.id}"><b>${esc(p.titulo)}</b><br>${STATUS[p.status]}${p.material ? " · 🎁 material pronto" : ""}<br><small>${esc(p.tipo)}</small></button>`).join("") || `<div class="card">Nenhum pedido aqui ainda.</div>`;
+    const u1 = pedidos.find((x) => x.status !== "concluido") || pedidos[0];
+    $("#destaque").dataset.id = u1?.id || "";
+    $("#destaque").innerHTML = u1 ? `<span class="proximo-culto-label">${STATUS[u1.status]}</span><div class="proximo-culto-nome">${esc(u1.titulo)}</div><div class="proximo-culto-sub">${esc(u1.tipo)} · toque para acompanhar</div><progress max="4" value="${{ aguardando: 1, visualizado: 2, respondido: 2, producao: 3, concluido: 4 }[u1.status]}"></progress>` : `<span class="proximo-culto-label">Comece aqui</span><div class="proximo-culto-nome">Precisa de uma arte ou foto?</div><div class="proximo-culto-sub">Toque em “Fazer pedido” logo abaixo.</div>`;
     const p = pedidos.find((x) => x.id === aberto);
     if (!p) return;
     const material = /^https?:\/\//.test(p.material) ? p.material : "";
@@ -70,10 +82,13 @@ exigirLogin(async (u) => {
     if (!id) return;
     aba("detalhe"); aberto = id; mostrar(); parar = conversa($("#chat"), id, "lider");
   };
+  $("#destaque").onclick = () => { const id = $("#destaque").dataset.id; if (!id) return; aba("detalhe"); aberto = id; mostrar(); parar = conversa($("#chat"), id, "lider"); };
+  $("#verlista").onclick = (e) => { e.preventDefault(); aba("pedidos"); };
+  $("#verdep").onclick = (e) => { e.preventDefault(); aba("depto"); };
   $("#volta").onclick = () => aba("pedidos");
-  document.querySelector("nav").onclick = (e) => e.target.dataset.aba && aba(e.target.dataset.aba);
-  const fechar = () => { $("main").innerHTML = ""; $("#novo").hidden = $("#visao").hidden = false; };
-  $("#novo").onclick = () => { $("#novo").hidden = $("#visao").hidden = true; formulario($("main"), u.departamento, true, fechar); };
+  document.querySelector("nav").onclick = (e) => { const n = e.target.closest("[data-aba]")?.dataset.aba; if (n) aba(n); };
+  const fechar = () => { $("main").innerHTML = ""; $("#destaque").hidden = $("#visao").hidden = false; };
+  $("#novo").onclick = (e) => { e.preventDefault(); $("#destaque").hidden = $("#visao").hidden = true; formulario($("main"), u.departamento, true, fechar); };
   aba("inicio");
   const avisos = $("#avisos"), recado = (t) => (avisos.querySelector("p").textContent = t);
   if (window.Notification?.permission === "granted") avisos.hidden = true;

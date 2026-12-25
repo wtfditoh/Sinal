@@ -11,7 +11,7 @@ else {
   document.documentElement.style.setProperty("--cor", d.cor);
   const abrir = () => formulario($("main"), slug, false, inicio);
   function inicio() {
-    $("main").innerHTML = `<button>➕ Fazer um pedido</button><div class="card"><b>📲 Líder, baixe o app para acompanhar</b><p>Com sua conta, você vê as respostas e também manda fotos.</p><a href="/lider.html">Baixar o app</a></div>`;
+    $("main").innerHTML = `<section class="ini-hero"><span class="proximo-culto-label">${d.nome.replace(/</g, "")}</span><div class="proximo-culto-nome">Precisa de arte, foto ou vídeo?</div><div class="proximo-culto-sub">Faça seu pedido em poucos passos.</div><button>Fazer um pedido</button></section><div class="card"><b>É líder? Acompanhe pelo app</b><p>Veja as respostas e mande fotos.</p><a class="botao" href="/lider.html">Abrir área da liderança</a></div>`;
     $("main").querySelector("button").onclick = abrir;
   }
   inicio();

@@ -19,6 +19,8 @@ const mensagem = (p) => [`A paz do Senhor, ${depDe(p.dep).lider || "liderança"}
   `\nAcompanhe pelo app: ${location.origin}/lider.html?p=${p.id}`, "", "_Equipe de Mídia_"].filter((l, i) => l || i === 1).join("\n");
 const arquivos = {};
 function mostrar() {
+  // não apaga o que a Mídia está digitando quando chega atualização
+  if (document.activeElement?.matches("#lista textarea, #lista input, #lista select")) return;
   $("#nums").innerHTML = [["⏳ Novos", "aguardando", "visualizado"], ["🎨 Produzindo", "producao"], ["💬 Respondidos", "respondido"], ["✅ Concluídos", "concluido"]]
     .map(([n, ...s]) => `<div class="card"><b>${pedidos.filter((p) => s.includes(p.status)).length}</b>${n}</div>`).join("");
   $("#lista").innerHTML = pedidos.filter((p) => (!$("#fdep").value || p.dep === $("#fdep").value) && (!$("#fst").value || p.status === $("#fst").value) && (!$("#fdata").value || p.criadoEm?.toDate() >= new Date($("#fdata").value + "T00:00")))
