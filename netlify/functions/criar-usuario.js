@@ -5,7 +5,7 @@ function nomeParaEmail(nome) {
   return nome.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".") + "@sinal.app";
 }
 
-const PAPEIS = ["membro", "visitante", "admin"];
+const PAPEIS = ["membro", "visitante", "admin", "lider"];
 
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 200, headers: corsHeaders(), body: "" };
@@ -14,17 +14,18 @@ exports.handler = async (event) => {
   try {
     const quem = await exigirAdmin(event);
     const { auth, db } = init();
-    const { nome, senha, papel } = JSON.parse(event.body || "{}");
+    const { nome, senha, papel, departamento } = JSON.parse(event.body || "{}");
 
     if (!nome || !senha) return resposta(400, { erro: "Nome e senha são obrigatórios" });
     if (senha.length < 6) return resposta(400, { erro: "Senha deve ter pelo menos 6 caracteres" });
 
     const papelFinal = PAPEIS.includes(papel) ? papel : "membro";
+    if (papelFinal === "lider" && !/^[a-z0-9-]{2,40}$/.test(departamento || "")) return resposta(400, { erro: "Escolha o departamento" });
     const email = nomeParaEmail(nome);
 
     const userRecord = await auth.createUser({ email, password: senha, displayName: nome, disabled: false });
     await db.collection("usuarios").doc(userRecord.uid).set({
-      nome, papel: papelFinal, criadoEm: FieldValue.serverTimestamp(), criadoPor: quem.nome || quem.uid
+      nome, papel: papelFinal, ...(papelFinal === "lider" ? { departamento } : {}), criadoEm: FieldValue.serverTimestamp(), criadoPor: quem.nome || quem.uid
     });
     return resposta(200, { sucesso: true, uid: userRecord.uid, email });
   } catch (erro) {

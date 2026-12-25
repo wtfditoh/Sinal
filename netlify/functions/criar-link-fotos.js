@@ -9,7 +9,7 @@ exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return { statusCode: 405, headers, body: JSON.stringify({ erro: "Use POST." }) };
   try {
     const quem = await exigirUsuario(event);
-    if (quem.papel === "visitante") throw new HttpErro(403, "Sem permissão.");
+    if (["visitante", "lider"].includes(quem.papel)) throw new HttpErro(403, "Sem permissão.");
     const corpo = JSON.parse(event.body || "{}");
     const cultoId = String(corpo.cultoId || "").trim();
     const acao = ["obter", "criar", "desativar"].includes(corpo.acao) ? corpo.acao : "obter";

@@ -55,7 +55,7 @@ exports.handler = async (event) => {
 
     const temToken = (event.headers.authorization || event.headers.Authorization || "").startsWith("Bearer ");
     if (temToken) {
-      await exigirUsuario(event); // membro/líder/admin logado
+      if ((await exigirUsuario(event)).papel === "lider") throw new HttpErro(403, "Sem permissão"); // equipe
     } else {
       // Caso público: líder acabou de responder o formulário (sem login).
       // Só aceita se a solicitação existe, foi respondida há pouco e ainda não notificou.
@@ -85,7 +85,7 @@ exports.handler = async (event) => {
 
     usuarios.forEach((doc) => {
       const dados = doc.data();
-      if (dados.push?.token) {
+      if (dados.push?.token && dados.papel !== "lider") {
         tokens.push(dados.push.token);
       }
     });
