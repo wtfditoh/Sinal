@@ -19,19 +19,21 @@ exports.handler = async (event) => {
     const authHeader = event.headers.authorization || event.headers.Authorization || "";
     const criado = pedido.criadoEm && typeof pedido.criadoEm.toMillis === "function" ? pedido.criadoEm.toMillis() : 0;
     const recente = criado && Date.now() - criado <= 15 * 60 * 1000;
+    const mensagem = tipo === "mensagem";
     if (authHeader.startsWith("Bearer ")) {
       const usuario = await exigirUsuario(event);
       if (usuario.papel === "lider") {
         const perfil = await db.collection("usuarios").doc(usuario.uid).get();
         if (!perfil.exists || perfil.data().departamento !== pedido.dep) throw new HttpErro(403, "Sem permissão para este departamento");
-      } else if (usuario.papel !== "admin" && !recente) {
+      } else if (mensagem || (usuario.papel !== "admin" && !recente)) {
         throw new HttpErro(403, "Pedido fora da janela de notificação");
       }
-    } else if (!recente) {
-      throw new HttpErro(403, "Pedido fora da janela de notificação");
+    } else if (!recente || mensagem) {
+      throw new HttpErro(403, "É necessário estar autenticado para avisar sobre uma mensagem");
     }
 
-    if (pedido.notificacaoMidiaEm) return resposta(200, { enviados: 0, duplicado: true });
+    // O aviso inicial do pedido é enviado uma única vez; mensagens posteriores geram novos avisos.
+    if (!mensagem && pedido.notificacaoMidiaEm) return resposta(200, { enviados: 0, duplicado: true });
     const usuarios = await db.collection("usuarios").get();
     const tokens = [...new Set(usuarios.docs.flatMap((d) => {
       const u = d.data();
@@ -44,14 +46,14 @@ exports.handler = async (event) => {
       const r = await getMessaging().sendEachForMulticast({
         tokens,
         notification: {
-          title: "📥 Nova solicitação de departamento",
+          title: mensagem ? "💬 Nova mensagem da liderança" : "📥 Nova solicitação de departamento",
           body: `${String(pedido.titulo || tipo || "Novo pedido").slice(0, 100)} · ${String(pedido.dep || "Departamento")}`
         },
-        webpush: { notification: { icon: `${SITE}/icon-192.png`, badge: `${SITE}/icon-192.png` }, fcmOptions: { link: `${SITE}/central-midia.html` } }
+        webpush: { notification: { icon: `${SITE}/icon-192.png`, badge: `${SITE}/icon-192.png` }, fcmOptions: { link: `${SITE}/central-midia.html${mensagem ? `?p=${encodeURIComponent(pedidoId)}` : ""}` } }
       });
       enviados = r.successCount;
     }
-    await ref.update({ notificacaoMidiaEm: new Date(), notificacaoMidiaEnviados: enviados });
+    if (!mensagem) await ref.update({ notificacaoMidiaEm: new Date(), notificacaoMidiaEnviados: enviados });
     return resposta(200, { enviados });
   } catch (erro) {
     return tratarErro(erro);
