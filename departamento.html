@@ -1,14 +1,31 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#5B3DF5"><meta name="robots" content="noindex">
-  <title>Solicitações do departamento · SINAL</title>
-  <link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/inicio.css"><link rel="stylesheet" href="/dep.css"><link rel="stylesheet" href="/central-midia.css">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Pedido para a Mídia · SINAL</title>
+<meta name="theme-color" content="#5B3DF5"/>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/icon-192.png"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/ui.css"/>
+<link rel="stylesheet" href="/dep.css"/>
 </head>
-<body class="dp dp-public-page">
-  <header class="dp-public-top"><a href="/" aria-label="SINAL"><span class="dp-public-mark">S</span><span><b>SINAL</b><small>IEADERN Parque Verde</small></span></a><div><b id="nome">Carregando departamento…</b><small>Central de solicitações</small></div></header>
-  <main id="publicMain"><div class="cm-empty">Carregando informações do departamento…</div></main>
-  <script type="module" src="/departamento.js"></script>
+<body class="dp">
+<div class="dp-splash" id="carregando"><img src="/logo-sinal.svg" alt="" width="84" height="84"><b>Abrindo…</b></div>
+<main id="pagina" hidden>
+  <header class="dp-hero" id="hero"></header>
+  <div class="dp-corpo" id="corpo"></div>
+</main>
+<main id="erro" hidden><div class="dp-tela-aviso"><span class="big" id="erroEmoji">🔗</span><h1 id="erroTitulo"></h1><p id="erroTexto"></p><button class="dp-btn" id="erroBotao" hidden>Tentar de novo</button></div></main>
+<script>
+/* se o aplicativo não carregar (internet ruim), não deixa a tela eternamente em "Abrindo…" */
+setTimeout(function () {
+  var s = document.getElementById("carregando");
+  if (s && !s.hidden) s.innerHTML = '<b style="font-size:1.1rem">Não conseguiu carregar</b><button onclick="location.reload()" style="margin-top:8px;min-height:50px;padding:0 24px;border:0;border-radius:99px;background:#fff;color:#3A22C9;font:800 1rem sans-serif">Tentar de novo</button>';
+}, 15000);
+</script>
+<script type="module" src="/departamento.js"></script>
 </body>
 </html>

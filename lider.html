@@ -1,145 +1,69 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#5B3DF5">
-  <title>SINAL — Área do departamento</title>
-  <link rel="manifest" href="/manifest-lider.json">
-  <link rel="icon" href="/icon-192.png">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ui.css">
-  <link rel="stylesheet" href="/inicio.css">
-  <link rel="stylesheet" href="/dep.css">
-  <link rel="stylesheet" href="/lider-dashboard.css">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>SINAL Líder</title>
+<meta name="theme-color" content="#5B3DF5"/>
+<meta name="description" content="Peça artes, fotos e vídeos para a Equipe de Mídia da sua igreja, direto do celular."/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="SINAL Líder"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="manifest" href="/manifest-lider.json"/>
+<link rel="icon" href="/icon-192.png"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/ui.css"/>
+<link rel="stylesheet" href="/nav.css"/>
+<link rel="stylesheet" href="/dep.css"/>
+<script>
+/* guarda o convite de instalação o quanto antes (o navegador só avisa uma vez) */
+window.__convite = null;
+addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__convite = e; dispatchEvent(new Event("convite")); });
+addEventListener("appinstalled", function () { window.__convite = null; dispatchEvent(new Event("convite")); });
+</script>
 </head>
-<body class="dp page-lider">
-  <a class="skip-link" href="#inicio">Pular para o conteúdo</a>
-  <div class="app-shell leader-shell">
-    <header class="topbar ini-top leader-topbar">
-      <div class="brand">
-        <span class="avatar-btn leader-avatar" id="avatar" aria-hidden="true">S</span>
-        <div class="ini-quem">
-          <h1 id="saudacao">SINAL</h1>
-          <p class="ini-data" id="nome">Área da liderança</p>
-        </div>
-      </div>
-      <span class="leader-brand-mark" aria-label="SINAL">SINAL</span>
-    </header>
+<body class="dp">
+<div class="dp-splash" id="carregando"><img src="/logo-sinal.svg" alt="" width="84" height="84"><b>SINAL Líder</b></div>
 
-    <p id="ajuda" class="leader-notice" role="status" hidden></p>
-
-    <form id="entrar" class="leader-login" hidden>
-      <div class="leader-login-mark"><img src="/logo-sinal-roxo.svg" alt="SINAL"></div>
-      <span class="leader-eyebrow">ACESSO DO DEPARTAMENTO</span>
-      <h2>Que bom ter você por aqui.</h2>
-      <p>Entre com os dados de acesso fornecidos pela equipe de Mídia.</p>
-      <label class="leader-field"><span>Nome de acesso</span><input name="nome" autocomplete="username" placeholder="Seu nome de usuário" required></label>
-      <label class="leader-field"><span>Senha</span><input name="senha" type="password" autocomplete="current-password" placeholder="Sua senha" required></label>
-      <button class="btn btn-primary leader-login-submit" type="submit">Entrar no SINAL</button>
-      <p class="leader-login-error" role="alert"></p>
-      <small class="leader-login-foot">SINAL · IEADERN Parque Verde</small>
+<!-- ENTRADA (quem ainda não entrou) -->
+<main id="entrada" hidden>
+  <header class="dp-hero">
+    <div class="dp-top"><span class="dp-avatar" style="background:none;border:0"><img src="/logo-sinal.svg" alt=""></span>
+      <div class="dp-quem"><b class="marca-letras" aria-label="SINAL"><i style="--i:0">S</i><i style="--i:1">I</i><i style="--i:2">N</i><i style="--i:3">A</i><i style="--i:4">L</i></b><small>Líder</small></div></div>
+    <h1>Pedidos para a Mídia, direto do celular</h1>
+    <p>Peça artes, fotos e vídeos e acompanhe tudo por aqui.</p>
+  </header>
+  <div class="dp-corpo">
+    <form class="dp-card" id="formEntrar" novalidate>
+      <h2>Entrar</h2>
+      <p style="margin:0 0 14px">Use o nome e a senha que a Equipe de Mídia te passou.</p>
+      <label class="dp-campo"><span>Seu nome de acesso</span><input name="nome" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="Ex.: ana.souza"></label>
+      <label class="dp-campo"><span>Senha</span><div class="dp-senha"><input name="senha" type="password" autocomplete="current-password" required><button type="button" id="verSenha">Mostrar</button></div></label>
+      <p class="dp-erro" id="erroEntrar" role="alert" hidden></p>
+      <button class="dp-btn" id="btnEntrar" type="submit">Entrar</button>
     </form>
-
-    <section id="painel" class="leader-panel" hidden>
-      <section id="inicio" class="leader-view">
-        <main class="leader-main">
-          <div class="leader-page-intro">
-            <span class="leader-eyebrow">ESPAÇO DO DEPARTAMENTO</span>
-            <h2>Seu departamento, organizado.</h2>
-            <p>Acompanhe os pedidos e mantenha a comunicação com a Mídia em um só lugar.</p>
-          </div>
-
-          <section class="ini-hero destaque leader-feature" id="destaque" role="button" tabindex="0" aria-label="Acompanhar solicitação em destaque">
-            <span class="proximo-culto-label">Seus pedidos</span>
-            <div class="proximo-culto-nome">Carregando suas solicitações…</div>
-            <div class="proximo-culto-sub">Um instante.</div>
-          </section>
-
-          <div class="leader-primary-actions">
-            <button class="btn btn-primary" id="novo" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Fazer nova solicitação
-            </button>
-            <button class="btn leader-secondary-action" id="verlista" type="button">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-              Ver meus pedidos
-            </button>
-          </div>
-
-          <section class="leader-section" aria-labelledby="resumoTitulo">
-            <div class="leader-section-heading">
-              <div><span class="leader-eyebrow">ACOMPANHAMENTO</span><h2 id="resumoTitulo">Resumo dos pedidos</h2></div>
-              <button class="leader-text-link" id="verlista2" type="button">Ver todos</button>
-            </div>
-            <div id="nums" class="dp-nums leader-stats"></div>
-          </section>
-
-          <section class="leader-section" id="leaderRecentes">
-            <div class="leader-section-heading">
-              <div><span class="leader-eyebrow">MOVIMENTAÇÕES</span><h2>Solicitações recentes</h2></div>
-            </div>
-            <div class="leader-recent-hint"><span class="leader-live-dot"></span> As atualizações aparecem automaticamente aqui.</div>
-          </section>
-
-          <section id="avisos" class="leader-notification-card">
-            <div class="leader-notification-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div>
-            <div class="leader-notification-copy"><b>Receba avisos da Mídia</b><p>Ative as notificações para saber quando houver uma resposta ou atualização.</p><p class="leader-notification-status" role="status"></p></div>
-            <button id="ativar" class="btn leader-notification-button" type="button">Ativar</button>
-          </section>
-
-          <section class="leader-section leader-tools" id="visao">
-            <div class="leader-section-heading"><div><span class="leader-eyebrow">SEU ESPAÇO</span><h2>Acesso rápido</h2></div></div>
-            <div class="dp-atalhos leader-shortcuts">
-              <button class="dp-atalho" id="verdep" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg></i><b>Meu departamento</b><small>Informações e link de solicitação</small></button>
-              <button class="dp-atalho" id="instalar" type="button"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg></i><b>Instalar o SINAL</b><small>Acesse direto pela tela do celular</small></button>
-            </div>
-          </section>
-          <main id="pedidoHost" aria-live="polite"></main>
-        </main>
-      </section>
-
-      <section id="pedidos" class="leader-view" hidden>
-        <main class="leader-main">
-          <div class="leader-page-intro compact"><span class="leader-eyebrow">DEPARTAMENTO</span><h2>Meus pedidos</h2><p>Acompanhe cada solicitação enviada à equipe de Mídia.</p></div>
-          <div id="chips" class="dp-chips leader-filters"></div>
-          <div id="lista" class="dp-lista leader-request-list"></div>
-          <button class="btn btn-primary leader-list-new" id="novoLista" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nova solicitação</button>
-        </main>
-      </section>
-
-      <section id="detalhe" class="leader-view" hidden>
-        <main class="leader-main">
-          <button id="volta" class="leader-back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Voltar aos pedidos</button>
-          <div id="info" class="leader-detail-info"></div>
-          <div id="chat" class="dp-card dp-chat leader-chat"></div>
-        </main>
-      </section>
-
-      <section id="depto" class="leader-view" hidden>
-        <main class="leader-main">
-          <div class="leader-page-intro compact"><span class="leader-eyebrow">SEU ESPAÇO</span><h2>Meu departamento</h2><p>Informações e acesso público para enviar solicitações à Mídia.</p></div>
-          <div id="dados" class="dp-card leader-department-card"></div>
-          <div class="leader-department-actions">
-            <button id="compartilhar" class="btn btn-primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Compartilhar link</button>
-            <button id="letra" class="btn leader-secondary-action" type="button">Aumentar texto</button>
-            <button id="sair" class="btn leader-logout" type="button">Sair da conta</button>
-          </div>
-        </main>
-      </section>
-
-      <nav class="bottom-nav leader-bottom-nav" aria-label="Navegação do departamento">
-        <div class="bottom-nav-inner">
-          <button class="nav-item on" data-aba="inicio" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span class="nav-label">Início</span></button>
-          <button class="nav-item" data-aba="pedidos" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="nav-label">Pedidos</span></button>
-          <button class="nav-item" data-aba="depto" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg><span class="nav-label">Departamento</span></button>
-        </div>
-      </nav>
+    <section class="dp-card" id="cardInstalar" hidden>
+      <h2>📲 Tenha o app no celular</h2>
+      <p>Abre direto da tela inicial, sem digitar endereço, e avisa quando a Mídia responder.</p>
+      <button class="dp-btn sec" id="btnInstalar" type="button" style="margin-top:14px">Baixar o app</button>
     </section>
+    <p style="text-align:center;font-size:.84rem;color:var(--faint);margin:4px 12px">Ainda não tem acesso? Fale com a Equipe de Mídia da sua igreja.</p>
   </div>
-  <script type="module" src="/lider.js"></script>
+</main>
+
+<!-- APP (depois de entrar) -->
+<div id="app" hidden>
+  <header class="dp-hero" id="hero"></header>
+  <div class="dp-corpo" id="vista"></div>
+  <nav class="bottom-nav" id="dock" aria-label="Navegação"><div class="bottom-nav-inner">
+    <a class="nav-item active" data-aba="inicio" href="#" aria-label="Início"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="nav-label">Início</span></a>
+    <a class="nav-item" data-aba="pedidos" href="#" aria-label="Pedidos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 13h6M9 17h4"/></svg><span class="nav-label">Pedidos</span><span class="notif-dot" id="dotPedidos"></span></a>
+    <a class="nav-item nav-criar" data-aba="novo" href="#" aria-label="Novo pedido"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="nav-label">Novo</span></a>
+    <a class="nav-item" data-aba="depto" href="#" aria-label="Meu departamento"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="8" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.9M16 4.1a4 4 0 0 1 0 7.8"/></svg><span class="nav-label">Depto</span></a>
+  </div></nav>
+</div>
+<script type="module" src="/lider.js"></script>
 </body>
 </html>

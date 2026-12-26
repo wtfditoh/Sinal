@@ -1,219 +1,185 @@
+// Central da Mídia: a equipe vê os pedidos dos departamentos, responde, atualiza o andamento e gerencia departamentos e contas de líder.
 import { exigirLogin } from "./auth.js";
 import { chamarFuncao } from "./api.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
-import {
-  db, doc, setDoc, updateDoc, collection, onSnapshot, serverTimestamp,
-  arrayUnion, conversa, zap, $, esc, STATUS, resumo, recentes
-} from "./dep.js";
+import { prepararFoto } from "./foto-upload.js";
+import { AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
+import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, corValida, TIPOS } from "./dep.js";
 
-let deps = [], pedidos = [], pararConversa = null, slugEditando = null;
-const $all = (s, r = document) => [...r.querySelectorAll(s)];
-const opcoes = (itens, valor = "") => itens.map(([v, t]) => `<option value="${esc(v)}" ${v === valor ? "selected" : ""}>${esc(t)}</option>`).join("");
-const linkDep = (slug) => `${location.origin}/departamento/${encodeURIComponent(slug)}`;
-const depDe = (slug) => deps.find((d) => d.id === slug) || {};
-const FRASES = {
-  aguardando: "Recebemos o seu pedido e já vamos analisar. 🙌",
-  visualizado: "A equipe de Mídia já visualizou seu pedido. 👀",
-  respondido: "A equipe de Mídia respondeu sua solicitação. 💬",
-  producao: "Seu pedido está em produção. 🎨",
-  concluido: "Seu pedido foi concluído! ✨"
+let deps = [], pedidos = [], lideres = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
+let pedidoDaNotificacao = new URLSearchParams(location.search).get("p");
+const GRUPOS = {
+  abertos: (p) => p.status !== "concluido", novos: (p) => p.status === "aguardando",
+  andamento: (p) => ["visualizado", "respondido", "producao"].includes(p.status), concluidos: (p) => p.status === "concluido", todos: () => true
 };
-const arquivos = new Map();
+const NOME = { abertos: "Em aberto", novos: "Novos", andamento: "Em andamento", concluidos: "Concluídos", todos: "Todos" };
+const depDe = (id) => deps.find((d) => d.id === id) || { id, nome: id };
+const linkDe = (id) => `${location.origin}/departamento/${id}`;
+const logoLogin = (n) => n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".");
+const slugar = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+const PRESETS = ["#5B3DF5", "#0E9F77", "#D6335A", "#C9760A", "#2B7BE4", "#7A3DB8", "#0F766E", "#B42318"];
+const clarear = (hex) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.28).toString(16).padStart(2, "0")).join("");
+const avisar = (pedidoId, aviso) => chamarFuncao("notificar-lider", { pedidoId, aviso }).catch(() => {});
 
-function toast(msg) {
-  const el = document.createElement("div"); el.className = "dp-toast"; el.textContent = msg;
-  document.body.append(el); setTimeout(() => el.remove(), 2800);
-}
-function abrir(id) { const d = document.getElementById(id); if (d && !d.open) d.showModal(); }
-function fechar(id) { const d = document.getElementById(id); if (d?.open) d.close(); }
-function feedback(id, msg = "") { const el = $(id); el.textContent = msg; el.hidden = !msg; }
-function dataPt(v) { return v ? String(v).split("-").reverse().join("/") : ""; }
-
-function renderStats() {
-  const total = pedidos.length;
-  const qtd = (s) => pedidos.filter((p) => s.includes(p.status)).length;
-  $("#nums").innerHTML = [
-    ["Total", total, "Solicitações recebidas"],
-    ["Aguardando", qtd(["aguardando", "visualizado"]), "Precisam de atenção"],
-    ["Em produção", qtd(["producao"]), "Em andamento"],
-    ["Concluídos", qtd(["concluido"]), "Pedidos finalizados"]
-  ].map(([t, n, d]) => `<article class="cm-stat"><span class="cm-stat-label">${t}</span><b>${n}</b><small>${d}</small></article>`).join("");
-}
-function renderDeps() {
-  const el = $("#deps");
-  if (!deps.length) { el.innerHTML = `<div class="cm-empty">Nenhum departamento cadastrado. Comece criando o primeiro.</div>`; return; }
-  el.innerHTML = deps.map((d) => {
-    const logo = d.logo && /^https:\/\//i.test(d.logo) ? `<img src="${esc(d.logo)}" alt="">` : esc((d.nome || "D").slice(0, 1).toUpperCase());
-    const link = linkDep(d.id);
-    const vinculo = d.liderUid ? `Acesso vinculado${d.lider ? ` · ${esc(d.lider)}` : ""}` : (d.lider ? `Líder: ${esc(d.lider)} · acesso ainda não criado` : "Acesso do líder não configurado");
-    return `<article class="cm-dep-card">
-      <div class="cm-dep-top"><div class="cm-dep-logo">${logo}</div><div class="cm-dep-title"><b>${esc(d.nome)}</b><small>${esc(d.id)}</small></div><span class="cm-status ${d.ativo ? "" : "off"}">${d.ativo ? "Ativo" : "Inativo"}</span></div>
-      <div class="cm-dep-meta"><span>${vinculo}</span><span>${d.vice ? `Vice-líder: ${esc(d.vice)}` : "Sem vice-líder cadastrado"}</span>${d.whatsapp ? `<span>WhatsApp: ${esc(d.whatsapp)}</span>` : ""}</div>
-      <a class="cm-dep-link" href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a>
-      <div class="cm-actions"><button class="primary" type="button" data-acao="editar" data-slug="${esc(d.id)}">Editar</button><button type="button" data-acao="copiar" data-slug="${esc(d.id)}">Copiar link</button><button type="button" data-acao="whatsapp" data-slug="${esc(d.id)}">WhatsApp</button><button type="button" data-acao="conta" data-slug="${esc(d.id)}">${d.liderUid ? "Novo acesso" : "Criar acesso"}</button></div>
-    </article>`;
-  }).join("");
-}
-function atualizarFiltros() {
-  const atual = $("#fdep").value;
-  $("#fdep").innerHTML = opcoes([["", "Todos os departamentos"], ...deps.map((d) => [d.id, d.nome])], atual);
-  const conta = $("#conta").elements.departamento;
-  const selecionado = conta.value;
-  conta.innerHTML = opcoes(deps.filter((d) => d.ativo).map((d) => [d.id, d.nome]), selecionado);
-}
-function renderPedidos() {
-  renderStats();
-  const filtroDep = $("#fdep").value, filtroStatus = $("#fst").value, desde = $("#fdata").value;
-  const filtrados = pedidos.filter((p) => {
-    const data = p.criadoEm?.toDate?.();
-    return (!filtroDep || p.dep === filtroDep) && (!filtroStatus || p.status === filtroStatus) && (!desde || (data && data >= new Date(`${desde}T00:00:00`)));
-  });
-  const el = $("#lista");
-  if (!filtrados.length) { el.innerHTML = `<div class="cm-empty">Nenhuma solicitação encontrada com esses filtros.</div>`; return; }
-  el.innerHTML = filtrados.map((p) => {
-    const dep = depDe(p.dep);
-    const status = STATUS[p.status] || "Status desconhecido";
-    const data = p.criadoEm?.toDate?.().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) || "Agora";
-    return `<form class="cm-request" data-id="${esc(p.id)}">
-      <div class="cm-request-head"><div><b>${esc(p.titulo || "Solicitação sem título")}</b><small>${esc(dep.nome || p.dep)} · ${esc(data)} · ${esc(p.tipo || "Pedido")}</small></div><span class="cm-pill ${esc(p.status)}">${esc(status)}</span></div>
-      <div class="cm-request-detail">${resumo(p)}</div>
-      <div class="cm-request-controls"><label class="cm-field">Status<select name="status">${opcoes(Object.entries(STATUS), p.status)}</select></label><label class="cm-field">Link do material<input name="material" type="url" maxlength="500" placeholder="https://" value="${esc(p.material || "")}"></label><label class="cm-field cm-span-2">Resposta para a liderança<textarea name="resposta" maxlength="1000" rows="2" placeholder="Escreva uma resposta ou orientação…">${esc(p.resposta || "")}</textarea></label></div>
-      <div class="cm-request-buttons"><button class="save" type="submit">Salvar alterações</button><button type="button" data-acao="conversa" data-id="${esc(p.id)}">Abrir conversa</button><button type="button" data-acao="whatsapp-pedido" data-id="${esc(p.id)}">Avisar no WhatsApp</button><label><input type="file" accept="image/*" data-arte="${esc(p.id)}" hidden><span class="cm-request-buttons button">Anexar arte</span></label><button type="button" data-acao="compartilhar-arte" data-id="${esc(p.id)}" ${arquivos.has(p.id) ? "" : "hidden"}>Compartilhar arte</button></div>
-    </form>`;
-  }).join("");
-}
-
-exigirLogin((usuario) => {
-  if (usuario.papel !== "admin") { location.replace("/inicio.html"); return; }
-
-  $("#fst").innerHTML = opcoes([["", "Todos os status"], ...Object.entries(STATUS)]);
-  onSnapshot(collection(db, "departamentos"), (snap) => {
-    deps = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
-    atualizarFiltros(); renderDeps(); renderPedidos();
-  }, (err) => { console.error(err); $("#deps").innerHTML = `<div class="cm-empty">Não foi possível carregar os departamentos. Confira as regras do Firestore.</div>`; });
-  onSnapshot(collection(db, "pedidosDep"), (snap) => { pedidos = recentes(snap); renderPedidos(); }, (err) => { console.error(err); $("#lista").innerHTML = `<div class="cm-empty">Não foi possível carregar as solicitações. Confira sua conexão e as regras do Firestore.</div>`; });
+exigirLogin((u) => {
+  if (u.papel !== "admin") return location.replace("/inicio.html");
+  onSnapshot(collection(db, "departamentos"), (s) => { deps = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR")); desenhar(); }, () => toast("Não foi possível carregar os departamentos."));
+  onSnapshot(collection(db, "pedidosDep"), (s) => {
+    pedidos = recentes(s); desenhar(); aberta?.atualizar();
+    if (pedidoDaNotificacao && pedidos.some((p) => p.id === pedidoDaNotificacao)) {
+      const id = pedidoDaNotificacao; pedidoDaNotificacao = null; abrirPedido(id);
+      history.replaceState(history.state, "", "/central-midia.html");
+    }
+  }, () => toast("Não foi possível carregar os pedidos."));
+  onSnapshot(query(collection(db, "usuarios"), where("papel", "==", "lider")), (s) => { lideres = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (aba === "deps") desenhar(); });
 });
 
-$("#novoDep").onclick = () => {
-  const f = $("#dep"); f.reset(); slugEditando = null; f.elements.slug.readOnly = false; f.elements.slug.value = ""; f.elements.ativo.checked = true;
-  $("#depTitulo").textContent = "Novo departamento"; feedback("#depErro"); abrir("depDlg");
-};
-$("#deps").onclick = async (e) => {
-  const b = e.target.closest("[data-acao]"); if (!b) return;
-  const d = depDe(b.dataset.slug); if (!d.id) return;
-  if (b.dataset.acao === "editar") {
-    const f = $("#dep"); slugEditando = d.id;
-    for (const k of ["nome", "lider", "vice", "whatsapp", "cor", "cor2"]) f.elements[k].value = d[k] || (k === "cor" ? "#5b3df5" : k === "cor2" ? "#42d6b0" : "");
-    f.elements.slug.value = d.id; f.elements.slug.readOnly = true; f.elements.ativo.checked = d.ativo !== false; f.elements.arquivo.value = "";
-    $("#depTitulo").textContent = `Editar ${d.nome}`; feedback("#depErro"); abrir("depDlg");
-  }
-  if (b.dataset.acao === "copiar") {
-    try { await navigator.clipboard.writeText(linkDep(d.id)); toast("Link copiado!"); }
-    catch { prompt("Copie o link do departamento:", linkDep(d.id)); }
-  }
-  if (b.dataset.acao === "whatsapp") zap(`A paz do Senhor! 🙏\n\nAgora os pedidos de arte, foto e vídeo do departamento *${d.nome}* podem ser enviados por este link:\n${linkDep(d.id)}\n\n_Equipe de Mídia_`, d.whatsapp);
-  if (b.dataset.acao === "conta") {
-    const f = $("#conta"); f.reset(); f.elements.departamento.value = d.id; f.elements.tipoAcesso.value = d.liderUid ? "vice" : "lider"; feedback("#contaErro"); abrir("contaDlg");
-  }
-};
-
-$("#dep").onsubmit = async (e) => {
-  e.preventDefault(); const f = e.currentTarget, btn = f.querySelector('[type="submit"]');
-  feedback("#depErro"); btn.disabled = true; btn.textContent = "Salvando…";
-  try {
-    const slug = f.elements.slug.value.trim().toLowerCase();
-    if (!/^[a-z0-9-]{2,40}$/.test(slug)) throw new Error("Use apenas letras minúsculas, números e hífen no identificador.");
-    const existente = deps.find((d) => d.id === slug);
-    if (existente && slugEditando !== slug && !confirm("Já existe um departamento com esse identificador. Deseja atualizar os dados dele?")) return;
-    if (slugEditando && slugEditando !== slug) throw new Error("O identificador de um departamento existente não pode ser alterado.");
-    const dados = Object.fromEntries(["nome", "lider", "vice", "whatsapp", "cor", "cor2"].map((k) => [k, f.elements[k].value.trim()]));
-    if (!dados.nome) throw new Error("Informe o nome do departamento.");
-    const arquivo = f.elements.arquivo.files?.[0];
-    if (arquivo) {
-      if (arquivo.size > 6 * 1024 * 1024) throw new Error("A logo precisa ter até 6 MB.");
-      const up = await uploadImagemSinal(arquivo); if (!up?.success || !up?.data?.url) throw new Error("Não foi possível enviar a logo.");
-      dados.logo = up.data.url;
-    }
-    await setDoc(doc(db, "departamentos", slug), {
-      ...dados, ativo: f.elements.ativo.checked,
-      ...(existente ? {} : { criadoEm: serverTimestamp() }), atualizadoEm: serverTimestamp()
-    }, { merge: true });
-    fechar("depDlg"); slugEditando = null; toast("Departamento salvo com sucesso.");
-  } catch (err) { console.error(err); feedback("#depErro", err.message || "Não foi possível salvar o departamento."); }
-  finally { btn.disabled = false; btn.textContent = "Salvar departamento"; }
-};
-
-$("#conta").onsubmit = async (e) => {
-  e.preventDefault(); const f = e.currentTarget, btn = f.querySelector('[type="submit"]');
-  feedback("#contaErro"); btn.disabled = true; btn.textContent = "Criando acesso…";
-  const dados = Object.fromEntries(new FormData(f));
-  try {
-    const d = depDe(dados.departamento); if (!d.id || !d.ativo) throw new Error("Escolha um departamento ativo.");
-    const resposta = await chamarFuncao("criar-usuario", { nome: dados.nome.trim(), senha: dados.senha, papel: "lider", departamento: d.id });
-    const resultado = await resposta.json().catch(() => ({}));
-    if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.erro || "Não foi possível criar a conta.");
-    try {
-      const vinculo = { uid: resultado.uid, nome: dados.nome.trim(), tipo: dados.tipoAcesso || "lider", criadoEm: Date.now() };
-      const atualizacao = { lideres: arrayUnion(vinculo), atualizadoEm: serverTimestamp() };
-      if ((dados.tipoAcesso || "lider") === "lider" && !d.liderUid) {
-        atualizacao.lider = dados.nome.trim(); atualizacao.liderUid = resultado.uid; atualizacao.liderLogin = dados.nome.trim();
-      }
-      if (dados.tipoAcesso === "vice" && !d.vice) atualizacao.vice = dados.nome.trim();
-      await updateDoc(doc(db, "departamentos", d.id), atualizacao);
-    } catch (err) { console.warn("Conta criada, mas o cadastro do departamento não foi atualizado:", err); }
-    f.reset(); fechar("contaDlg");
-    toast("Acesso do líder criado.");
-    if (confirm("A conta foi criada. Deseja preparar o envio dos dados de acesso pelo WhatsApp do departamento?")) {
-      zap(`A paz do Senhor, ${dados.nome.trim()}! 🙏\n\nSeu acesso à área da liderança do SINAL está pronto.\n\nAcesse: ${location.origin}/lider.html\nNome de acesso: ${dados.nome.trim()}\nSenha inicial: ${dados.senha}\n\nGuarde esses dados em segurança e altere a senha quando essa opção estiver disponível.\n\n_Equipe de Mídia_`, d.whatsapp);
-    }
-  } catch (err) { console.error(err); feedback("#contaErro", err.message || "Erro ao criar acesso."); }
-  finally { btn.disabled = false; btn.textContent = "Criar acesso"; }
-};
-
-$("#fdep").onchange = $("#fst").onchange = $("#fdata").onchange = renderPedidos;
-$("#lista").addEventListener("submit", async (e) => {
-  const f = e.target.closest("form[data-id]"); if (!f) return;
-  e.preventDefault(); const id = f.dataset.id, antes = pedidos.find((p) => p.id === id); if (!antes) return;
-  const dados = Object.fromEntries(new FormData(f));
-  const atualizacao = { status: dados.status, resposta: dados.resposta.trim(), material: dados.material.trim(), atualizadoEm: serverTimestamp() };
-  if (antes.status !== dados.status) atualizacao.historico = arrayUnion({ s: dados.status, em: Date.now() });
-  const b = f.querySelector('[type="submit"]'); b.disabled = true; b.textContent = "Salvando…";
-  try {
-    await updateDoc(doc(db, "pedidosDep", id), atualizacao);
-    const aviso = atualizacao.material && atualizacao.material !== (antes.material || "") ? "material" : antes.status !== dados.status ? dados.status : atualizacao.resposta !== (antes.resposta || "") ? "respondido" : null;
-    if (aviso && aviso !== "aguardando") chamarFuncao("notificar-lider", { pedidoId: id, aviso }).catch(() => {});
-    toast("Solicitação atualizada.");
-  } catch (err) { console.error(err); toast("Não foi possível salvar. Confira as permissões do Firestore."); }
-  finally { b.disabled = false; b.textContent = "Salvar alterações"; }
-});
-
-$("#lista").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-acao]"); if (!b) return;
-  const id = b.dataset.id, p = pedidos.find((x) => x.id === id); if (!p) return;
+// ---------- telas ----------
+function desenhar() {
+  const novos = pedidos.filter(GRUPOS.novos).length;
+  $("#hero").innerHTML = `<div class="dp-top" style="padding-left:56px"><div class="dp-quem"><b class="brand-name">SINAL</b><small>Equipe de Mídia</small></div></div><h1>Central da Mídia</h1><p>${novos ? `${novos} ${novos === 1 ? "pedido novo esperando" : "pedidos novos esperando"} resposta` : "Tudo em dia por aqui 🎉"}</p>`;
+  $("#corpo").innerHTML = `<div class="dp-seg" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>${aba === "pedidos" ? listaPedidos() : listaDeps()}`;
+}
+function listaPedidos() {
+  const base = pedidos.filter((p) => !fDep || p.dep === fDep), lista = base.filter(GRUPOS[fSt]);
+  if (!deps.length && !pedidos.length) return `<div class="dp-vazio dp-card"><span>🏛️</span><b>Comece criando um departamento</b><p>Cada departamento ganha um link para pedir e uma conta de líder.</p><button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button></div>`;
+  return `<div class="dp-nums"><button class="dp-num" data-st="novos"><b>${pedidos.filter(GRUPOS.novos).length}</b><span>Novos</span></button><button class="dp-num" data-st="andamento"><b>${pedidos.filter(GRUPOS.andamento).length}</b><span>Em andamento</span></button></div>
+    <div class="dp-chips">${Object.keys(GRUPOS).map((k) => `<button class="${fSt === k ? "on" : ""}" data-st="${k}">${NOME[k]} (${base.filter(GRUPOS[k]).length})</button>`).join("")}</div>
+    <label class="dp-campo" style="margin:0"><select id="selDep" aria-label="Departamento"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label>
+    ${lista.length ? `<div class="dp-lista">${lista.map(itemPedido).join("")}</div>` : `<div class="dp-vazio dp-card"><span>${pedidos.length ? "🔎" : "📭"}</span><b>${pedidos.length ? "Nada nessa lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Mude o filtro para ver os outros pedidos." : "Compartilhe o link de um departamento para os pedidos começarem a chegar."}</p></div>`}`;
+}
+function itemPedido(p) {
   const d = depDe(p.dep);
-  if (b.dataset.acao === "conversa") {
-    pararConversa?.(); $("#pedidoInfo").innerHTML = `<div class="cm-request-head"><div><b>${esc(p.titulo)}</b><small>${esc(d.nome || p.dep)}</small></div><span class="cm-pill ${esc(p.status)}">${esc(STATUS[p.status] || p.status)}</span></div>${resumo(p)}`;
-    pararConversa = conversa($("#pedidoChat"), id, "midia", () => chamarFuncao("notificar-lider", { pedidoId: id, aviso: "mensagem" }).catch(() => {})); abrir("pedidoDlg");
-    if (p.status === "aguardando") updateDoc(doc(db, "pedidosDep", id), { status: "visualizado", historico: arrayUnion({ s: "visualizado", em: Date.now() }), atualizadoEm: serverTimestamp() }).catch(console.warn);
-  }
-  if (b.dataset.acao === "whatsapp-pedido") {
-    const frase = FRASES[p.status] || "A equipe de Mídia atualizou seu pedido.";
-    zap(`A paz do Senhor, ${d.lider || "liderança"}! 🙏\n\n${frase}\n\n📌 *${p.titulo}*\nAcompanhe pelo SINAL: ${location.origin}/lider.html?p=${id}\n\n_Equipe de Mídia_`, d.whatsapp);
-  }
-  if (b.dataset.acao === "compartilhar-arte") {
-    const file = arquivos.get(id); if (!file) return;
-    const share = { files: [file], text: `${p.titulo}\n${location.origin}/lider.html?p=${id}` };
-    if (navigator.canShare?.({ files: [file] })) navigator.share(share).catch(() => {});
-    else toast("Este navegador não permite compartilhar a imagem diretamente. Baixe e anexe no WhatsApp.");
-  }
+  return `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></span>${p.status === "aguardando" ? `<i class="dp-novo" aria-label="Novo"></i>` : ""}</button>`;
+}
+function listaDeps() {
+  return `<button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button>
+    ${deps.length ? `<div class="dp-lista">${deps.map((d) => {
+      const lids = lideres.filter((l) => l.departamento === d.id), abertos = pedidos.filter((p) => p.dep === d.id && p.status !== "concluido").length;
+      return `<div class="dp-card" style="--cor:${corValida(d.cor)}"><div class="dp-dep"><span class="dp-ico" style="width:54px;height:54px">${d.logo ? `<img src="${esc(d.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : "👥"}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${d.ativo === false ? "⏸️ Desativado" : abertos ? `${abertos} em aberto` : "Sem pedidos em aberto"}</small></div></div>
+        <p style="margin:12px 0 0;font-size:.85rem">${lids.length ? `🔑 Acesso: ${lids.map((l) => esc(l.nome)).join(", ")}` : "Nenhum líder com acesso ainda."}</p>
+        <div class="dp-acoes"><button class="dp-btn sec peq" data-acao="conta" data-d="${esc(d.id)}">＋ Conta de líder</button><button class="dp-btn sec peq" data-acao="link" data-d="${esc(d.id)}">Copiar link</button><button class="dp-btn contorno peq" data-acao="editar" data-d="${esc(d.id)}">Editar</button></div></div>`;
+    }).join("")}</div>` : `<div class="dp-vazio dp-card"><span>🏛️</span><b>Nenhum departamento ainda</b><p>Crie o primeiro para gerar o link de pedidos.</p></div>`}`;
+}
+
+// ---------- toques da tela principal ----------
+$("#corpo").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao]"); if (!t) return;
+  if (t.dataset.aba) { aba = t.dataset.aba; return desenhar(); }
+  if (t.dataset.st) { fSt = t.dataset.st; aba = "pedidos"; return desenhar(); }
+  if (t.dataset.p) return abrirPedido(t.dataset.p);
+  const a = t.dataset.acao, d = t.dataset.d;
+  if (a === "novo-dep") return abrirDep(null);
+  if (a === "editar") return abrirDep(d);
+  if (a === "conta") return abrirConta(d);
+  if (a === "link") navigator.clipboard.writeText(linkDe(d)).then(() => toast("Link copiado!"), () => toast(linkDe(d)));
 });
-$("#lista").addEventListener("change", (e) => {
-  const id = e.target.dataset.arte, file = e.target.files?.[0]; if (!id || !file) return;
-  if (!file.type.startsWith("image/")) { toast("Escolha uma imagem."); return; }
-  if (file.size > 12 * 1024 * 1024) { toast("A imagem precisa ter até 12 MB."); return; }
-  arquivos.set(id, file);
-  const form = e.target.closest("form"); const botao = form?.querySelector(`[data-acao="compartilhar-arte"][data-id="${CSS.escape(id)}"]`); if (botao) botao.hidden = false;
-  toast("Imagem pronta para compartilhar.");
-});
-$all("[data-fechar]").forEach((b) => b.addEventListener("click", () => fechar(b.dataset.fechar)));
-$("#pedidoDlg").addEventListener("close", () => { pararConversa?.(); pararConversa = null; $("#pedidoChat").innerHTML = ""; });
+$("#corpo").addEventListener("change", (e) => { if (e.target.id === "selDep") { fDep = e.target.value; desenhar(); } });
+
+// ---------- pedido: ver, responder, atualizar ----------
+function mensagem(p, antes) {
+  const d = depDe(p.dep), partes = [`Olá! Sobre o pedido "${p.titulo}" (${d.nome}):`, { respondido: "Temos uma resposta sobre o seu pedido. 💬", producao: "Seu pedido já está em produção. 🎨", concluido: "Seu pedido ficou pronto! ✅", visualizado: "Já vimos o seu pedido. 👀" }[p.status] || ""];
+  if (p.resposta) partes.push(p.resposta); if (p.material) partes.push(`🎁 Material: ${p.material}`);
+  return partes.filter(Boolean).join("\n");
+}
+function abrirPedido(id) {
+  const p0 = pedidos.find((p) => p.id === id); if (!p0) return;
+  let status = p0.status === "aguardando" ? "visualizado" : p0.status, parar = null;
+  const s = abrirSheet({ titulo: p0.titulo, aoFechar: () => { parar?.(); aberta = null; }, html: `
+    <div id="pdInfo" class="dp-card"></div>
+    <form class="dp-card" id="pdForm"><h2>Andamento</h2>
+      <div class="dp-status" style="margin-top:10px">${Object.entries(STATUS).map(([k, v]) => `<button type="button" data-s="${k}" class="${status === k ? "on" : ""}">${v}</button>`).join("")}</div>
+      <label class="dp-campo" style="margin-top:14px"><span>Resposta para o líder</span><textarea name="resposta" maxlength="1000" placeholder="Ex.: Recebemos! Entregamos até sexta."></textarea></label>
+      <label class="dp-campo"><span>Link do material pronto</span><input name="material" type="url" inputmode="url" placeholder="https://"><small>Cole o link da arte, ou envie a imagem abaixo.</small></label>
+      <label class="dp-btn sec" style="margin-bottom:14px;cursor:pointer" id="rotArte">🖼️ Enviar imagem da arte<input id="arqArte" type="file" accept="image/*" hidden></label>
+      <p class="dp-erro" id="pdErro" hidden></p>
+      <button class="dp-btn" id="pdSalvar">Salvar e avisar o líder</button>
+      <button type="button" class="dp-btn verde" id="pdZap" style="margin-top:10px">Avisar pelo WhatsApp</button></form>
+    <div class="dp-card dp-chat" id="pdChat"></div>` });
+  const f = $("#pdForm", s.el); f.resposta.value = p0.resposta || ""; f.material.value = p0.material || "";
+  const atual = () => pedidos.find((p) => p.id === id);
+  const info = () => { const p = atual(); if (!p) return; const d = depDe(p.dep); $("#pdInfo", s.el).innerHTML = `<div class="dp-dep" style="margin-bottom:6px"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${quando(p.criadoEm)}${d.lider ? ` · Líder: ${esc(d.lider)}` : ""}</small></div><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></div>${resumo(p)}`; };
+  aberta = { atualizar: info }; info();
+  if (p0.status === "aguardando") { updateDoc(doc(db, "pedidosDep", id), { status: "visualizado", historico: arrayUnion({ s: "visualizado", em: Date.now() }), atualizadoEm: serverTimestamp() }).then(() => avisar(id, "visualizado")).catch(() => {}); }
+  parar = conversa($("#pdChat", s.el), id, "midia", () => avisar(id, "mensagem"));
+  $$("[data-s]", s.el).forEach((b) => (b.onclick = () => { status = b.dataset.s; $$("[data-s]", s.el).forEach((x) => x.classList.toggle("on", x === b)); }));
+  $("#arqArte", s.el).onchange = async (e) => {
+    const a = e.target.files[0]; e.target.value = ""; if (!a) return; const r = $("#rotArte", s.el);
+    r.firstChild.textContent = "⏳ Enviando imagem…";
+    try { const prep = await prepararFoto(a); const up = await uploadImagemSinal(prep.arquivo); f.material.value = up.data.url; toast("Imagem enviada! Toque em Salvar para avisar o líder."); }
+    catch (x) { $("#pdErro", s.el).textContent = x.message || "Não foi possível enviar a imagem."; $("#pdErro", s.el).hidden = false; }
+    r.firstChild.textContent = "🖼️ Enviar imagem da arte";
+  };
+  $("#pdZap", s.el).onclick = () => { const p = atual(); zap(mensagem({ ...p, status, resposta: f.resposta.value.trim(), material: f.material.value.trim() }), depDe(p.dep).whatsapp); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const p = atual(), b = $("#pdSalvar", s.el), erro = $("#pdErro", s.el); erro.hidden = true;
+    const material = f.material.value.trim(); if (material && !/^https?:\/\//i.test(material)) { erro.textContent = "O link do material precisa começar com http:// ou https://"; erro.hidden = false; return; }
+    const dados = { status, resposta: f.resposta.value.trim().slice(0, 1000), material: material.slice(0, 500) };
+    const aviso = dados.material && dados.material !== (p.material || "") ? "material" : p.status !== status && ["visualizado", "producao", "concluido", "respondido"].includes(status) ? status : dados.resposta !== (p.resposta || "") ? "respondido" : null;
+    if (p.status !== status) dados.historico = arrayUnion({ s: status, em: Date.now() });
+    b.disabled = true; b.textContent = "Salvando…";
+    try { await updateDoc(doc(db, "pedidosDep", id), { ...dados, atualizadoEm: serverTimestamp() }); if (aviso) avisar(id, aviso); toast(aviso ? "Salvo! O líder foi avisado." : "Salvo."); }
+    catch { erro.textContent = "Não foi possível salvar. Confira a internet."; erro.hidden = false; }
+    b.disabled = false; b.textContent = "Salvar e avisar o líder";
+  };
+}
+
+// ---------- departamento: criar e editar ----------
+function abrirDep(id) {
+  const d = id ? depDe(id) : {}, novo = !id; let cor = corValida(d.cor), logo = d.logo || "";
+  const s = abrirSheet({ titulo: novo ? "Novo departamento" : "Editar departamento", html: `<form id="fDep" class="dp-card">
+    <label class="dp-campo"><span>Nome do departamento</span><input name="nome" required maxlength="60" placeholder="Ex.: Jovens" value="${esc(d.nome || "")}"></label>
+    <label class="dp-campo"><span>Endereço do link</span><input name="slug" required pattern="[a-z0-9\\-]{2,40}" maxlength="40" value="${esc(d.id || "")}" ${novo ? "" : "readonly"}><small>${novo ? "Só letras minúsculas, números e hífen. Não dá para mudar depois." : "O link não pode ser mudado."}</small></label>
+    <div class="dp-dois"><label class="dp-campo"><span>Líder</span><input name="lider" maxlength="60" value="${esc(d.lider || "")}"></label><label class="dp-campo"><span>Vice</span><input name="vice" maxlength="60" value="${esc(d.vice || "")}"></label></div>
+    <label class="dp-campo"><span>WhatsApp do líder</span><input name="whatsapp" inputmode="tel" placeholder="(84) 90000-0000" value="${esc(d.whatsapp || "")}"></label>
+    <div class="dp-campo"><span>Logo</span><div class="dp-dep"><span class="dp-ico" id="logoPrev" style="width:64px;height:64px;overflow:hidden">${logo ? `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : "👥"}</span><label class="dp-btn sec peq" style="cursor:pointer">Escolher imagem<input id="arqLogo" type="file" accept="image/*" hidden></label></div></div>
+    <div class="dp-campo"><span>Cor do departamento</span><div class="dp-cores" id="cores">${PRESETS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" class="${c.toLowerCase() === cor.toLowerCase() ? "on" : ""}" aria-label="Cor ${c}"></button>`).join("")}</div></div>
+    <label class="dp-switch" style="margin-bottom:14px"><span>Recebendo pedidos</span><input type="checkbox" name="ativo" ${d.ativo === false ? "" : "checked"}></label>
+    <p class="dp-erro" id="erroDep" hidden></p><button class="dp-btn" id="salvarDep">Salvar departamento</button></form>` });
+  const f = $("#fDep", s.el);
+  if (novo) f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugar(f.nome.value); }, (f.slug.oninput = () => { f.slug.dataset.mexeu = "1"; });
+  $("#cores", s.el).onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; cor = b.dataset.c; $$("#cores button", s.el).forEach((x) => x.classList.toggle("on", x === b)); };
+  $("#arqLogo", s.el).onchange = async (e) => {
+    const a = e.target.files[0]; e.target.value = ""; if (!a) return; $("#logoPrev", s.el).textContent = "⏳";
+    try { const prep = await prepararFoto(a); logo = (await uploadImagemSinal(prep.arquivo)).data.url; $("#logoPrev", s.el).innerHTML = `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">`; }
+    catch { $("#logoPrev", s.el).textContent = "👥"; toast("Não foi possível enviar a logo."); }
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const erro = $("#erroDep", s.el), b = $("#salvarDep", s.el); erro.hidden = true;
+    const slug = f.slug.value.trim().toLowerCase(), nome = f.nome.value.trim();
+    if (!/^[a-z0-9-]{2,40}$/.test(slug)) { erro.textContent = "O endereço do link precisa ter de 2 a 40 letras minúsculas, números ou hífen."; erro.hidden = false; return; }
+    b.disabled = true; b.textContent = "Salvando…";
+    try {
+      if (novo && (await getDoc(doc(db, "departamentos", slug))).exists()) throw new Error("Já existe um departamento com esse endereço. Escolha outro.");
+      await setDoc(doc(db, "departamentos", slug), { nome, lider: f.lider.value.trim(), vice: f.vice.value.trim(), whatsapp: f.whatsapp.value.trim(), logo, cor, cor2: clarear(cor), ativo: f.ativo.checked, atualizadoEm: serverTimestamp() }, { merge: true });
+      toast("Departamento salvo!"); s.fechar();
+      if (novo) abrirConta(slug);
+    } catch (x) { erro.textContent = x.message || "Não foi possível salvar."; erro.hidden = false; b.disabled = false; b.textContent = "Salvar departamento"; }
+  };
+}
+
+// ---------- conta de líder ----------
+const senhaFacil = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789", v = crypto.getRandomValues(new Uint32Array(8)); return [...v].map((n) => a[n % a.length]).join(""); };
+function abrirConta(depId) {
+  const d = depDe(depId);
+  const s = abrirSheet({ titulo: `Conta de líder · ${d.nome}`, html: `<form id="fConta" class="dp-card">
+    <label class="dp-campo"><span>Nome da pessoa</span><input name="nome" required maxlength="60" placeholder="Ex.: Ana Souza" autocomplete="off"><small id="loginPrev">Ela vai entrar com o nome de acesso aqui.</small></label>
+    <label class="dp-campo"><span>Senha</span><div class="dp-senha"><input name="senha" required minlength="6" maxlength="40" value="${senhaFacil()}" autocomplete="off"><button type="button" id="gerar">Gerar</button></div><small>Mínimo 6 letras ou números. Anote para enviar.</small></label>
+    <p class="dp-erro" id="erroConta" hidden></p><button class="dp-btn" id="criarConta">Criar conta</button></form><div id="contaOk"></div>` });
+  const f = $("#fConta", s.el);
+  f.nome.oninput = () => { $("#loginPrev", s.el).innerHTML = f.nome.value.trim() ? `Nome de acesso: <b>${esc(logoLogin(f.nome.value))}</b>` : "Ela vai entrar com o nome de acesso aqui."; };
+  $("#gerar", s.el).onclick = () => { f.senha.value = senhaFacil(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = $("#criarConta", s.el), erro = $("#erroConta", s.el); erro.hidden = true; b.disabled = true; b.textContent = "Criando…";
+    const nome = f.nome.value.trim(), senha = f.senha.value;
+    try {
+      const r = await chamarFuncao("criar-usuario", { nome, senha, papel: "lider", departamento: depId }), dados = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(dados.erro || "Não foi possível criar a conta.");
+      const acesso = logoLogin(nome), texto = `Olá, ${nome.split(" ")[0]}! Seu acesso ao app *SINAL Líder* (${d.nome}) está pronto 🎉\n\n1) Abra no Chrome ou Safari: ${location.origin}/lider.html\n2) Entre com:\n   Nome: ${acesso}\n   Senha: ${senha}\n3) Toque em *Baixar o app* para ter o ícone no celular.`;
+      f.hidden = true;
+      $("#contaOk", s.el).innerHTML = `<div class="dp-card"><div class="dp-ok">Conta criada!</div><dl class="dp-dl"><div><dt>Nome de acesso</dt><dd><b>${esc(acesso)}</b></dd></div><div><dt>Senha</dt><dd><b>${esc(senha)}</b></dd></div></dl><div class="dp-acoes"><button class="dp-btn verde" id="zapConta">Enviar no WhatsApp</button><button class="dp-btn sec" id="copiarConta">Copiar mensagem</button></div></div>`;
+      $("#zapConta", s.el).onclick = () => zap(texto, d.whatsapp);
+      $("#copiarConta", s.el).onclick = () => navigator.clipboard.writeText(texto).then(() => toast("Mensagem copiada!"), () => toast("Não foi possível copiar."));
+    } catch (x) { erro.textContent = x.message; erro.hidden = false; b.disabled = false; b.textContent = "Criar conta"; }
+  };
+}

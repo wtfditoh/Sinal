@@ -1,185 +1,201 @@
-import { exigirLogin } from "./auth.js";
-import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
+// SINAL Líder — app instalável de cada departamento. Só enxerga os pedidos do próprio departamento.
 import { auth, AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, formulario, resumo, recentes, STATUS, conversa, zap, updateDoc, arrayRemove } from "./dep.js";
+import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
+import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, app, resumo, zap, conversa, formulario, avisarMidia, recentes } from "./dep.js";
 
-let convite;
-if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) $("#instalar").hidden = true;
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); convite = e; });
+let u = null, dep = null, pedidos = [], filtro = "todos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, vistos = {}, abriuLink = false;
+const GRUPOS = {
+  todos: () => true,
+  esperando: (p) => ["aguardando", "visualizado"].includes(p.status),
+  andamento: (p) => ["respondido", "producao"].includes(p.status),
+  concluidos: (p) => p.status === "concluido"
+};
+const NOME_FILTRO = { todos: "Todos", esperando: "Aguardando", andamento: "Em andamento", concluidos: "Concluídos" };
+const emailDe = (n) => n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".") + AUTH_DOMAIN_SUFFIX;
+const linkDep = () => `${location.origin}/departamento/${dep.id}`;
+const suportaAvisos = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
 
-$("#instalar").onclick = (e) => {
+// ---------- letras maiores (lembra a escolha) ----------
+const letra = (grande) => { document.documentElement.classList.toggle("grande", grande); try { localStorage.setItem("sinal_letra", grande ? "1" : "0"); } catch {} };
+try { letra(localStorage.getItem("sinal_letra") === "1"); } catch {}
+
+// ---------- telas de entrada e de aviso ----------
+function mostrar(qual) { $("#carregando").hidden = true; $("#entrada").hidden = qual !== "entrada"; $("#app").hidden = qual !== "app"; }
+function telaAviso({ emoji, titulo, texto, botoes = [] }) {
+  mostrar("entrada"); $("#entrada").hidden = false;
+  $("#entrada").innerHTML = `<div class="dp-tela-aviso"><span class="big">${emoji}</span><h1>${esc(titulo)}</h1><p>${texto}</p>${botoes.map((b) => `<button class="dp-btn ${b.cls || ""}" data-b="${b.id}">${esc(b.texto)}</button>`).join("")}</div>`;
+  $("#entrada").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) botoes.find((x) => x.id === b.dataset.b)?.fazer(); };
+}
+function mostrarEntrada() {
+  mostrar("entrada"); atualizarInstalar();
+  const nome = $("#formEntrar")?.elements.nome; try { if (nome && !nome.value) nome.value = localStorage.getItem("sinal_lider_nome") || ""; } catch {}
+}
+const ERROS = {
+  "auth/invalid-credential": "Nome ou senha não conferem. Confira e tente de novo.", "auth/user-not-found": "Nome ou senha não conferem. Confira e tente de novo.", "auth/wrong-password": "Nome ou senha não conferem. Confira e tente de novo.",
+  "auth/too-many-requests": "Muitas tentativas. Espere alguns minutos e tente de novo.", "auth/network-request-failed": "Sem internet. Confira a conexão e tente de novo.", "auth/user-disabled": "Seu acesso está bloqueado. Fale com a Equipe de Mídia."
+};
+$("#verSenha").onclick = (e) => { const c = $("#formEntrar").elements.senha; c.type = c.type === "password" ? "text" : "password"; e.target.textContent = c.type === "password" ? "Mostrar" : "Esconder"; };
+$("#formEntrar").onsubmit = async (e) => {
   e.preventDefault();
-  $("#ajuda").hidden = false;
-  if (convite) { convite.prompt(); convite = null; return; }
-  $("#ajuda").textContent = /iPhone|iPad/.test(navigator.userAgent)
-    ? "No iPhone, abra esta página no Safari, toque em Compartilhar e depois em ‘Adicionar à Tela de Início’."
-    : "Toque nos três pontinhos do navegador e depois em ‘Instalar app’ ou ‘Adicionar à tela inicial’.";
+  const f = e.target, nome = f.elements.nome.value.trim(), senha = f.elements.senha.value, erro = $("#erroEntrar"), b = $("#btnEntrar");
+  erro.hidden = true;
+  if (!nome || !senha) { erro.textContent = "Escreva o nome de acesso e a senha."; erro.hidden = false; return; }
+  b.disabled = true; b.textContent = "Entrando…";
+  try { await signInWithEmailAndPassword(auth, emailDe(nome), senha); try { localStorage.setItem("sinal_lider_nome", nome); } catch {} f.elements.senha.value = ""; }
+  catch (x) { erro.textContent = ERROS[x.code] || "Não foi possível entrar agora. Tente de novo."; erro.hidden = false; }
+  b.disabled = false; b.textContent = "Entrar";
 };
 
-$("#letra").onclick = () => document.documentElement.classList.toggle("grande");
-$("#sair").onclick = async () => {
-  if (window.Notification?.permission === "granted" && auth.currentUser) {
-    const t = await registrarTokenNotificacao(auth.currentUser).catch(() => null);
-    if (t) await updateDoc(doc(db, "usuarios", auth.currentUser.uid), { pushTokens: arrayRemove(t), push: null }).catch(() => {});
+// ---------- instalar o app (funciona antes de entrar) ----------
+function atualizarInstalar() {
+  const mostrarCard = !app.instalado;
+  const card = $("#cardInstalar");
+  if (card) card.hidden = !mostrarCard;
+  $$("[data-instalar]").forEach((b) => (b.hidden = app.instalado));
+}
+async function instalar() {
+  if (app.podeInstalar) { const ok = await app.instalar(); if (ok) toast("App instalado! Procure o ícone no celular."); atualizarInstalar(); return; }
+  abrirSheet({ titulo: "Como baixar o app", html: app.ajudaHtml() });
+}
+addEventListener("convite", atualizarInstalar); addEventListener("appinstalled", () => { atualizarInstalar(); toast("App instalado!"); });
+$("#btnInstalar").onclick = instalar;
+
+// ---------- sessão ----------
+onAuthStateChanged(auth, async (user) => {
+  desligar();
+  if (!user) { u = dep = null; return mostrarEntrada(); }
+  try {
+    const s = await getDoc(doc(db, "usuarios", user.uid)); const d = s.exists() ? s.data() : null;
+    if (!d) return telaAviso({ emoji: "🔒", titulo: "Conta não encontrada", texto: "Não achamos o seu cadastro. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
+    if (d.bloqueado) return telaAviso({ emoji: "🚫", titulo: "Acesso bloqueado", texto: "Fale com a Equipe de Mídia para liberar o seu acesso.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
+    if (d.papel !== "lider") return telaAviso({ emoji: "👋", titulo: "Essa conta é da equipe", texto: "Este aplicativo é só para líderes de departamento. Você pode usar o app da equipe.", botoes: [{ id: "eq", texto: "Abrir o app da equipe", fazer: () => location.replace("/inicio.html") }, { id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
+    u = { uid: user.uid, ...d };
+    if (!u.departamento) return telaAviso({ emoji: "🧩", titulo: "Falta ligar ao departamento", texto: "Sua conta ainda não está ligada a um departamento. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
+    const ds = await getDoc(doc(db, "departamentos", u.departamento));
+    if (!ds.exists() || ds.data().ativo === false) return telaAviso({ emoji: "⏸️", titulo: "Departamento desativado", texto: "Esse departamento não está recebendo pedidos no momento. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
+    dep = { id: ds.id, ...ds.data() }; aplicarCores(dep); iniciar();
+  } catch (e) {
+    telaAviso({ emoji: "📶", titulo: "Sem conexão", texto: "Não consegui abrir o app agora. Confira a internet e tente de novo.", botoes: [{ id: "t", texto: "Tentar de novo", fazer: () => location.reload() }] });
   }
-  await signOut(auth);
-  location.reload();
-};
+});
+async function sair() { desligar(); try { await signOut(auth); } catch {} location.replace("/lider.html"); }
+function desligar() { offPedidos?.(); offChat?.(); offPedidos = offChat = null; pedidos = []; abriuLink = false; }
 
-$("#entrar").onsubmit = async (e) => {
-  e.preventDefault();
-  const f = e.target;
-  const nome = f.elements.nome.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".");
-  const alerta = f.querySelector('[role="alert"]');
-  alerta.textContent = "";
-  const botao = f.querySelector('button[type="submit"]');
-  botao.disabled = true;
-  botao.textContent = "Entrando…";
-  try { await signInWithEmailAndPassword(auth, nome + AUTH_DOMAIN_SUFFIX, f.elements.senha.value); }
-  catch { alerta.textContent = "Nome ou senha não conferem. Tente de novo."; }
-  finally { botao.disabled = false; botao.textContent = "Entrar no SINAL"; }
-};
+function iniciar() {
+  mostrar("app"); history.replaceState({ v: "inicio" }, ""); vista = "inicio"; aberto = null;
+  let atalhoInicial = new URLSearchParams(location.search).get("novo") === "1" ? "novo" : (new URLSearchParams(location.search).get("aba") === "pedidos" ? "pedidos" : null);
+  try { vistos = JSON.parse(localStorage.getItem(`sinal_lider_vistos_${u.uid}`) || "null") ?? null; } catch { vistos = null; }
+  const primeiraVez = vistos === null; vistos = vistos || {};
+  if (suportaAvisos() && Notification.permission === "granted") { registrarTokenNotificacao(u).catch(() => {}); escutarNotificacoes(); }
+  offPedidos = onSnapshot(query(collection(db, "pedidosDep"), where("dep", "==", u.departamento)), (snap) => {
+    pedidos = recentes(snap);
+    if (primeiraVez && !Object.keys(vistos).length) { pedidos.forEach((p) => (vistos[p.id] = marca(p))); salvarVistos(); }
+    const link = new URLSearchParams(location.search).get("p");
+    if (link && !abriuLink && pedidos.some((p) => p.id === link)) { abriuLink = true; history.replaceState({ v: "inicio" }, "", "/lider.html"); ir("detalhe", link); return; }
+    if (atalhoInicial) { const destino = atalhoInicial; atalhoInicial = null; history.replaceState({ v: "inicio" }, "", "/lider.html"); ir(destino); return; }
+    desenhar();
+  }, () => { toast("Não foi possível atualizar os pedidos. Confira a internet."); });
+  desenhar();
+}
+const marca = (p) => String(p.atualizadoEm?.seconds || p.criadoEm?.seconds || 0);
+const salvarVistos = () => { try { localStorage.setItem(`sinal_lider_vistos_${u.uid}`, JSON.stringify(vistos)); } catch {} };
+const novidade = (p) => p.status !== "aguardando" && vistos[p.id] !== marca(p);
 
-navigator.serviceWorker?.register("/sw.js");
-let iniciado = false;
-onAuthStateChanged(auth, (user) => {
-  $("#entrar").hidden = !!user;
-  $("#painel").hidden = !user;
-  if (!user || iniciado) return;
-  iniciado = true;
+// ---------- navegação (o botão voltar do celular funciona) ----------
+function ir(v, id = null, empurrar = true) {
+  if (v === "novo") return novoPedido();
+  vista = v; aberto = id; if (v !== "detalhe") { offChat?.(); offChat = null; }
+  if (empurrar) history.pushState({ v, id }, "");
+  desenhar(); window.scrollTo(0, 0);
+}
+addEventListener("popstate", (e) => { if (!u || $$(".wz").length) return; const s = e.state || { v: "inicio" }; vista = s.v || "inicio"; aberto = s.id || null; if (vista !== "detalhe") { offChat?.(); offChat = null; } desenhar(); });
+$("#dock").addEventListener("click", (e) => { const a = e.target.closest("[data-aba]"); if (!a) return; e.preventDefault(); a.dataset.aba === vista || (a.dataset.aba === "pedidos" && vista === "detalhe" ? false : false); ir(a.dataset.aba); });
+function novoPedido() {
+  formulario(u.departamento, true, (enviado) => { if (enviado) { toast("Pedido enviado! A Mídia já foi avisada."); filtro = "todos"; ir("pedidos"); } });
+}
 
-  exigirLogin(async (u) => {
-    if (u.papel !== "lider") {
-      $("#painel").innerHTML = `<div class="leader-login"><h2>Esta área é exclusiva da liderança</h2><p>Você está conectado com uma conta da equipe. Saia e entre com o acesso do líder do departamento.</p><button class="btn btn-primary" id="trocarConta" type="button">Sair e trocar de conta</button></div>`;
-      $("#trocarConta").onclick = async () => { await signOut(auth); location.reload(); };
-      return;
-    }
+// ---------- desenho das telas ----------
+function topo(extra = "") {
+  const logo = dep.logo && /^https:\/\//.test(dep.logo) ? `<img src="${esc(dep.logo)}" alt="">` : esc((dep.nome || "?").trim().charAt(0).toUpperCase());
+  return `<div class="dp-top"><span class="dp-avatar">${logo}</span><div class="dp-quem"><b>${esc(dep.nome)}</b><small>${esc(u.nome || "")}</small></div>${extra}</div>`;
+}
+function desenhar() {
+  if (!u || !dep) return;
+  const ativa = vista === "detalhe" ? "pedidos" : vista;
+  $$("#dock [data-aba]").forEach((a) => a.classList.toggle("active", a.dataset.aba === ativa));
+  $("#dock").classList.add("pronta"); $("#dock").hidden = vista === "detalhe";
+  const novas = pedidos.filter(novidade).length; $("#dotPedidos").classList.toggle("active", novas > 0);
+  ({ inicio: telaInicio, pedidos: telaPedidos, detalhe: telaDetalhe, depto: telaDepto }[vista] || telaInicio)();
+}
+const etapas = (p) => { const n = ETAPA[p.status] || 1; return `<ol class="dp-etapas">${["Enviado", "Visto", "Em produção", "Pronto"].map((t, k) => `<li class="${k < n ? "feito" : ""} ${k === n - 1 ? "agora" : ""}">${t}</li>`).join("")}</ol>`; };
+const itemPedido = (p) => `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></span>${novidade(p) ? `<i class="dp-novo" aria-label="Novidade"></i>` : ""}</button>`;
 
-    $("#saudacao").textContent = "A paz do Senhor, " + String(u.nome || "").split(" ")[0];
-    $("#avatar").textContent = String(u.nome || "S")[0].toUpperCase();
+function telaInicio() {
+  const ultimo = pedidos[0], n = (g) => pedidos.filter(GRUPOS[g]).length;
+  const cardAvisos = suportaAvisos() && Notification.permission === "default" && !(ios && !app.instalado)
+    ? `<div class="dp-card"><h2>🔔 Quer ser avisado?</h2><p>A gente avisa no celular quando a Mídia responder ou terminar o seu pedido.</p><button class="dp-btn sec" data-acao="avisos" style="margin-top:12px">Ativar avisos</button></div>` : "";
+  $("#hero").innerHTML = `${topo()}<h1>A paz do Senhor, ${esc(primeiroNome(u.nome) || "líder")}!</h1><p>O que o seu departamento precisa da Mídia hoje?</p><button class="dp-btn claro" data-ir="novo">＋ Fazer um pedido</button>`;
+  $("#vista").innerHTML = `${cardAvisos}
+    ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : `<div class="dp-vazio dp-card"><span>📭</span><b>Nenhum pedido ainda</b><p>Peça uma arte, uma cobertura de fotos ou um vídeo. É rapidinho.</p><button class="dp-btn" data-ir="novo">Fazer o primeiro pedido</button></div>`}
+    ${pedidos.length ? `<div class="dp-nums"><button class="dp-num" data-filtro="esperando"><b>${n("esperando")}</b><span>Aguardando</span></button><button class="dp-num" data-filtro="andamento"><b>${n("andamento")}</b><span>Em andamento</span></button><button class="dp-num" data-filtro="concluidos"><b>${n("concluidos")}</b><span>Concluídos</span></button><button class="dp-num" data-filtro="todos"><b>${pedidos.length}</b><span>Todos os pedidos</span></button></div>` : ""}
+    <div class="dp-atalhos"><button class="dp-atalho" data-ir="novo"><i>🎨</i><b>Fazer pedido</b><small>Arte, foto ou vídeo</small></button><button class="dp-atalho" data-ir="pedidos"><i>📋</i><b>Meus pedidos</b><small>Acompanhe o andamento</small></button><button class="dp-atalho" data-ir="depto"><i>👥</i><b>Meu departamento</b><small>Link e configurações</small></button><button class="dp-atalho" data-instalar data-acao="instalar" ${app.instalado ? "hidden" : ""}><i>📲</i><b>Baixar o app</b><small>Abrir pela tela inicial</small></button></div>`;
+}
+function telaPedidos() {
+  const lista = pedidos.filter(GRUPOS[filtro]);
+  $("#hero").innerHTML = `${topo()}<h1>Meus pedidos</h1><p>${pedidos.length ? `${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"} do seu departamento` : "Nada por aqui ainda"}</p>`;
+  $("#vista").innerHTML = `<div class="dp-chips" role="tablist">${Object.keys(GRUPOS).map((k) => `<button class="${filtro === k ? "on" : ""}" data-filtro="${k}">${NOME_FILTRO[k]}${k !== "todos" ? ` (${pedidos.filter(GRUPOS[k]).length})` : ""}</button>`).join("")}</div>
+    ${lista.length ? `<div class="dp-lista">${lista.map(itemPedido).join("")}</div>` : `<div class="dp-vazio dp-card"><span>${pedidos.length ? "🔎" : "📭"}</span><b>${pedidos.length ? "Nada nesta lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Toque em outro filtro para ver os demais." : "Faça o seu primeiro pedido para a Mídia."}</p>${pedidos.length ? "" : `<button class="dp-btn" data-ir="novo">Fazer um pedido</button>`}</div>`}`;
+}
+function infoDetalhe(p) {
+  const marcos = [{ s: "aguardando", em: p.criadoEm?.toDate?.().getTime() }, ...(p.historico || [])].filter((h) => h.em);
+  $("#hero").innerHTML = `<div class="dp-top"><button class="dp-icone-topo" data-ir="pedidos" aria-label="Voltar">←</button><div class="dp-quem"><b>${esc(p.tipo)}</b><small>Pedido ${esc(p.id.slice(0, 6).toUpperCase())}</small></div></div><h1>${esc(p.titulo)}</h1><p><span class="dp-selo ${esc(p.status)}" style="background:rgba(255,255,255,.22);color:#fff">${STATUS[p.status] || ""}</span></p>${etapas(p)}`;
+  $("#detInfo").innerHTML = `
+    ${p.resposta ? `<div class="dp-card"><h2>💬 Resposta da Mídia</h2><p style="color:var(--ink);white-space:pre-wrap">${esc(p.resposta)}</p></div>` : ""}
+    ${/^https?:\/\//.test(p.material || "") ? `<div class="dp-card dp-material"><h2>🎁 Seu material está pronto</h2><a class="dp-btn" href="${esc(p.material)}" target="_blank" rel="noopener">Abrir o material</a><button class="dp-btn verde" data-acao="zap-material">Compartilhar no WhatsApp</button></div>` : ""}
+    <div class="dp-card"><h2>Seu pedido</h2>${resumo(p)}</div>
+    <div class="dp-card"><h2>Andamento</h2><ul class="dp-linha-tempo">${marcos.map((h) => `<li><span>${STATUS[h.s] || h.s}</span><small>${new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul></div>`;
+}
+function telaDetalhe() {
+  const p = pedidos.find((x) => x.id === aberto);
+  if (!p) { vista = "pedidos"; return telaPedidos(); }
+  if (!$("#detInfo")) { $("#vista").innerHTML = `<div id="detInfo" style="display:grid;gap:14px"></div><div class="dp-card dp-chat" id="detChat"></div>`; offChat?.(); offChat = conversa($("#detChat"), p.id, "lider", () => avisarMidia(p.id, "mensagem")); }
+  infoDetalhe(p); vistos[p.id] = marca(p); salvarVistos();
+}
+function telaDepto() {
+  const permissao = suportaAvisos() ? Notification.permission : "indisponivel";
+  const avisoTxt = { granted: "Ativados neste aparelho", denied: "Bloqueados. Libere nas configurações do navegador.", default: "Desativados", indisponivel: ios && !app.instalado ? "No iPhone, instale o app primeiro." : "Este navegador não recebe avisos." }[permissao];
+  $("#hero").innerHTML = `${topo()}<h1>Meu departamento</h1><p>Link, avisos e configurações da sua conta</p>`;
+  $("#vista").innerHTML = `
+    <div class="dp-card"><div class="dp-dep"><span class="dp-ico" style="width:56px;height:56px">${dep.logo ? `<img src="${esc(dep.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : "👥"}</span><div class="dp-dep-txt"><b>${esc(dep.nome)}</b><small>${[dep.lider && `Líder: ${dep.lider}`, dep.vice && `Vice: ${dep.vice}`].filter(Boolean).map(esc).join(" · ") || "Departamento"}</small></div></div></div>
+    <div class="dp-card"><h2>🔗 Link do departamento</h2><p>Quem tiver esse link consegue mandar pedidos para a Mídia em nome do seu departamento. Compartilhe só com a sua equipe.</p><div class="dp-campo" style="margin:12px 0 0"><input readonly value="${esc(linkDep())}" aria-label="Link do departamento"></div><div class="dp-acoes"><button class="dp-btn sec" data-acao="copiar">Copiar link</button><button class="dp-btn verde" data-acao="zap-link">Enviar no WhatsApp</button></div></div>
+    <div class="dp-card"><h2>Ajustes</h2>
+      <label class="dp-switch" style="margin-top:12px"><span>Letras maiores</span><input type="checkbox" id="chkLetra" ${document.documentElement.classList.contains("grande") ? "checked" : ""}></label>
+      <div class="dp-switch" style="margin-top:10px"><span>Avisos<br><small style="font-weight:500;color:var(--dim)">${avisoTxt}</small></span>${permissao === "default" ? `<button class="dp-btn peq" data-acao="avisos">Ativar</button>` : ""}</div>
+      <button class="dp-btn sec" data-instalar data-acao="instalar" style="margin-top:10px" ${app.instalado ? "hidden" : ""}>📲 Baixar o app</button></div>
+    <button class="dp-btn perigo" data-acao="sair">Sair da conta</button>`;
+  $("#chkLetra").onchange = (e) => letra(e.target.checked);
+}
 
-    let d;
-    try { d = (await getDoc(doc(db, "departamentos", u.departamento))).data(); }
-    catch { $("#nome").textContent = "Não foi possível carregar o departamento"; $("#ajuda").hidden = false; $("#ajuda").textContent = "Confira sua conexão e tente atualizar a página."; return; }
-    if (!d?.ativo) { $("#nome").textContent = "Departamento indisponível"; return; }
-
-    $("#nome").textContent = d.nome;
-    document.documentElement.style.setProperty("--cor", d.cor || "#5B3DF5");
-    document.documentElement.style.setProperty("--cor2", d.cor2 || d.cor || "#7C5CFF");
-    if (d.logo) $("#avatar").innerHTML = `<img src="${esc(d.logo)}" alt="">`;
-    $("#dados").innerHTML = `<div class="leader-department-heading">${d.logo ? `<img src="${esc(d.logo)}" alt="">` : `<span>${esc((d.nome || "D").slice(0, 1).toUpperCase())}</span>`}<div><b>${esc(d.nome)}</b><small>Departamento no SINAL</small></div></div><div class="leader-department-meta"><p><b>Líder</b><span>${esc(d.lider) || "—"}</span></p><p><b>Vice-líder</b><span>${esc(d.vice) || "—"}</span></p><p><b>Contato</b><span>${esc(d.whatsapp) || "—"}</span></p></div>`;
-    $("#compartilhar").onclick = () => zap(`Faça seu pedido à Mídia (${d.nome}): ${location.origin}/departamento/${u.departamento}`, d.whatsapp || "");
-
-    const GRUPOS = {
-      todos: ["Todos"],
-      espera: ["Aguardando", "aguardando", "visualizado"],
-      producao: ["Em produção", "producao"],
-      respondido: ["Respondidos", "respondido"],
-      concluido: ["Concluídos", "concluido"]
-    };
-    let pedidos = [], filtro = "todos", aberto = null, parar;
-
-    const aba = (n) => {
-      for (const id of ["inicio", "pedidos", "detalhe", "depto"]) $("#" + id).hidden = id !== n;
-      document.querySelectorAll(".leader-bottom-nav [data-aba]").forEach((b) => b.classList.toggle("on", b.dataset.aba === n));
-      if (n !== "detalhe") { aberto = null; parar?.(); parar = null; }
-      scrollTo(0, 0);
-    };
-    const lista = (g) => pedidos.filter((p) => g === "todos" || GRUPOS[g]?.includes(p.status));
-
-    function mostrar() {
-      const totais = [
-        ["espera", "Aguardando", pedidos.filter((p) => ["aguardando", "visualizado"].includes(p.status)).length],
-        ["producao", "Em produção", pedidos.filter((p) => p.status === "producao").length],
-        ["respondido", "Respondidos", pedidos.filter((p) => p.status === "respondido").length],
-        ["concluido", "Concluídos", pedidos.filter((p) => p.status === "concluido").length]
-      ];
-      $("#nums").innerHTML = totais.map(([g, n, qtd]) => `<button class="dp-num" type="button" data-g="${g}"><b>${qtd}</b><span>${n}</span></button>`).join("");
-      $("#chips").innerHTML = Object.entries(GRUPOS).map(([g, [n]]) => `<button type="button" class="${g === filtro ? "on" : ""}" data-g="${g}">${n}</button>`).join("");
-      $("#lista").innerHTML = lista(filtro).map((p) => `<button class="dp-item" type="button" data-id="${esc(p.id)}"><span class="dp-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M9 14h6M9 17h6"/></svg></span><span class="dp-item-txt"><b>${esc(p.titulo || "Solicitação sem título")}</b><small>${esc(p.tipo || "Pedido à Mídia")}${p.data ? ` · ${esc(p.data.split("-").reverse().join("/"))}` : ""}</small><small>${p.material ? "Material disponível · " : ""}${esc(STATUS[p.status] || "Em análise")}</small></span><span class="dp-selo ${esc(p.status || "aguardando")}">${esc(STATUS[p.status] || "Aguardando")}</span></button>`).join("") || `<div class="dp-vazio"><span>＋</span><b>Nenhuma solicitação por aqui</b><p>Quando você enviar um pedido à Mídia, ele aparecerá nesta lista.</p><button class="btn btn-primary" type="button" data-novo-pedido>Fazer uma solicitação</button></div>`;
-
-      const destaque = pedidos.find((x) => x.status !== "concluido") || pedidos[0];
-      $("#destaque").dataset.id = destaque?.id || "";
-      $("#destaque").setAttribute("aria-label", destaque ? `Acompanhar ${destaque.titulo}` : "Criar primeira solicitação");
-      $("#destaque").innerHTML = destaque
-        ? `<span class="proximo-culto-label">${esc(STATUS[destaque.status] || "Solicitação")}</span><div class="proximo-culto-nome">${esc(destaque.titulo || "Solicitação")}</div><div class="proximo-culto-sub">${esc(destaque.tipo || "Pedido à Mídia")} · toque para acompanhar</div><progress max="4" value="${{ aguardando: 1, visualizado: 2, respondido: 2, producao: 3, concluido: 4 }[destaque.status] || 1}"></progress>`
-        : `<span class="proximo-culto-label">Comece por aqui</span><div class="proximo-culto-nome">Vamos organizar suas próximas programações?</div><div class="proximo-culto-sub">Faça seu primeiro pedido e acompanhe tudo diretamente pelo SINAL.</div>`;
-
-      const recentesHtml = pedidos.slice(0, 3).map((p) => `<button class="leader-recent-item" type="button" data-id="${esc(p.id)}"><span class="leader-recent-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M9 14h6M9 17h6"/></svg></span><span class="leader-recent-text"><b>${esc(p.titulo || "Solicitação")}</b><small>${esc(p.tipo || "Pedido à Mídia")}</small></span><span class="leader-recent-status">${esc(STATUS[p.status] || "Aguardando")}</span><svg class="leader-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`).join("");
-      const recentesBox = $("#leaderRecentes");
-      $("#leaderRecentList")?.remove();
-      recentesBox.insertAdjacentHTML("beforeend", recentesHtml
-        ? `<div id="leaderRecentList" class="leader-recent-list">${recentesHtml}</div>`
-        : `<div id="leaderRecentList" class="leader-recent-empty"><b>Seu histórico começa aqui.</b><span>Assim que enviar uma solicitação, você poderá acompanhar as atualizações nesta área.</span></div>`);
-
-      const p = pedidos.find((x) => x.id === aberto);
-      if (!p) return;
-      const material = /^https?:\/\//.test(p.material || "") ? p.material : "";
-      const criado = p.criadoEm?.toDate ? p.criadoEm.toDate().toLocaleString("pt-BR") : "agora";
-      $("#info").innerHTML = `<section class="dp-card"><span class="dp-selo ${esc(p.status || "aguardando")}">${esc(STATUS[p.status] || "Aguardando")}</span><h2 class="leader-detail-title">${esc(p.titulo || "Solicitação")}</h2><p class="leader-detail-type">${esc(p.tipo || "Pedido à Mídia")}</p>${resumo(p)}${p.resposta ? `<div class="leader-answer"><b>Resposta da equipe de Mídia</b><p>${esc(p.resposta)}</p></div>` : ""}${material ? `<a class="btn btn-primary leader-material-link" href="${esc(material)}" target="_blank" rel="noopener">Abrir material pronto</a><button class="btn leader-secondary-action" id="enviar" type="button">Compartilhar no WhatsApp</button>` : ""}</section><section class="dp-card leader-history"><h3>Histórico da solicitação</h3><p>Enviado em ${esc(criado)}</p>${(p.historico || []).map((h) => `<p>${esc(STATUS[h.s] || h.s)} · ${new Date(h.em).toLocaleString("pt-BR")}</p>`).join("")}</section>`;
-      if (material) $("#enviar").onclick = () => zap(`${p.titulo}: ${material}`);
-    }
-
-    const abrirPedido = (id) => {
-      if (!id) return;
-      aba("detalhe"); aberto = id; mostrar();
-      parar = conversa($("#chat"), id, "lider");
-    };
-    const fecharFormulario = () => {
-      const host = $("#pedidoHost"); if (host) host.innerHTML = "";
-      $("#destaque").hidden = false;
-      $("#visao").hidden = false;
-    };
-    const abrirNovo = () => {
-      aba("inicio");
-      $("#destaque").hidden = true;
-      $("#visao").hidden = true;
-      formulario(u.departamento, true, fecharFormulario);
-    };
-
-    const escolher = (e) => {
-      const g = e.target.closest("[data-g]")?.dataset.g;
-      if (!g) return;
-      filtro = g; mostrar(); aba("pedidos");
-    };
-    $("#nums").onclick = $("#chips").onclick = escolher;
-    $("#lista").onclick = (e) => {
-      if (e.target.closest("[data-novo-pedido]")) return abrirNovo();
-      abrirPedido(e.target.closest("[data-id]")?.dataset.id);
-    };
-    $("#leaderRecentes").onclick = (e) => abrirPedido(e.target.closest("[data-id]")?.dataset.id);
-    $("#destaque").onclick = () => $("#destaque").dataset.id ? abrirPedido($("#destaque").dataset.id) : abrirNovo();
-    $("#destaque").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#destaque").click(); } };
-    $("#novo").onclick = abrirNovo;
-    $("#novoLista").onclick = abrirNovo;
-    $("#verlista").onclick = $("#verlista2").onclick = () => aba("pedidos");
-    $("#verdep").onclick = () => aba("depto");
-    $("#volta").onclick = () => aba("pedidos");
-    $(".leader-bottom-nav").onclick = (e) => {
-      const n = e.target.closest("[data-aba]")?.dataset.aba;
-      if (n) aba(n);
-    };
-
-    aba("inicio");
-    const avisos = $("#avisos");
-    const recado = (t) => { const el = avisos.querySelector(".leader-notification-status"); if (el) el.textContent = t; };
-    if (window.Notification?.permission === "granted") avisos.hidden = true;
-    $("#ativar").onclick = async () => {
-      if (!window.Notification) return recado("Instale o app primeiro e abra pelo ícone do SINAL.");
-      if ((await Notification.requestPermission()) !== "granted") return recado("Os avisos estão bloqueados nas configurações do navegador.");
-      recado("Ativando…");
-      if (!(await registrarTokenNotificacao(u))) return recado("Não deu certo. Tente de novo.");
-      escutarNotificacoes();
-      recado("Pronto! Você vai receber os avisos.");
-    };
-
-    let doAviso = new URLSearchParams(location.search).get("p");
-    onSnapshot(query(collection(db, "pedidosDep"), where("dep", "==", u.departamento)), (snap) => {
-      pedidos = recentes(snap); mostrar();
-      if (doAviso && pedidos.some((p) => p.id === doAviso)) {
-        const id = doAviso; doAviso = null; abrirPedido(id);
-      }
-    }, () => { $("#lista").textContent = "Não foi possível carregar os pedidos."; });
-  });
+// ---------- toques ----------
+$("#app").addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-p],[data-ir],[data-filtro],[data-acao]"); if (!t) return;
+  if (t.dataset.p) return ir("detalhe", t.dataset.p);
+  if (t.dataset.ir) return ir(t.dataset.ir);
+  if (t.dataset.filtro) { filtro = t.dataset.filtro; return ir("pedidos"); }
+  const a = t.dataset.acao;
+  if (a === "instalar") return instalar();
+  if (a === "sair") { if (confirm("Sair da conta neste aparelho?")) sair(); return; }
+  if (a === "copiar") { try { await navigator.clipboard.writeText(linkDep()); } catch { $("input[readonly]").select(); document.execCommand("copy"); } return toast("Link copiado!"); }
+  if (a === "zap-link") return zap(`Faça seus pedidos para a Equipe de Mídia pelo departamento ${dep.nome}:\n${linkDep()}`);
+  if (a === "zap-material") { const p = pedidos.find((x) => x.id === aberto); return zap(`🎁 ${p.titulo}\n${p.material}`); }
+  if (a === "avisos") {
+    try {
+      const r = await Notification.requestPermission();
+      if (r === "granted") { await registrarTokenNotificacao(u); escutarNotificacoes(); toast("Avisos ativados!"); }
+      else toast(r === "denied" ? "Avisos bloqueados. Libere nas configurações do navegador." : "Tudo bem, você pode ativar depois.");
+    } catch { toast("Não foi possível ativar os avisos agora."); }
+    desenhar();
+  }
 });
