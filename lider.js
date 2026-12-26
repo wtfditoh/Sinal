@@ -88,7 +88,7 @@ exigirLogin(async (u) => {
   $("#volta").onclick = () => aba("pedidos");
   document.querySelector("nav").onclick = (e) => { const n = e.target.closest("[data-aba]")?.dataset.aba; if (n) aba(n); };
   const fechar = () => { $("main").innerHTML = ""; $("#destaque").hidden = $("#visao").hidden = false; };
-  $("#novo").onclick = (e) => { e.preventDefault(); $("#destaque").hidden = $("#visao").hidden = true; formulario($("main"), u.departamento, true, fechar); };
+  $("#novo").onclick = (e) => { e.preventDefault(); $("#destaque").hidden = $("#visao").hidden = true; formulario(u.departamento, true, fechar); };
   aba("inicio");
   const avisos = $("#avisos"), recado = (t) => (avisos.querySelector("p").textContent = t);
   if (window.Notification?.permission === "granted") avisos.hidden = true;

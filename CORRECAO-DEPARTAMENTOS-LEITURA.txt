@@ -1,0 +1,55 @@
+SINAL — CORREÇÃO DA CENTRAL DE DEPARTAMENTOS E ÁREA DA LIDERANÇA
+
+BASE
+Esta atualização foi feita sobre o ZIP Sinal-main (3).zip enviado nesta conversa.
+
+O QUE FOI CORRIGIDO
+1. Corrigido o uso do formulário de solicitações: a função recebia os argumentos em ordem errada tanto no link público quanto no painel do líder. Agora o formulário recebe o identificador do departamento, a opção de anexar fotos e o callback de fechamento corretamente.
+2. Reorganizada a página pública /departamento/SLUG, com identidade visual do departamento, chamada clara para criar pedido e acesso separado para a liderança.
+3. Reorganizada a Central da Mídia, com cartões de departamentos, filtros, indicadores, formulário de cadastro/edição e painel de solicitações.
+4. Corrigido o vínculo da conta criada com o departamento. O cadastro do usuário continua usando o papel "lider" e o campo "departamento" com o slug correspondente.
+5. Adicionado suporte para registrar líder principal, vice-líder e outros responsáveis autorizados. Cada conta continua restrita ao departamento vinculado.
+6. Reorganizada a área do líder para celular, com início, pedidos, detalhes/conversa, departamento e instalação PWA.
+7. Corrigido o redirecionamento automático de contas com papel "lider" para /lider.html.
+8. Adicionada a função Netlify notificar-midia.js. Ela estava sendo chamada pelo formulário, mas não existia neste ZIP; agora pode avisar a equipe quando chega uma nova solicitação.
+9. Mantidos os links públicos e o formulário antigo formulario.html para não interromper solicitações já existentes.
+
+ARQUIVOS INCLUÍDOS
+- central-midia.html
+- central-midia.js
+- central-midia.css (novo)
+- departamento.html
+- departamento.js
+- lider.html
+- lider.js
+- auth.js
+- netlify/functions/notificar-midia.js (novo)
+
+INSTALAÇÃO
+1. Faça backup do projeto atual.
+2. Extraia este ZIP.
+3. Copie a pasta Sinal-main para dentro do projeto, mantendo os caminhos e substituindo os arquivos indicados.
+4. Confirme que central-midia.css ficou na raiz pública do site.
+5. Confirme que notificar-midia.js ficou em netlify/functions/.
+6. Publique o projeto no Netlify para a nova função ser disponibilizada.
+
+CONFIGURAÇÕES E SEGURANÇA
+- A função depende das mesmas variáveis/credenciais Firebase Admin já usadas pelas outras funções Netlify, especialmente FIREBASE_SERVICE_ACCOUNT.
+- Não alterei firestore.rules neste pacote porque as regras presentes no ZIP já contemplam departamentos/{slug}, pedidosDep/{id}, mensagens e o papel "lider". Mesmo assim, valide as regras no Firebase Emulator antes de considerar o controle de acesso pronto para produção.
+- Não compartilhe a senha inicial em grupos. Envie individualmente ao responsável.
+- Contas de liderança existentes precisam ter papel="lider" e departamento="slug-do-departamento" no documento usuarios/{uid}.
+
+TESTE MANUAL RECOMENDADO
+1. Entrar como administrador e abrir Central da Mídia.
+2. Criar um departamento e copiar o link /departamento/slug.
+3. Abrir o link em janela anônima e enviar uma solicitação com e sem fotos.
+4. Confirmar que o pedido aparece na Central da Mídia.
+5. Criar o acesso do líder/vice e entrar em /lider.html.
+6. Criar um pedido pelo painel do líder e conferir se aparece apenas para o departamento correspondente.
+7. Testar conversa, resposta, mudança de status, link de material e notificações.
+8. Tentar acessar com uma conta de outro departamento e confirmar que os dados não ficam visíveis.
+
+VALIDAÇÃO REALIZADA NESTA ATUALIZAÇÃO
+- Verificação de sintaxe dos arquivos JavaScript alterados e da nova função Netlify.
+- Verificação estática dos principais seletores HTML usados pelos scripts.
+- Não foi possível testar autenticação real, Firestore, envio de push, upload de imagens ou instalação PWA no projeto publicado; isso depende das credenciais e do ambiente Firebase/Netlify do projeto.

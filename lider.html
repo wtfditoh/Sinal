@@ -1,1 +1,47 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SINAL Líder</title><link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/inicio.css"><link rel="stylesheet" href="/dep.css"><link rel="manifest" href="/manifest-lider.json"><link rel="apple-touch-icon" href="/icon-192.png"><body class="dp"><div class="app-shell"><div class="topbar ini-top"><div class="brand"><span class="avatar-btn" id="avatar">S</span><div class="ini-quem"><h1 id="saudacao">SINAL Líder</h1><p class="ini-data" id="nome">Área da liderança</p></div></div></div><p id="ajuda" class="card" role="status" hidden></p><form id="entrar" class="card" hidden><h2>Entrar</h2><label>Seu nome de acesso<input name="nome" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><button>Entrar</button><p role="alert"></p></form><section id="painel" hidden><div id="inicio"><section class="ini-hero" id="destaque"><span class="proximo-culto-label">Bem-vinda</span><div class="proximo-culto-nome">Carregando…</div></section><main></main><div id="visao"><h2 class="x-titulo">Ir para</h2><nav-atalhos class="ini-atalhos"><a href="#" id="novo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><b>Fazer pedido</b><small>Arte, foto ou vídeo</small></a><a href="#" id="verlista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><b>Meus pedidos</b><small>Acompanhar respostas</small></a><a href="#" id="verdep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg><b>Meu departamento</b><small>Informações e link</small></a><a href="#" id="instalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></svg><b>Baixar o app</b><small>Ter na tela do celular</small></a></nav-atalhos><div id="avisos" class="card"><b>Quer ser avisada quando a Mídia responder?</b><button id="ativar">Ativar os avisos</button><p role="status"></p></div><h2 class="x-titulo">Como estão seus pedidos</h2><div id="nums" class="nums"></div></div></div><div id="pedidos" hidden><h2>Meus pedidos</h2><div id="chips" class="chips"></div><div id="lista"></div></div><div id="detalhe" hidden><button id="volta" class="sec">⬅ Voltar</button><div id="info"></div><div id="chat" class="card"></div></div><div id="depto" hidden><h2>Meu departamento</h2><div id="dados" class="card"></div><button id="compartilhar">Compartilhar link no WhatsApp</button><button id="letra" class="sec">🔎 Letra maior</button><button id="sair" class="sec">Sair da conta</button></div><nav><button class="sec" data-aba="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v10H3z"/></svg><span>Início</span></button><button class="sec" data-aba="pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Pedidos</span></button><button class="sec" data-aba="depto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg><span>Depto</span></button></nav></section></div><script type="module" src="/lider.js"></script>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#5B3DF5"><meta name="robots" content="noindex">
+  <title>Área da liderança · SINAL</title>
+  <link rel="stylesheet" href="/ui.css"><link rel="stylesheet" href="/inicio.css"><link rel="stylesheet" href="/dep.css"><link rel="stylesheet" href="/central-midia.css">
+  <link rel="manifest" href="/manifest-lider.json"><link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body class="dp dp-leader-page">
+  <div class="dp-leader-shell">
+    <header class="dp-leader-header"><div class="dp-leader-brand"><span id="avatar" class="dp-leader-avatar">S</span><div><span class="cm-eyebrow">SINAL · ÁREA DA LIDERANÇA</span><h1 id="saudacao">Bem-vindo(a)</h1><p id="nome">Seu departamento</p></div></div><button id="letra" class="dp-leader-icon-btn" type="button" aria-label="Aumentar letra">Aa</button></header>
+
+    <p id="ajuda" class="dp-leader-alert" role="status" hidden></p>
+    <form id="entrar" class="dp-login-card" hidden>
+      <div class="dp-login-symbol">✦</div><span class="cm-eyebrow">ACESSO DO DEPARTAMENTO</span><h2>Entrar na sua área</h2><p>Use o nome de acesso e a senha fornecidos pela equipe de Mídia.</p>
+      <label>Nome de acesso<input name="nome" autocomplete="username" required placeholder="Seu nome de acesso"></label>
+      <label>Senha<input name="senha" type="password" autocomplete="current-password" required placeholder="Sua senha"></label>
+      <button class="cm-primary" type="submit">Entrar</button><p role="alert" class="dp-login-error"></p>
+    </form>
+
+    <section id="painel" hidden>
+      <section id="inicio" class="dp-leader-view">
+        <button id="destaque" class="dp-leader-hero" type="button"><span class="cm-eyebrow">RESUMO DO DEPARTAMENTO</span><b class="dp-leader-hero-title">Carregando seus pedidos…</b><span class="dp-leader-hero-sub">Acompanhe as solicitações feitas à equipe de Mídia.</span></button>
+        <main id="main"></main>
+        <div id="visao" class="dp-leader-content">
+          <div class="dp-leader-section-title"><div><span class="cm-eyebrow">ACESSO RÁPIDO</span><h2>O que você precisa?</h2></div></div>
+          <div class="dp-leader-shortcuts">
+            <a href="#" id="novo"><span>＋</span><b>Fazer pedido</b><small>Arte, foto ou vídeo</small></a>
+            <a href="#" id="verlista"><span>☷</span><b>Meus pedidos</b><small>Acompanhar respostas</small></a>
+            <a href="#" id="verdep"><span>⌂</span><b>Meu departamento</b><small>Informações e link</small></a>
+            <a href="#" id="instalar"><span>⇩</span><b>Instalar SINAL</b><small>Adicionar à tela inicial</small></a>
+          </div>
+          <div id="avisos" class="dp-leader-notice"><div><b>Receba avisos da Mídia</b><p>Ative as notificações para saber quando houver uma resposta.</p></div><button id="ativar" type="button">Ativar avisos</button><p role="status"></p></div>
+          <div class="dp-leader-section-title"><div><span class="cm-eyebrow">ACOMPANHAMENTO</span><h2>Como estão seus pedidos?</h2></div></div>
+          <div id="nums" class="dp-leader-stats"></div>
+        </div>
+      </section>
+      <section id="pedidos" class="dp-leader-view" hidden><div class="dp-leader-section-title"><div><span class="cm-eyebrow">HISTÓRICO</span><h2>Meus pedidos</h2></div></div><div id="chips" class="dp-chips"></div><div id="lista" class="dp-leader-list"></div></section>
+      <section id="detalhe" class="dp-leader-view" hidden><button id="volta" class="cm-secondary" type="button">← Voltar aos pedidos</button><div id="info"></div><div id="chat" class="dp-leader-chat"></div></section>
+      <section id="depto" class="dp-leader-view" hidden><div class="dp-leader-section-title"><div><span class="cm-eyebrow">SEU ESPAÇO</span><h2>Meu departamento</h2></div></div><div id="dados" class="dp-leader-dept-card"></div><button id="compartilhar" class="cm-primary" type="button">Compartilhar link do departamento</button><button id="sair" class="cm-secondary dp-leader-exit" type="button">Sair da conta</button></section>
+      <nav class="dp-leader-nav" aria-label="Navegação da liderança"><button class="on" data-aba="inicio" type="button"><span>⌂</span>Início</button><button data-aba="pedidos" type="button"><span>☷</span>Pedidos</button><button data-aba="depto" type="button"><span>◇</span>Departamento</button></nav>
+    </section>
+  </div>
+  <script type="module" src="/lider.js"></script>
+</body>
+</html>

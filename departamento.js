@@ -1,4 +1,4 @@
-import { db, doc, getDoc, $, formulario } from "./dep.js";
+import { db, doc, getDoc, $, formulario, esc, aplicarCores } from "./dep.js";
 const slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
 const s = await getDoc(doc(db, "departamentos", slug)).catch((e) => ({ erro: e.code }));
 const d = s?.data();
@@ -8,11 +8,22 @@ if (!d?.ativo) {
 }
 else {
   $("#nome").textContent = d.nome;
-  document.documentElement.style.setProperty("--cor", d.cor);
-  const abrir = () => formulario($("main"), slug, false, inicio);
+  aplicarCores(d);
+  const main = $("main");
+  const abrir = () => formulario(slug, true, () => inicio());
   function inicio() {
-    $("main").innerHTML = `<section class="ini-hero"><span class="proximo-culto-label">${d.nome.replace(/</g, "")}</span><div class="proximo-culto-nome">Precisa de arte, foto ou vídeo?</div><div class="proximo-culto-sub">Faça seu pedido em poucos passos.</div><button>Fazer um pedido</button></section><div class="card"><b>É líder? Acompanhe pelo app</b><p>Veja as respostas e mande fotos.</p><a class="botao" href="/lider.html">Abrir área da liderança</a></div>`;
-    $("main").querySelector("button").onclick = abrir;
+    const logo = d.logo && /^https:\/\//.test(d.logo) ? `<img class="dp-avatar-img" src="${esc(d.logo)}" alt="Logo de ${esc(d.nome)}">` : `<span class="dp-avatar-fallback">${esc((d.nome || "D").slice(0,1).toUpperCase())}</span>`;
+    main.innerHTML = `<div class="dp-public-wrap">
+      <section class="dp-public-hero">
+        <div class="dp-public-brand">${logo}<div><span>IEADERN PARQUE VERDE</span><b>${esc(d.nome)}</b></div></div>
+        <div class="dp-public-copy"><span class="dp-public-kicker">CENTRAL DE SOLICITAÇÕES</span><h2>Como podemos ajudar?</h2><p>Envie seu pedido para a equipe de Mídia. É simples, rápido e você pode acompanhar tudo pelo painel da liderança.</p></div>
+        <button class="dp-btn dp-public-cta" id="fazerPedido" type="button">Fazer uma solicitação <span aria-hidden="true">→</span></button>
+      </section>
+      <section class="dp-public-info"><div class="dp-public-info-icon">✦</div><div><b>Seu pedido chega direto à Mídia</b><p>Informe o que precisa, envie referências e acompanhe o andamento com a equipe.</p></div></section>
+      <section class="dp-public-login"><div><b>Você é líder deste departamento?</b><p>Acesse seu painel para acompanhar pedidos, conversar com a Mídia e fazer novas solicitações.</p></div><a class="dp-btn dp-btn-sec" href="/lider.html">Entrar na área do líder</a></section>
+      <footer class="dp-public-footer">SINAL · Comunicação da IEADERN Parque Verde</footer>
+    </div>`;
+    $("#fazerPedido", main).onclick = abrir;
   }
   inicio();
 }

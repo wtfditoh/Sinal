@@ -102,7 +102,7 @@ export function exigirLogin(callback) {
       return;
     }
 
-    if (dadosUsuario.papel === "lider" && !/\/lider(\.html)?$/.test(location.pathname)) {
+    if (dadosUsuario.papel === "lider" && !/\/lider(?:\.html)?\/?$/.test(location.pathname)) {
       window.location.replace("/lider.html");
       return;
     }
