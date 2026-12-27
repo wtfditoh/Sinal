@@ -7,6 +7,7 @@ import { confirmarExclusao } from "./confirm.js";
 import { registrarAtividade } from "./atividade.js";
 import { botoesStatusHTML, ligarBotoesStatus } from "./escala-status.js";
 import { dispararNotificacao } from "./notificar.js";
+import { criarImagemEscala } from "./escala-imagem.js";
 import {
   collection, query, where, orderBy, onSnapshot,
   addDoc, updateDoc, deleteDoc, doc, serverTimestamp, Timestamp,
@@ -410,175 +411,14 @@ document.getElementById("addBtn").addEventListener("click", () => {
 document.getElementById("baixarEscalaBtn").addEventListener("click", gerarImagemEscala);
 
 async function gerarImagemEscala() {
-  const todos = [];
-  [...escalasPorDia.keys()].sort().forEach((chave) => {
-    escalasPorDia.get(chave).forEach((item) => todos.push(item));
-  });
-
-  if (todos.length === 0) {
+  if (escalasPorDia.size === 0) {
     mostrarToast("⚠️ Não tem escala cadastrada nesse mês ainda.");
     return;
   }
 
-  const DIAS_ABREV = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-  const DIAS_MINI = ["D", "S", "T", "Q", "Q", "S", "S"];
-  const largura = 520;
-  const margem = 32;
-  const ESCALA_RESOLUCAO = 2.5; // renderiza em alta resolução pra não perder qualidade no zoom
-
-  const PALETA_FUNCAO = ["#FFB020", "#2EE896", "#5B9DFF", "#FF7AC6", "#B98CFF", "#38D9E0", "#FF5C5C"];
-
-  // Cada dia (não cada função) recebe uma cor diferente do vizinho, em ordem cíclica
-  const coresPorDia = new Map();
-  [...escalasPorDia.keys()].sort().forEach((chave, i) => {
-    coresPorDia.set(chave, PALETA_FUNCAO[i % PALETA_FUNCAO.length]);
-  });
-  function corDoDia(chaveDia) {
-    return coresPorDia.get(chaveDia) || "#FFB020";
-  }
-
   const ano = mesAtual.getFullYear();
   const mesIdx = mesAtual.getMonth();
-  const primeiroDiaSemana = new Date(ano, mesIdx, 1).getDay();
-  const totalDiasMes = new Date(ano, mesIdx + 1, 0).getDate();
-  const totalLinhasCal = Math.ceil((primeiroDiaSemana + totalDiasMes) / 7);
-
-  const celulaLargura = (largura - margem * 2) / 7;
-  const celulaAltura = celulaLargura * 0.86; // proporção mais quadrada, sem achatar
-  const alturaHeader = 116;
-  const alturaLabelsDias = 28;
-  const alturaCalendario = totalLinhasCal * celulaAltura;
-  const alturaSeparadorCal = 46;
-  const alturaLinha = 58;
-  const alturaFooter = 46;
-
-  const topoCalendario = alturaHeader + alturaLabelsDias;
-  const topoLista = topoCalendario + alturaCalendario + alturaSeparadorCal;
-  const altura = topoLista + todos.length * alturaLinha + alturaFooter;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = largura * ESCALA_RESOLUCAO;
-  canvas.height = altura * ESCALA_RESOLUCAO;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(ESCALA_RESOLUCAO, ESCALA_RESOLUCAO); // a partir daqui, todas as coordenadas continuam "lógicas"
-
-  function retanguloArredondado(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  // fundo liso, sem gradiente chamativo
-  ctx.fillStyle = "#0E1016";
-  ctx.fillRect(0, 0, largura, altura);
-
-  // ---- Cabeçalho, com a marca de volta, discreta ----
-  ctx.beginPath();
-  ctx.arc(margem + 14, 44, 14, 0, Math.PI * 2);
-  const anelGrad = ctx.createLinearGradient(margem, 30, margem + 28, 58);
-  anelGrad.addColorStop(0, "#2EE896");
-  anelGrad.addColorStop(0.5, "#FFB020");
-  anelGrad.addColorStop(1, "#FF5C5C");
-  ctx.strokeStyle = anelGrad;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  ctx.fillStyle = "#E8E9ED";
-  ctx.font = "600 22px Arial, sans-serif";
-  ctx.fillText("SINAL — Escala", margem + 38, 50);
-
-  ctx.fillStyle = "#6B7280";
-  ctx.font = "15px Arial, sans-serif";
-  ctx.fillText(`${MESES[mesIdx]} ${ano}`, margem + 38, 74);
-
-  // ---- Mini calendário ----
-  ctx.font = "500 11px Arial, sans-serif";
-  ctx.textAlign = "center";
-  DIAS_MINI.forEach((d, i) => {
-    ctx.fillStyle = "#4A5163";
-    ctx.fillText(d, margem + celulaLargura * i + celulaLargura / 2, alturaHeader + 16);
-  });
-
-  for (let dia = 1; dia <= totalDiasMes; dia++) {
-    const posicao = primeiroDiaSemana + dia - 1;
-    const col = posicao % 7;
-    const lin = Math.floor(posicao / 7);
-    const cx = margem + col * celulaLargura + celulaLargura / 2;
-    const cy = topoCalendario + lin * celulaAltura + celulaAltura / 2;
-
-    const chaveDia = `${ano}-${String(mesIdx + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-    const itensDoDia = escalasPorDia.get(chaveDia) || [];
-    const temEscala = itensDoDia.length > 0;
-    const corDia = temEscala ? corDoDia(chaveDia) : null;
-
-    if (temEscala) {
-      ctx.beginPath();
-      ctx.arc(cx, cy - 3, 15, 0, Math.PI * 2);
-      ctx.fillStyle = corDia + "15"; // mesma cor, bem transparente
-      ctx.fill();
-    }
-
-    ctx.fillStyle = temEscala ? corDia : "#3A4152";
-    ctx.font = temEscala ? "600 14px Arial, sans-serif" : "400 13px Arial, sans-serif";
-    ctx.fillText(String(dia), cx, cy);
-
-    if (temEscala) {
-      ctx.beginPath();
-      ctx.arc(cx, cy + 14, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = corDia;
-      ctx.fill();
-    }
-  }
-  ctx.textAlign = "left";
-
-  // separador fino
-  ctx.strokeStyle = "#20242E";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(margem, topoLista - 22);
-  ctx.lineTo(largura - margem, topoLista - 22);
-  ctx.stroke();
-
-  // ---- Lista: data na mesma cor do dia correspondente no calendário ----
-  todos.forEach((item, i) => {
-    const y = topoLista + i * alturaLinha;
-    const d = item.data.toDate();
-    const chaveItem = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const cor = corDoDia(chaveItem);
-
-    ctx.fillStyle = cor;
-    ctx.font = "600 17px Arial, sans-serif";
-    ctx.fillText(`${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`, margem, y + 22);
-
-    ctx.fillStyle = "#4A5163";
-    ctx.font = "400 11px Arial, sans-serif";
-    ctx.fillText(DIAS_ABREV[d.getDay()], margem, y + 37);
-
-    ctx.fillStyle = cor;
-    ctx.font = "600 11px Arial, sans-serif";
-    ctx.fillText(item.funcao.toUpperCase(), margem + 100, y + 20);
-
-    ctx.fillStyle = "#E8E9ED";
-    ctx.font = "600 17px Arial, sans-serif";
-    ctx.fillText(item.pessoa, margem + 100, y + 40);
-
-    if (i < todos.length - 1) {
-      ctx.strokeStyle = "#181B23";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(margem, y + alturaLinha - 12);
-      ctx.lineTo(largura - margem, y + alturaLinha - 12);
-      ctx.stroke();
-    }
-  });
-
-  ctx.fillStyle = "#3A4152";
-  ctx.font = "11px Arial, sans-serif";
-  ctx.fillText("Gerado pelo app SINAL", margem, altura - 16);
+  const canvas = await criarImagemEscala(ano, mesIdx, new Map(escalasPorDia));
 
   canvas.toBlob((blob) => {
     const url = URL.createObjectURL(blob);
