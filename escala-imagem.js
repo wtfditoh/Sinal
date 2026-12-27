@@ -3,8 +3,9 @@ import { desenhar as desenharLogo, PADRAO } from "./sinal-logo.js";
 
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const SEMANA = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
-const CORES = ["#A78BFA","#42D6B0","#6EA8FF","#F59BD3","#FFC46B","#5FD3E8","#FF8E9B"];
-const COR = { fundo: "#0E0E11", card: "rgba(255,255,255,.045)", borda: "rgba(255,255,255,.07)", texto: "#F4F6FC", dim: "#ADADB6", faint: "#8A8A94", apagado: "#5E5E68" };
+// cores do tema escuro do app (ui.css)
+const CORES = [["#C4B8FF","124,92,255"],["#3DD6A6","14,159,119"],["#F2B04C","201,118,10"],["#FF7A98","214,51,90"],["#8FBCFF","70,130,240"]];
+const COR = { fundo: "#0B0920", card: "#15122F", borda: "rgba(255,255,255,.08)", texto: "#F3F1FF", dim: "#A9A5D0", faint: "#78749E" };
 const FONTE = '"Plus Jakarta Sans", system-ui, sans-serif';
 
 export async function criarImagemEscala(ano, mes, escalasPorDia) {
@@ -12,7 +13,7 @@ export async function criarImagemEscala(ano, mes, escalasPorDia) {
   try { await Promise.all([500, 600, 700, 800].map((p) => document.fonts.load(`${p} 20px "Plus Jakarta Sans"`))); } catch { /* segue com a fonte do sistema */ }
 
   const dias = [...escalasPorDia.keys()].sort().map((chave, i) => ({
-    dia: Number(chave.slice(8)), cor: CORES[i % CORES.length], itens: escalasPorDia.get(chave)
+    dia: Number(chave.slice(8)), cor: CORES[i % CORES.length][0], suave: `rgba(${CORES[i % CORES.length][1]},.2)`, itens: escalasPorDia.get(chave)
   }));
   const porNumero = new Map(dias.map((d) => [d.dia, d]));
 
@@ -22,9 +23,9 @@ export async function criarImagemEscala(ano, mes, escalasPorDia) {
   const semanas = Math.ceil((inicio + total) / 7);
   const yCal = 104, altSemana = 50, altCal = 48 + semanas * altSemana;
   const yLista = yCal + altCal + 10;
-  const altPessoa = 38;
-  const altDia = (d) => Math.max(52, 14 + Math.ceil(d.itens.length / 2) * altPessoa);
-  const H = yLista + dias.reduce((s, d) => s + altDia(d) + 6, 0) + 36 + TOPO * 2;
+  const altPessoa = 44;
+  const altDia = (d) => Math.max(64, 18 + Math.ceil(d.itens.length / 2) * altPessoa);
+  const H = yLista + dias.reduce((s, d) => s + altDia(d) + 8, 0) + 36 + TOPO * 2;
 
   const canvas = document.createElement("canvas");
   canvas.width = L * ESCALA; canvas.height = H * ESCALA;
@@ -53,56 +54,57 @@ export async function criarImagemEscala(ano, mes, escalasPorDia) {
   ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, L, H);
   // brilho roxo que desce do topo por trás do calendário
   const brilho = ctx.createRadialGradient(L / 2, -60, 0, L / 2, -60, 460);
-  brilho.addColorStop(0, "rgba(139,108,255,.34)"); brilho.addColorStop(1, "rgba(139,108,255,0)");
+  brilho.addColorStop(0, "rgba(124,92,255,.38)"); brilho.addColorStop(1, "rgba(124,92,255,0)");
   ctx.fillStyle = brilho; ctx.fillRect(0, 0, L, 420);
+  ctx.translate(0, TOPO);
 
-  ctx.translate(0, TOPO); // folga extra em cima (e embaixo, somada na altura)
-
-  // ---- cabeçalho ----
+  // ---- topo igual ao da tela: marca, título, frase e mês ----
   const logo = document.createElement("canvas"); logo.width = logo.height = 96;
-  desenharLogo(logo.getContext("2d"), 96, PADRAO);
-  ctx.save(); ctx.beginPath(); ctx.roundRect(M, 18, 26, 26, 8); ctx.clip(); ctx.drawImage(logo, M, 18, 26, 26); ctx.restore();
-  const grad = ctx.createLinearGradient(M + 34, 0, M + 96, 0);
-  grad.addColorStop(0, "#8B7CFF"); grad.addColorStop(1, "#42D6B0");
-  texto("SINAL", M + 34, 37, 16, 800, grad);
+  desenharLogo(logo.getContext("2d"), 96, { ...PADRAO, fundo: "violeta", estilo: "roxo" });
+  ctx.save(); ctx.beginPath(); ctx.roundRect(M, 14, 28, 28, 9); ctx.clip(); ctx.drawImage(logo, M, 14, 28, 28); ctx.restore();
+  texto("SINAL", M + 38, 35, 19, 800, COR.texto);
+  texto("Escala", M, 76, 30, 800, COR.texto);
+  texto("Quem serve em cada dia.", M, 94, 13, 500, COR.dim);
+  ctx.font = `800 15px ${FONTE}`;
+  const mesTexto = `${MESES[mes]} ${ano}`, larguraMes = ctx.measureText(mesTexto).width + 32;
+  caixa(L - M - larguraMes, 60, larguraMes, 36, 18, "rgba(124,92,255,.18)");
+  texto(mesTexto, L - M - larguraMes / 2, 83, 15, 800, "#C4B8FF", "center");
 
-  ctx.letterSpacing = "-1.5px";
-  texto("Escala", M, 86, 36, 800, COR.texto);
-  ctx.letterSpacing = "0px";
-  texto(MESES[mes], L - M, 70, 22, 800, "#A78BFA", "right");
-  texto(ano, L - M, 89, 14, 600, COR.faint, "right");
-
-  // ---- calendário ----
+  // ---- calendário, com os dias em quadrados arredondados como no app ----
   caixa(M, yCal, W, altCal, 22, COR.card, COR.borda);
   const col = (W - 24) / 7;
   const centro = (c) => M + 12 + col * c + col / 2;
-  ["D","S","T","Q","Q","S","S"].forEach((d, i) => texto(d, centro(i), yCal + 26, 12, 700, COR.faint, "center"));
+  ["D","S","T","Q","Q","S","S"].forEach((d, i) => texto(d, centro(i), yCal + 27, 11, 700, COR.faint, "center"));
   for (let dia = 1; dia <= total; dia++) {
     const pos = inicio + dia - 1, x = centro(pos % 7), y = yCal + 40 + Math.floor(pos / 7) * altSemana + altSemana / 2;
     const info = porNumero.get(dia);
-    if (info) { ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fillStyle = info.cor; ctx.fill(); }
-    texto(dia, x, y + 5, info ? 16 : 15, info ? 800 : 500, info ? COR.fundo : COR.apagado, "center");
+    if (info) {
+      caixa(x - 22, y - 22, 44, 44, 14, info.suave);
+      ctx.beginPath(); ctx.arc(x, y + 14, 2.5, 0, Math.PI * 2); ctx.fillStyle = info.cor; ctx.fill();
+    }
+    texto(dia, x, y + (info ? 3 : 5), 15, info ? 800 : 600, info ? info.cor : COR.dim, "center");
   }
 
-  // ---- um cartão por dia, com até dois nomes por linha ----
+  // ---- lista no formato dos cartões da tela: bloco de data, etiqueta e nome ----
   let y = yLista;
   dias.forEach((d) => {
     const h = altDia(d);
-    caixa(M, y, W, h, 16, COR.card, COR.borda);
-    caixa(M + 7, y + 7, 44, 38, 11, d.cor);
-    texto(d.dia, M + 29, y + 26, 18, 800, COR.fundo, "center");
-    texto(SEMANA[new Date(ano, mes, d.dia).getDay()].slice(0, 3).toLowerCase(), M + 29, y + 39, 10, 700, COR.fundo, "center");
+    caixa(M, y, W, h, 22, COR.card, COR.borda);
+    caixa(M + 10, y + 8, 50, 48, 16, d.suave);
+    texto(SEMANA[new Date(ano, mes, d.dia).getDay()].slice(0, 3).toUpperCase(), M + 35, y + 23, 10, 800, d.cor, "center");
+    texto(String(d.dia).padStart(2, "0"), M + 35, y + 47, 22, 800, d.cor, "center");
 
-    const x0 = M + 66, livre = W - 66 - 10, meia = livre / 2;
-    const linhas = Math.ceil(d.itens.length / 2);
-    const y0 = y + (h - linhas * altPessoa) / 2;
+    const x0 = M + 74, livre = W - 74 - 12, meia = livre / 2;
+    const y0 = y + (h - Math.ceil(d.itens.length / 2) * altPessoa) / 2;
     d.itens.forEach((item, i) => {
       const x = x0 + (i % 2) * meia, py = y0 + Math.floor(i / 2) * altPessoa;
       const max = (d.itens.length === 1 ? livre : meia) - 8;
-      texto(item.funcao, x, py + 15, 11, 700, d.cor, "left", max);
-      texto(item.pessoa, x, py + 32, 16, 700, COR.texto, "left", max);
+      ctx.font = `700 11px ${FONTE}`;
+      caixa(x, py + 3, Math.min(max, ctx.measureText(item.funcao).width + 18), 19, 10, d.suave);
+      texto(item.funcao, x + 9, py + 16, 11, 700, d.cor, "left", max - 18);
+      texto(item.pessoa, x, py + 39, 15, 700, COR.texto, "left", max);
     });
-    y += h + 6;
+    y += h + 8;
   });
 
   texto("Gerado pelo app SINAL", L / 2, H - TOPO * 2 - 14, 11, 600, COR.faint, "center");
