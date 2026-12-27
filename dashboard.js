@@ -32,6 +32,7 @@ let solicitacoesCache = new Map();
 let respostaAtualId = null;
 let fotosDaResposta = null; // fotos enviadas pelo líder, anexadas ao criar o culto pela resposta
 let contagemCultosPendentes = 0;
+let departamentosCultoCache = [];
 
 const listaCultos = document.getElementById("listaCultos");
 const emptyState = document.getElementById("emptyState");
@@ -529,6 +530,7 @@ function abrirModalCriacao() {
   submitBtn.textContent = "Salvar culto";
   cultoForm.reset();
   modalOverlay.classList.add("active");
+  carregarOpcoesDepartamentosCulto("");
 }
 
 function abrirModalEdicao(id) {
@@ -539,12 +541,37 @@ function abrirModalEdicao(id) {
   submitBtn.textContent = "Salvar alterações";
   document.getElementById("cData").value = formatarDataInput(c.data);
   document.getElementById("cTipo").value = c.tipo || "";
-  document.getElementById("cDepartamento").value = c.departamentoNome || "";
   document.getElementById("cTema").value = c.tema || "";
   document.getElementById("cPregador").value = c.pregador || "";
   document.getElementById("cEventoParte").value = c.eventoParte || "";
   document.getElementById("cVersiculo").value = c.versiculo || "";
   modalOverlay.classList.add("active");
+  carregarOpcoesDepartamentosCulto(c.departamentoId || "");
+}
+
+async function carregarOpcoesDepartamentosCulto(selecionado) {
+  const campo = document.getElementById("cDepartamento");
+  if (!campo) return;
+  campo.disabled = true;
+  campo.innerHTML = `<option value="">Carregando departamentos…</option>`;
+  try {
+    const snap = await getDocs(collection(db, "departamentos"));
+    departamentosCultoCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .filter((d) => d.ativo !== false)
+      .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+    campo.innerHTML = `<option value="">Nenhum departamento (culto geral)</option>` + departamentosCultoCache
+      .map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.nome || d.id)}</option>`).join("");
+    campo.value = selecionado || "";
+    campo.disabled = false;
+    if (selecionado && campo.value !== selecionado) {
+      campo.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(selecionado)}">Departamento antigo (inativo ou não encontrado)</option>`);
+      campo.value = selecionado;
+    }
+  } catch (e) {
+    console.error("Erro ao carregar departamentos para o culto:", e);
+    campo.innerHTML = `<option value="">Não foi possível carregar departamentos</option>`;
+    campo.disabled = true;
+  }
 }
 
 function atualizarAvisoFotos() {
@@ -563,6 +590,10 @@ function fecharModal() {
 
 cultoForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (document.getElementById("cDepartamento").disabled) {
+    alert("A lista de departamentos ainda não carregou. Confira a conexão e tente novamente.");
+    return;
+  }
   const dataInput = document.getElementById("cData").value;
   const [ano, mes, dia] = dataInput.split("-").map(Number);
   const dataCulto = new Date(ano, mes - 1, dia, 12, 0);
@@ -570,7 +601,8 @@ cultoForm.addEventListener("submit", async (e) => {
   const payload = {
     data: Timestamp.fromDate(dataCulto),
     tipo: document.getElementById("cTipo").value,
-    departamentoNome: document.getElementById("cDepartamento").value.trim(),
+    departamentoId: document.getElementById("cDepartamento").value || "",
+    departamentoNome: departamentosCultoCache.find((d) => d.id === document.getElementById("cDepartamento").value)?.nome || "",
     tema: document.getElementById("cTema").value,
     pregador: document.getElementById("cPregador").value,
     eventoParte: document.getElementById("cEventoParte").value,

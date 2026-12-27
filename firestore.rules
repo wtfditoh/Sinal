@@ -65,7 +65,7 @@ service cloud.firestore {
         && meuDoc().get('papel', '') == 'lider'
         && resource.data.get('cultoId', '') is string
         && resource.data.get('cultoId', '').size() > 0
-        && get(/databases/$(database)/documents/cultos/$(resource.data.cultoId)).data.get('departamentoNome', '')
+        && get(/databases/$(database)/documents/cultos/$(resource.data.cultoId)).data.get('departamentoId', '')
           == meuDoc().get('departamento', '')
       );
     }
