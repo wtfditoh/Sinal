@@ -177,3 +177,10 @@ body.lider #dock[hidden]{display:none}
 .dp-logo.grande{width:100%;max-width:none;height:128px;padding:16px;border-radius:20px}
 .dp-logo.grande img{max-width:100%;max-height:96px}
 .dp-logo.grande b{font-size:3.2rem}
+
+/* logo grande: a moldura acompanha o formato (vertical ou horizontal) */
+.dp-logo.grande{height:auto;min-height:128px}
+.dp-logo.grande img{max-height:220px}
+.dp-logo.clara{background:var(--logo-cor);border-color:transparent}
+.dp-logo.clara b{color:#fff}
+.lid-capa .dp-logo.clara,.dp-hero .dp-logo.clara,.cm-dep-capa .dp-logo.clara{background:transparent}

@@ -3,7 +3,7 @@ import { db, auth } from "./firebase-config.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { chamarFuncao } from "./api.js";
 export * from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { collection, addDoc, serverTimestamp, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { doc as ref_, getDoc, collection, addDoc, serverTimestamp, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 export { db, auth };
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -29,7 +29,29 @@ export function aplicarCores(dep) {
 }
 // Logo do departamento sempre inteira (nunca cortada). Sem logo, mostra a inicial.
 export const temLogo = (d) => /^https:\/\//.test(d?.logo || "");
-export const logoDep = (d, classe = "") => `<span class="dp-logo ${classe}" style="--logo-cor:${corValida(d?.cor)}">${temLogo(d) ? `<img src="${esc(d.logo)}" alt="Logo ${esc(d.nome)}">` : `<b>${esc((d?.nome || "?").trim().charAt(0).toUpperCase())}</b>`}</span>`;
+export const logoDep = (d, classe = "") => `<span class="dp-logo ${classe} ${d?.logoFundo === "cor" ? "clara" : d?.logoFundo === "branco" ? "" : "auto"}" style="--logo-cor:${corValida(d?.cor)}">${temLogo(d) ? `<img src="${esc(d.logo)}" alt="Logo ${esc(d.nome)}">` : `<b>${esc((d?.nome || "?").trim().charAt(0).toUpperCase())}</b>`}</span>`;
+// Logo clara com fundo transparente (ex.: toda branca) some no branco: detecta e usa a cor do departamento.
+const tons = new Map();
+function logoClara(url) {
+  if (!tons.has(url)) tons.set(url, new Promise((ok) => {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 64;
+        const x = c.getContext("2d"); x.drawImage(img, 0, 0, 64, 64);
+        const p = x.getImageData(0, 0, 64, 64).data; let cheios = 0, claros = 0;
+        for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 128) { cheios++; if (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2] > 215) claros++; }
+        ok(cheios > 0 && cheios < 64 * 64 * 0.95 && claros / cheios > 0.8);
+      } catch { ok(false); }
+    };
+    img.onerror = () => ok(false); img.src = url;
+  }));
+  return tons.get(url);
+}
+document.addEventListener("load", (e) => {
+  const caixa = e.target.closest?.(".dp-logo.auto");
+  if (caixa) logoClara(e.target.src).then((clara) => caixa.classList.toggle("clara", clara));
+}, true);
 export const primeiroNome = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 export const mascaraData = (iso) => (iso ? String(iso).split("-").reverse().join("/") : "");
 
@@ -142,6 +164,10 @@ export function formulario(slug, comFotos, aoFechar) {
   for (const k in CAMPOS) d[k] = "";
   let i = 0, restaurado = false, ocupado = false, fechado = false, aviso = "", salvar;
   try { const r = JSON.parse(localStorage.getItem(chave) || "null"); if (r?.d?.tipo || r?.d?.titulo) { Object.assign(d, r.d, { fotos: [] }); i = Math.min(r.i || 0, 6); restaurado = true; } } catch {}
+  let prazo = 7;
+  getDoc(ref_(db, "configuracoes", "departamentos")).then((s) => { prazo = s.data()?.prazoDias ?? 7; }).catch(() => {});
+  const emCima = () => prazo > 0 && d.data && (new Date(`${d.data}T00:00`) - new Date(`${hoje()}T00:00`)) / 86400000 < prazo;
+  const alerta = () => `<p class="dp-aviso" data-prazo ${emCima() ? "" : "hidden"}>Está em cima da hora: a Mídia pede pelo menos ${prazo} ${prazo === 1 ? "dia" : "dias"} de antecedência. Você pode enviar, mas talvez não dê tempo.</p>`;
   const guardar = () => { clearTimeout(salvar); salvar = setTimeout(() => { try { const { fotos, ...resto } = d; localStorage.setItem(chave, JSON.stringify({ d: resto, i })); } catch {} }, 250); };
   const limpar = () => { try { localStorage.removeItem(chave); } catch {} };
   const arte = () => !/Cobertura|Registro|vídeo/.test(d.tipo);
@@ -166,12 +192,12 @@ export function formulario(slug, comFotos, aoFechar) {
     const partes = {
       tipo: () => `<div class="wz-opcoes">${TIPOS.map((t) => `<button type="button" class="wz-op ${d.tipo === t.id ? "on" : ""}" data-tipo="${esc(t.id)}"><i>${t.ico}</i><span><b>${t.id}</b><small>${t.dica}</small></span></button>`).join("")}</div>`,
       titulo: () => ajuda("Como o pessoal conhece. Ex.: Congresso de Jovens, Santa Ceia.") + campo("titulo", "text", 'autofocus autocomplete="off"'),
-      quando: () => ajuda("Se ainda não sabe, pode deixar em branco.") + campo("data", "date", `min="${hoje()}"`) + campo("hora", "time"),
+      quando: () => ajuda("Se ainda não sabe, pode deixar em branco.") + campo("data", "date", `min="${hoje()}"`) + campo("hora", "time") + alerta(),
       local: () => ajuda("Endereço ou nome do lugar. Pode deixar em branco.") + campo("local", "text", 'autocomplete="off"'),
       texto: () => ajuda("Escreva do jeito que deve aparecer na arte: versículo, convite, frase…") + campo("texto", "area"),
       detalhes: () => ajuda("Tudo o que ajudar a Mídia: objetivo, cores, quem vai ministrar…") + campo("detalhes", "area") + campo("link", "url", 'placeholder="https://" inputmode="url"'),
       fotos: () => `${ajuda("Até 3 fotos de referência. Opcional.")}<div class="wz-fotos">${d.fotos.map((f, n) => `<div class="wz-foto"><img src="${esc(f.local)}" alt="Foto ${n + 1}">${f.erro ? `<span class="pct" style="background:var(--bad)">Falhou</span>` : f.pct < 100 ? `<span class="pct">${f.pct}%</span>` : ""}<button type="button" data-tirar="${n}" aria-label="Tirar foto">✕</button></div>`).join("")}${d.fotos.length < 3 ? `<label class="wz-add"><span>＋</span>Adicionar<input type="file" accept="image/*" multiple hidden></label>` : ""}</div>`,
-      revisar: () => `<div class="wz-resumo"><button type="button" data-ir="tipo"><small>Tipo</small><span>${esc(d.tipo)}</span><em>Mudar</em></button>${[["titulo", "titulo"], ["data", "quando"], ["hora", "quando"], ["local", "local"], ["texto", "texto"], ["detalhes", "detalhes"], ["link", "detalhes"]].filter(([c]) => d[c] && (c !== "texto" || arte())).map(([c, p]) => `<button type="button" data-ir="${p}"><small>${CAMPOS[c]}</small><span>${esc(c === "data" ? mascaraData(d[c]) : d[c])}</span><em>Mudar</em></button>`).join("")}${d.fotos.filter((f) => f.url).length ? `<div class="wz-fotos">${d.fotos.filter((f) => f.url).map((f) => `<div class="wz-foto"><img src="${esc(f.local)}" alt=""></div>`).join("")}</div>` : ""}</div>`
+      revisar: () => `${alerta()}<div class="wz-resumo"><button type="button" data-ir="tipo"><small>Tipo</small><span>${esc(d.tipo)}</span><em>Mudar</em></button>${[["titulo", "titulo"], ["data", "quando"], ["hora", "quando"], ["local", "local"], ["texto", "texto"], ["detalhes", "detalhes"], ["link", "detalhes"]].filter(([c]) => d[c] && (c !== "texto" || arte())).map(([c, p]) => `<button type="button" data-ir="${p}"><small>${CAMPOS[c]}</small><span>${esc(c === "data" ? mascaraData(d[c]) : d[c])}</span><em>Mudar</em></button>`).join("")}${d.fotos.filter((f) => f.url).length ? `<div class="wz-fotos">${d.fotos.filter((f) => f.url).map((f) => `<div class="wz-foto"><img src="${esc(f.local)}" alt=""></div>`).join("")}</div>` : ""}</div>`
     };
     return `<h2>${pergunta}</h2>${partes[k]()}${aviso ? `<p class="dp-erro" role="alert" style="margin-top:14px">${esc(aviso)}</p>` : ""}`;
   }
@@ -198,7 +224,7 @@ export function formulario(slug, comFotos, aoFechar) {
     $("[data-fim]", el).onclick = () => encerrar(true, false, prot);
     $("[data-outro]", el).onclick = () => { for (const k in CAMPOS) d[k] = ""; d.tipo = ""; d.fotos = []; i = 0; tela(); };
   }
-  el.addEventListener("input", (e) => { if (e.target.name in CAMPOS) { d[e.target.name] = e.target.value; guardar(); } });
+  el.addEventListener("input", (e) => { if (e.target.name in CAMPOS) { d[e.target.name] = e.target.value; guardar(); const a = $("[data-prazo]", el); if (a && e.target.name === "data") a.hidden = !emCima(); } });
   el.addEventListener("change", async (e) => {
     if (e.target.type !== "file") return;
     const arqs = [...e.target.files].slice(0, 3 - d.fotos.length); e.target.value = "";

@@ -1,4 +1,5 @@
 // Central da Mídia: a equipe vê os pedidos dos departamentos, responde, atualiza o andamento e gerencia departamentos e contas de líder.
+import { calendario, mudarMes } from "./calendario.js";
 import { exigirLogin } from "./auth.js";
 import { chamarFuncao } from "./api.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
@@ -6,7 +7,7 @@ import { prepararFoto } from "./foto-upload.js";
 import { AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, logoDep, corValida, TIPOS, deleteDoc, Timestamp } from "./dep.js";
 
-let deps = [], pedidos = [], lideres = [], pedidosEvento = [], programacoesDept = [], comunicadosDept = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
+let prazoDias = 7, deps = [], pedidos = [], lideres = [], pedidosEvento = [], programacoesDept = [], comunicadosDept = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
 let pedidoDaNotificacao = new URLSearchParams(location.search).get("p");
 let eventoDaNotificacao = new URLSearchParams(location.search).get("evento");
 const GRUPOS = {
@@ -25,7 +26,8 @@ const avisar = (pedidoId, aviso) => chamarFuncao("notificar-lider", { pedidoId, 
 exigirLogin((u) => {
   if (u.papel !== "admin") return location.replace("/inicio.html");
   const abaInicial = new URLSearchParams(location.search).get("aba");
-  if (["pedidos", "eventos", "rotina", "deps"].includes(abaInicial)) aba = abaInicial;
+  if (["pedidos", "eventos", "rotina", "cal", "deps"].includes(abaInicial)) aba = abaInicial;
+  onSnapshot(doc(db, "configuracoes", "departamentos"), (s) => { prazoDias = s.data()?.prazoDias ?? 7; if (aba === "deps") desenhar(); });
   onSnapshot(collection(db, "departamentos"), (s) => { deps = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR")); desenhar(); }, () => toast("Não foi possível carregar os departamentos."));
   onSnapshot(collection(db, "pedidosDep"), (s) => {
     pedidos = recentes(s); desenhar(); aberta?.atualizar();
@@ -48,8 +50,8 @@ function desenhar() {
   const esperando = [novos && plural(novos, "pedido novo", "pedidos novos"), ajustes && plural(ajustes, "ajuste pedido", "ajustes pedidos"), eventosNovos && plural(eventosNovos, "evento solicitado", "eventos solicitados")].filter(Boolean);
   $("#cmSub").textContent = esperando.length ? `Esperando você: ${esperando.join(", ")}.` : "Tudo em dia com os departamentos.";
   const tab = (id, nome, n) => `<button role="tab" aria-selected="${aba === id}" class="${aba === id ? "on" : ""}" data-aba="${id}">${nome}${n ? ` <i>${n}</i>` : ""}</button>`;
-  $("#corpo").innerHTML = `<div class="dp-seg cm-tabs" role="tablist">${tab("pedidos", "Pedidos", novos + ajustes)}${tab("eventos", "Eventos", eventosNovos)}${tab("rotina", "Rotina")}${tab("deps", "Departamentos")}</div>
-    ${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : aba === "rotina" ? listaRotina() : listaDeps()}`;
+  $("#corpo").innerHTML = `<div class="dp-seg cm-tabs" role="tablist">${tab("pedidos", "Pedidos", novos + ajustes)}${tab("eventos", "Eventos", eventosNovos)}${tab("rotina", "Rotina")}${tab("cal", "Calendário")}${tab("deps", "Departamentos")}</div>
+    ${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : aba === "rotina" ? listaRotina() : aba === "cal" ? calendario(deps, programacoesDept, () => aba === "cal" && desenhar()) : listaDeps()}`;
 }
 
 function listaPedidos() {
@@ -105,7 +107,7 @@ function abrirDetalheRotina(tipo, id) {
 }
 
 function listaDeps() {
-  return `<button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button>
+  return `<label class="dp-campo dp-card" style="margin:0"><span>Prazo mínimo dos pedidos (dias)</span><input id="prazoDias" type="number" inputmode="numeric" min="0" max="90" value="${prazoDias}"><small>O líder é avisado quando pedir com menos antecedência. 0 desliga.</small></label><button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button>
     ${deps.length ? `<div class="cm-deps">${deps.map((d) => {
       const lids = lideres.filter((l) => l.departamento === d.id), abertos = pedidos.filter((p) => p.dep === d.id && p.status !== "concluido").length;
       return `<article class="cm-dep" style="--cor:${corValida(d.cor)}"><div class="cm-dep-capa">${logoDep(d, "grande")}</div><div class="cm-dep-corpo">
@@ -117,7 +119,8 @@ function listaDeps() {
 
 // ---------- toques da tela principal ----------
 $("#corpo").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao],[data-evento-request],[data-rotina]"); if (!t) return;
+  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao],[data-evento-request],[data-rotina],[data-mes]"); if (!t) return;
+  if (t.dataset.mes) { mudarMes(+t.dataset.mes); return desenhar(); }
   if (t.dataset.aba) { aba = t.dataset.aba; return desenhar(); }
   if (t.dataset.st) { fSt = t.dataset.st; aba = "pedidos"; return desenhar(); }
   if (t.dataset.p) return abrirPedido(t.dataset.p);
@@ -130,7 +133,7 @@ $("#corpo").addEventListener("click", (e) => {
   if (a === "conta-vice") return abrirConta(d, "vice");
   if (a === "link") navigator.clipboard.writeText(linkDe(d)).then(() => toast("Link copiado!"), () => toast(linkDe(d)));
 });
-$("#corpo").addEventListener("change", (e) => { if (e.target.id === "selDep") { fDep = e.target.value; desenhar(); } });
+$("#corpo").addEventListener("change", (e) => { if (e.target.id === "prazoDias") { const n = Math.min(90, Math.max(0, parseInt(e.target.value, 10) || 0)); setDoc(doc(db, "configuracoes", "departamentos"), { prazoDias: n }, { merge: true }).then(() => toast("Prazo salvo."), () => toast("Não foi possível salvar o prazo.")); } if (e.target.id === "selDep") { fDep = e.target.value; desenhar(); } });
 
 // ---------- pedido: ver, responder, atualizar ----------
 function mensagem(p, antes) {
@@ -190,6 +193,7 @@ function abrirDep(id) {
     <div class="dp-dois"><label class="dp-campo"><span>Líder</span><input name="lider" maxlength="60" value="${esc(d.lider || "")}"></label><label class="dp-campo"><span>Vice</span><input name="vice" maxlength="60" value="${esc(d.vice || "")}"></label></div>
     <label class="dp-campo"><span>WhatsApp do líder</span><input name="whatsapp" inputmode="tel" placeholder="(84) 90000-0000" value="${esc(d.whatsapp || "")}"></label>
     <div class="dp-campo"><span>Logo</span><div id="logoPrev">${logoDep({ nome: d.nome || "?", cor, logo }, "grande")}</div><label class="dp-btn sec peq" style="cursor:pointer;margin-top:10px">Escolher imagem<input id="arqLogo" type="file" accept="image/*" hidden></label><small>PNG com fundo transparente fica melhor.</small></div>
+    <label class="dp-campo"><span>Fundo da logo</span><select name="logoFundo">${[["", "Automático"], ["cor", "Cor do departamento (logo branca)"], ["branco", "Branco (logo escura)"]].map(([v, n]) => `<option value="${v}" ${(d.logoFundo || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
     <div class="dp-campo"><span>Cor do departamento</span><div class="dp-cores" id="cores">${PRESETS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" class="${c.toLowerCase() === cor.toLowerCase() ? "on" : ""}" aria-label="Cor ${c}"></button>`).join("")}</div></div>
     <label class="dp-switch" style="margin-bottom:14px"><span>Recebendo pedidos</span><input type="checkbox" name="ativo" ${d.ativo === false ? "" : "checked"}></label>
     <p class="dp-erro" id="erroDep" hidden></p><button class="dp-btn" id="salvarDep">Salvar departamento</button></form>` });
@@ -209,7 +213,7 @@ function abrirDep(id) {
     b.disabled = true; b.textContent = "Salvando…";
     try {
       if (novo && (await getDoc(doc(db, "departamentos", slug))).exists()) throw new Error("Já existe um departamento com esse endereço. Escolha outro.");
-      const dadosDep = { nome, lider: f.lider.value.trim(), vice: f.vice.value.trim(), whatsapp: f.whatsapp.value.trim(), logo, cor, cor2: clarear(cor), ativo: f.ativo.checked, atualizadoEm: serverTimestamp() };
+      const dadosDep = { nome, lider: f.lider.value.trim(), vice: f.vice.value.trim(), whatsapp: f.whatsapp.value.trim(), logo, logoFundo: f.logoFundo.value, cor, cor2: clarear(cor), ativo: f.ativo.checked, atualizadoEm: serverTimestamp() };
       await setDoc(doc(db, "departamentos", slug), dadosDep, { merge: true });
       const pos = deps.findIndex((x) => x.id === slug);
       const depLocal = { id: slug, ...dadosDep };

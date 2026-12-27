@@ -2,10 +2,11 @@
 import { auth, AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
+import { ouvirMembros, cardAniversarios, painelMembros, parabens, editarMembro, abrirFotos } from "./lider-extras.js";
 import { baixarImagem } from "./baixar.js";
 import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, logoDep, app, resumo, zap, conversa, formulario, avisarMidia, avisarMidiaEvento, avisarMidiaRotina, recentes, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs } from "./dep.js";
 
-let u = null, dep = null, pedidos = [], filtro = "todos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
+let membros = [], offMembros = null, cultosPassados = [], u = null, dep = null, pedidos = [], filtro = "todos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
 const ICONES = {
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
@@ -104,7 +105,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 async function sair() { desligar(); try { await signOut(auth); } catch {} location.replace("/lider.html"); }
-function desligar() { offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
+function desligar() { offMembros?.(); offMembros = null; membros = []; cultosPassados = []; offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
 
 function iniciar() {
   mostrar("app"); history.replaceState({ v: "inicio" }, ""); vista = "inicio"; aberto = null;
@@ -113,12 +114,14 @@ function iniciar() {
   try { vistos = JSON.parse(localStorage.getItem(`sinal_lider_vistos_${u.uid}`) || "null") ?? null; } catch { vistos = null; }
   const primeiraVez = vistos === null; vistos = vistos || {};
   if (suportaAvisos() && Notification.permission === "granted") { registrarTokenNotificacao(u).catch(() => {}); escutarNotificacoes(); }
+  offMembros = ouvirMembros(u.departamento, (l) => { membros = l; if (["inicio", "depto"].includes(vista)) desenhar(); });
   offAvisos = onSnapshot(query(collection(db, "comunicadosDept"), where("dep", "==", u.departamento)), (snap) => { comunicados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,12); if (["inicio", "rotina"].includes(vista)) desenhar(); }, () => {});
   offRotina = onSnapshot(query(collection(db, "programacoesDept"), where("dep", "==", u.departamento)), (snap) => { programacoes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.data?.toDate || x.data.toDate() >= new Date(new Date().setHours(0,0,0,0))).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)).slice(0,30); if (["inicio", "agenda", "rotina"].includes(vista)) desenhar(); }, () => {});
   offEventoDep = onSnapshot(query(collection(db, "pedidosEventoDept"), where("dep", "==", u.departamento)), (snap) => { pedidoEventoDep = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,20); if (vista === "rotina") desenhar(); }, () => {});
   offCulto = onSnapshot(query(collection(db, "cultos"), where("departamentoId", "==", dep.id)), async (snap) => {
     const hoje = new Date(); hoje.setHours(0,0,0,0);
     const cultosDoDep = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.data?.toDate && c.data.toDate() >= hoje).sort((a,b) => a.data.toMillis() - b.data.toMillis());
+    cultosPassados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.data?.toDate && c.data.toDate() < new Date()).sort((a, b) => b.data.toMillis() - a.data.toMillis()).slice(0, 4);
     proximoCulto = cultosDoDep[0] || null; escaladosCulto = [];
     if (proximoCulto?.id) {
        try {
@@ -201,6 +204,8 @@ function telaInicio() {
     ${proximoCulto ? cardCulto(proximoCulto, true) : `<div class="leader-soft-empty">Nenhum próximo culto do departamento cadastrado. Quando a Mídia cadastrar, ele aparece aqui.</div>`}
     ${pedidos.length ? `<div class="lid-nums">${["esperando", "andamento", "concluidos"].map((g) => `<button class="dp-num" data-filtro="${g}"><b>${n(g)}</b><span>${NOME_FILTRO[g]}</span></button>`).join("")}</div>` : ""}
     ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : `<div class="dp-vazio dp-card"><b>Nenhum pedido ainda</b><p>Peça uma arte, uma cobertura de fotos ou um vídeo.</p><button class="dp-btn" data-ir="novo">Fazer o primeiro pedido</button></div>`}
+    ${cardAniversarios(membros)}
+    ${cultosPassados.length ? painel("Fotos dos cultos", "", `<div>${cultosPassados.map((c) => `<button type="button" class="leader-program-row leader-click-row" data-fotos="${esc(c.id)}">${blocoData(c.data)}<span class="leader-program-copy"><b>${esc(nomeCulto(c))}</b><small>Ver fotos</small></span>${svgIcon("chevron", 17)}</button>`).join("")}</div>`) : ""}
     ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.slice(0, 3).map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Cadastre ensaios, reuniões e ações do departamento.</div>`)}
     ${comunicados.length ? `<section class="leader-inline-section"><div class="leader-inline-heading"><h2>Comunicados</h2><button data-ir="rotina">Ver todos</button></div>${comunicados.slice(0, 2).map(cardComunicado).join("")}</section>` : ""}`;
 }
@@ -314,6 +319,7 @@ function telaDepto() {
   $("#hero").innerHTML = cabecalho("Meu departamento", "Link, avisos e sua conta");
   $("#vista").innerHTML = `
     <div class="dp-card lid-identidade">${logoDep(dep, "grande")}<h2>${esc(dep.nome)}</h2><p>${[dep.lider && `Líder: ${dep.lider}`, dep.vice && `Vice: ${dep.vice}`].filter(Boolean).map(esc).join(" · ") || "Departamento"}</p></div>
+    ${painelMembros(membros)}
     <div class="dp-card"><h2>🔗 Link do departamento</h2><p>Quem tiver esse link consegue mandar pedidos para a Mídia em nome do seu departamento. Compartilhe só com a sua equipe.</p><div class="dp-campo" style="margin:12px 0 0"><input readonly value="${esc(linkDep())}" aria-label="Link do departamento"></div><div class="dp-acoes"><button class="dp-btn sec" data-acao="copiar">Copiar link</button><button class="dp-btn verde" data-acao="zap-link">Enviar no WhatsApp</button></div></div>
     <div class="dp-card"><h2>Ajustes</h2>
       <label class="dp-switch" style="margin-top:12px"><span>Letras maiores</span><input type="checkbox" id="chkLetra" ${document.documentElement.classList.contains("grande") ? "checked" : ""}></label>
@@ -325,7 +331,10 @@ function telaDepto() {
 
 // ---------- toques ----------
 $("#app").addEventListener("click", async (e) => {
-  const t = e.target.closest("[data-p],[data-ir],[data-filtro],[data-acao],[data-atividade],[data-comunicado],[data-pedido-evento]"); if (!t) return;
+  const t = e.target.closest("[data-p],[data-ir],[data-filtro],[data-acao],[data-atividade],[data-comunicado],[data-pedido-evento],[data-membro],[data-parabens],[data-fotos]"); if (!t) return;
+  if (t.dataset.membro) return editarMembro(membros.find((m) => m.id === t.dataset.membro), u.departamento, u.uid);
+  if (t.dataset.parabens) return parabens(membros.find((m) => m.id === t.dataset.parabens));
+  if (t.dataset.fotos) return abrirFotos(cultosPassados.find((c) => c.id === t.dataset.fotos));
   if (t.dataset.p) return ir("detalhe", t.dataset.p);
   if (t.dataset.atividade) return abrirDetalheAtividade(t.dataset.atividade);
   if (t.dataset.comunicado) return abrirDetalheComunicado(t.dataset.comunicado);

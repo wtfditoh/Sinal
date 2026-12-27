@@ -80,6 +80,20 @@ service cloud.firestore {
       );
     }
 
+    match /membrosDept/{id} {
+      allow read: if admin() || liderDoDep(resource.data.dep);
+      allow create: if liderDoDep(request.resource.data.dep) && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() >= 2 && request.resource.data.nome.size() <= 60
+        && request.resource.data.dia is int && request.resource.data.mes is int;
+      allow update: if admin() || (liderDoDep(resource.data.dep) && request.resource.data.dep == resource.data.dep);
+      allow delete: if admin() || liderDoDep(resource.data.dep);
+    }
+
+    match /cultos/{cultoId}/fotos/{f} {
+      allow read: if ativo() || liderDoDep(get(/databases/$(database)/documents/cultos/$(cultoId)).data.get('departamentoId', ''));
+      allow write: if editor();
+    }
+
     match /pedidosDep/{id} {
       allow create: if request.resource.data.keys().hasOnly(['dep','tipo','titulo','data','hora','local','texto','detalhes','link','status','criadoEm','imagens'])
         && request.resource.data.get('imagens', []) is list && request.resource.data.get('imagens', []).size() <= 3

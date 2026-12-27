@@ -86,3 +86,8 @@ body.central .cm-tabs button.on{background:var(--card);color:var(--violet);box-s
 .cm-dep-corpo .dp-acoes{display:grid;grid-template-columns:1fr 1fr}.cm-dep-corpo .dp-acoes .dp-btn{width:100%;min-width:0;padding:0 8px;font-size:.8rem}
 .central .cm-routine-columns{grid-template-columns:1fr}
 .central .cm-empty{padding:14px}
+.cm-cal-mes{display:flex;align-items:center;justify-content:space-between}.cm-cal-mes b::first-letter{text-transform:uppercase}.cm-cal-mes b{display:block}
+.cm-cal-mes button{width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:var(--card);font-size:1.3rem}
+.cm-cal-item{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-left:5px solid var(--cor);border-radius:16px;background:var(--card)}
+.cm-cal-item>span{flex:none;width:40px;display:grid;justify-items:center;align-content:center}.cm-cal-item>span b{font-size:1.3rem}
+.cm-cal-item>div{display:grid;gap:2px;min-width:0}.cm-cal-item small{font-size:.74rem;color:var(--dim)}.cm-cal-item em{font-size:.72rem;font-style:normal;font-weight:800;color:var(--warn)}
