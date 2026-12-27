@@ -77,11 +77,7 @@
 <label for="eData">Data do culto</label>
 <input id="eData" required="" type="date"/>
 </div>
-<div class="field">
-<label for="eCulto">Vincular a um culto específico</label>
-<select id="eCulto"><option value="">Escala geral (não aparece na agenda dos departamentos)</option></select>
-<div class="field-hint">Escolha o culto para que a liderança veja somente a equipe escalada para aquele departamento.</div>
-</div>
+<div class="field-hint" style="margin-bottom:12px">A escala será associada automaticamente ao culto do mesmo dia, quando houver um culto de departamento cadastrado.</div>
 <div class="field">
 <label for="eFuncao">Função</label>
 <select id="eFuncao" required="">
@@ -105,16 +101,6 @@
 </form>
 </div>
 </div>
-<!-- Modal: vincular escala antiga a um culto -->
-<div class="modal-overlay" id="vincularEscalaOverlay">
-  <div class="modal-sheet">
-    <div class="modal-title">Vincular pessoa a um culto</div>
-    <p class="field-hint">Escolha o culto ao qual esta escala pertence. A data será ajustada automaticamente para a data do culto.</p>
-    <div class="field"><label for="vincularCultoSelect">Culto</label><select id="vincularCultoSelect"><option value="">Carregando cultos…</option></select></div>
-    <div class="modal-actions"><button class="btn" id="cancelVincularEscala" type="button">Cancelar</button><button class="btn btn-primary" id="salvarVincularEscala" type="button">Vincular</button></div>
-  </div>
-</div>
-
 <!-- Modal: nova rotação automática -->
 <div class="modal-overlay" id="rotacaoModalOverlay">
 <div class="modal-sheet">

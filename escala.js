@@ -27,8 +27,6 @@ function ehMinha(pessoa, nomeUsuario) {
 let mesAtual = new Date();
 mesAtual.setDate(1);
 let escalasPorDia = new Map(); // "YYYY-MM-DD" -> [{id, funcao, pessoa}]
-let cultosDisponiveis = [];
-let escalaParaVincular = null;
 let diaSelecionado = null; // Date do dia aberto no modal
 
 const calendarGrid = document.getElementById("calendarGrid");
@@ -53,7 +51,6 @@ exigirLogin((usuario) => {
   initPerfil(usuario);
   aplicarModoVisitante(usuario);
   carregarEscalaDoMes();
-  carregarCultosDisponiveis();
   marcarVisita();
   carregarRotacoes();
 });
@@ -208,7 +205,7 @@ function renderListaMes() {
         ${itens.map((item) => `
         <div class="escala-item ${ehMinha(item.pessoa, usuarioAtual?.nome) ? "minha" : ""}">
           <div class="escala-quem"><span class="escala-funcao-tag">${escapeHtml(item.funcao)}</span><span class="escala-pessoa">${escapeHtml(item.pessoa)}</span></div>
-          <div class="escala-acoes">${botoesStatusHTML(item)}${(!item.cultoId || !item.departamentoId) ? `<button class="escala-link" data-vincular="${item.id}" type="button">Vincular ao culto</button>` : `<small class="escala-vinculada">${escapeHtml(item.cultoTipo || "Culto vinculado")}</small>`}<button class="escala-del" data-id="${item.id}" title="Remover" aria-label="Remover">✕</button></div>
+          <div class="escala-acoes">${botoesStatusHTML(item)}<button class="escala-del" data-id="${item.id}" title="Remover" aria-label="Remover">✕</button></div>
         </div>`).join("")}
       </div>`;
     container.appendChild(bloco);
@@ -220,7 +217,6 @@ function renderListaMes() {
 
   ligarBotoesStatus(container, usuarioAtual, (id) => [...escalasPorDia.values()].flat().find((x) => x.id === id));
 
-  container.querySelectorAll("[data-vincular]").forEach((btn) => btn.addEventListener("click", () => abrirVinculacaoEscala(btn.dataset.vincular)));
 
   container.querySelectorAll(".escala-del").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -306,14 +302,13 @@ function renderModalDia(dataObj) {
           <span class="escala-funcao-tag">${escapeHtml(it.funcao)}</span>
           <span class="escala-pessoa">${escapeHtml(it.pessoa)}</span>
           ${botoesStatusHTML(it)}
-          ${(!it.cultoId || !it.departamentoId) ? `<button class="escala-link" data-vincular="${it.id}" type="button">Vincular ao culto</button>` : `<small class="escala-vinculada">${escapeHtml(it.cultoTipo || "Culto vinculado")}</small>`}
+          
           <button class="escala-del" data-id="${it.id}" title="Remover">✕</button>
         </div>
       `).join("");
 
   ligarBotoesStatus(diaModalLista, usuarioAtual, (id) => [...escalasPorDia.values()].flat().find((x) => x.id === id));
 
-  diaModalLista.querySelectorAll("[data-vincular]").forEach((btn) => btn.addEventListener("click", () => abrirVinculacaoEscala(btn.dataset.vincular)));
 
   diaModalLista.querySelectorAll(".escala-del").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -338,66 +333,33 @@ document.getElementById("diaAddBtn").addEventListener("click", () => {
   if (diaSelecionado) {
     dataInput.value = chaveDia(diaSelecionado);
   }
-  const cultoSelect = document.getElementById("eCulto"); if (cultoSelect) cultoSelect.value = "";
   modalOverlay.classList.add("active");
 });
 
 // ---------- Modal: nova escala ----------
 const modalOverlay = document.getElementById("modalOverlay");
 const escalaForm = document.getElementById("escalaForm");
-const vincularOverlay = document.getElementById("vincularEscalaOverlay");
-function abrirVinculacaoEscala(id) {
-  if (!cultosDisponiveis.length) { mostrarToast("⚠️ Não há cultos carregados para vincular. Confira se existem cultos cadastrados neste mês."); return; }
-  escalaParaVincular = id;
-  const campo = document.getElementById("vincularCultoSelect");
-  const item = [...escalasPorDia.values()].flat().find((x) => x.id === id);
-  const dataItem = item?.data?.toDate?.();
-  campo.innerHTML = '<option value="">Selecione o culto</option>' + cultosDisponiveis.map((c) => {
-    const d = c.data?.toDate?.(); const data = d ? d.toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" }) : "Data";
-    const nome = c.tipo || c.nome || "Culto"; const dep = c.departamentoNome ? ` · ${c.departamentoNome}` : " · Geral";
-    const selecionado = item?.cultoId === c.id ? "selected" : "";
-    return `<option value="${escapeHtml(c.id)}" ${selecionado}>${escapeHtml(data + " · " + nome + dep)}</option>`;
-  }).join("");
-  if (!cultosDisponiveis.length) campo.innerHTML = '<option value="">Nenhum culto encontrado a partir deste mês</option>';
-  vincularOverlay.classList.add("active");
-}
-document.getElementById("cancelVincularEscala")?.addEventListener("click", () => { vincularOverlay.classList.remove("active"); escalaParaVincular = null; });
-vincularOverlay?.addEventListener("click", (e) => { if (e.target === vincularOverlay) { vincularOverlay.classList.remove("active"); escalaParaVincular = null; } });
-document.getElementById("salvarVincularEscala")?.addEventListener("click", async () => {
-  const cultoId = document.getElementById("vincularCultoSelect").value;
-  const culto = cultosDisponiveis.find((x) => x.id === cultoId);
-  if (!escalaParaVincular || !culto?.data?.toDate) { mostrarToast("⚠️ Selecione um culto válido."); return; }
-  const botao = document.getElementById("salvarVincularEscala"); botao.disabled = true; botao.textContent = "Vinculando…";
-  try {
-    await updateDoc(doc(db, "escalas", escalaParaVincular), { cultoId: culto.id, departamentoId: culto.departamentoId || "", cultoTipo: culto.tipo || null, data: Timestamp.fromDate(culto.data.toDate()), atualizadoEm: serverTimestamp() });
-    mostrarToast("✅ Escala vinculada ao culto."); vincularOverlay.classList.remove("active"); escalaParaVincular = null;
-  } catch (e) { console.error("Erro ao vincular escala:", e); mostrarToast("⚠️ Não foi possível vincular. Confira as permissões."); }
-  botao.disabled = false; botao.textContent = "Vincular";
-});
 
-async function carregarCultosDisponiveis() {
-  const campo = document.getElementById("eCulto"); if (!campo) return;
-  campo.disabled = true; campo.innerHTML = '<option value="">Carregando cultos…</option>';
-  try {
-    const inicio = new Date(); inicio.setDate(1); inicio.setHours(0,0,0,0);
-    const snap = await getDocs(query(collection(db, "cultos"), where("data", ">=", Timestamp.fromDate(inicio)), orderBy("data", "asc")));
-    cultosDisponiveis = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    campo.innerHTML = '<option value="">Escala geral (não aparece na agenda dos departamentos)</option>' + cultosDisponiveis.map((c) => {
-      const d = c.data?.toDate?.(); const data = d ? d.toLocaleDateString("pt-BR", { day:"2-digit", month:"2-digit" }) : "Data";
-      const nome = c.tipo || c.nome || "Culto"; const dep = c.departamentoNome ? ` · ${c.departamentoNome}` : " · Geral";
-      return `<option value="${escapeHtml(c.id)}">${escapeHtml(data + " · " + nome + dep)}</option>`;
-    }).join("");
-    campo.disabled = false;
-  } catch (e) { console.error("Erro ao carregar cultos para vincular escala:", e); campo.innerHTML = '<option value="">Não foi possível carregar cultos</option>'; campo.disabled = true; }
-}
-
-document.getElementById("eCulto")?.addEventListener("change", (e) => {
-  const culto = cultosDisponiveis.find((c) => c.id === e.target.value);
-  if (culto?.data?.toDate) {
-    const d = culto.data.toDate();
-    document.getElementById("eData").value = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+// Associa automaticamente a escala ao culto do mesmo dia.
+// Se houver mais de um culto departamental no dia, só associa quando o registro
+// já tiver um tipo de culto compatível; nunca escolhe um departamento por engano.
+async function localizarCultoDaData(dataEscala, cultoTipo = "") {
+  const inicio = new Date(dataEscala.getFullYear(), dataEscala.getMonth(), dataEscala.getDate(), 0, 0, 0, 0);
+  const fim = new Date(dataEscala.getFullYear(), dataEscala.getMonth(), dataEscala.getDate() + 1, 0, 0, 0, 0);
+  const snap = await getDocs(query(
+    collection(db, "cultos"),
+    where("data", ">=", Timestamp.fromDate(inicio)),
+    where("data", "<", Timestamp.fromDate(fim))
+  ));
+  const candidatos = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !!c.departamentoId);
+  if (candidatos.length === 1) return candidatos[0];
+  if (candidatos.length > 1 && cultoTipo) {
+    const normalizar = (v) => (v || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const iguais = candidatos.filter((c) => normalizar(c.tipo) === normalizar(cultoTipo));
+    if (iguais.length === 1) return iguais[0];
   }
-});
+  return null;
+}
 
 document.getElementById("cancelBtn").addEventListener("click", () => {
   modalOverlay.classList.remove("active");
@@ -410,30 +372,37 @@ escalaForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const dataInput = document.getElementById("eData").value;
   const [ano, mes, dia] = dataInput.split("-").map(Number);
-  const dataEscala = new Date(ano, mes - 1, dia, 12, 0);
-  const cultoId = document.getElementById("eCulto")?.value || "";
-  const culto = cultosDisponiveis.find((c) => c.id === cultoId);
-  if (cultoId && !culto) { mostrarToast("⚠️ Não foi possível identificar o culto selecionado. Atualize a página e tente novamente."); return; }
-  if (culto?.data?.toDate && chaveDia(culto.data.toDate()) !== dataInput) { mostrarToast("⚠️ A data foi alterada. Selecione novamente o culto correspondente."); return; }
-
-  await addDoc(collection(db, "escalas"), {
-    data: Timestamp.fromDate(dataEscala),
-    funcao: document.getElementById("eFuncao").value,
-    pessoa: document.getElementById("ePessoa").value,
-    cultoId: culto?.id || "",
-    departamentoId: culto?.departamentoId || "",
-    cultoTipo: culto?.tipo || null,
-    criadoPor: usuarioAtual.uid,
-    atualizadoEm: serverTimestamp()
-  });
-
-  escalaForm.reset();
-  modalOverlay.classList.remove("active");
+  const dataEscala = new Date(ano, mes - 1, dia, 12, 0, 0, 0);
+  const botao = escalaForm.querySelector('button[type="submit"]');
+  botao.disabled = true;
+  const textoOriginal = botao.textContent;
+  botao.textContent = "Salvando…";
+  try {
+    const culto = await localizarCultoDaData(dataEscala);
+    await addDoc(collection(db, "escalas"), {
+      data: Timestamp.fromDate(dataEscala),
+      funcao: document.getElementById("eFuncao").value,
+      pessoa: document.getElementById("ePessoa").value.trim(),
+      cultoId: culto?.id || "",
+      departamentoId: culto?.departamentoId || "",
+      cultoTipo: culto?.tipo || null,
+      criadoPor: usuarioAtual.uid,
+      atualizadoEm: serverTimestamp()
+    });
+    escalaForm.reset();
+    modalOverlay.classList.remove("active");
+    mostrarToast(culto ? `✅ ${culto.tipo || "Culto"}: escala associada automaticamente.` : "✅ Escala salva. Se o culto desse dia ainda não foi cadastrado, ela será associada automaticamente quando ele for criado.");
+  } catch (err) {
+    console.error("Erro ao salvar escala:", err);
+    mostrarToast("⚠️ Não foi possível salvar a escala. Confira a conexão e tente novamente.");
+  } finally {
+    botao.disabled = false;
+    botao.textContent = textoOriginal;
+  }
 });
 
 document.getElementById("addBtn").addEventListener("click", () => {
   document.getElementById("eData").value = "";
-  const cultoSelect = document.getElementById("eCulto"); if (cultoSelect) cultoSelect.value = "";
   modalOverlay.classList.add("active");
 });
 

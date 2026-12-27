@@ -45,6 +45,7 @@ exigirLogin((usuario) => {
   initPerfil(usuario);
   aplicarModoVisitante(usuario);
   carregarCultosDoMes();
+  sincronizarEscalasDosProximosCultos();
   checarNotificacoes();
   carregarProximoCulto();
   carregarSolicitacoes();
@@ -108,6 +109,75 @@ window.baixarVarias = async function(urls, prefixo) {
 // ---------- Carregar cultos do mês ----------
 let unsubscribe = null;
 
+const cultosComEscalaSincronizada = new Set();
+const normalizarTipoCulto = (v) => (v || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
+// Quando um culto é cadastrado, procura automaticamente as pessoas já escaladas
+// para aquela data. Assim a ordem de cadastro não importa: escala antes ou culto antes.
+async function sincronizarEscalasDoCulto(cultoId, culto) {
+  if (!culto?.data?.toDate) return;
+  const dataCulto = culto.data.toDate();
+  const inicio = new Date(dataCulto.getFullYear(), dataCulto.getMonth(), dataCulto.getDate(), 0, 0, 0, 0);
+  const fim = new Date(dataCulto.getFullYear(), dataCulto.getMonth(), dataCulto.getDate() + 1, 0, 0, 0, 0);
+  const dataPadrao = Timestamp.fromDate(new Date(dataCulto.getFullYear(), dataCulto.getMonth(), dataCulto.getDate(), 12, 0, 0, 0));
+
+  // Se a data do culto foi alterada, mantém os registros que já pertencem a ele sincronizados.
+  const vinculadas = await getDocs(query(collection(db, "escalas"), where("cultoId", "==", cultoId)));
+  for (const escalaDoc of vinculadas.docs) {
+    const item = escalaDoc.data();
+    if (item.departamentoId !== (culto.departamentoId || "") || item.cultoTipo !== (culto.tipo || null) || item.data?.toDate?.().getTime() !== dataPadrao.toDate().getTime()) {
+      await updateDoc(escalaDoc.ref, {
+        data: dataPadrao,
+        departamentoId: culto.departamentoId || "",
+        cultoTipo: culto.tipo || null,
+        atualizadoEm: serverTimestamp()
+      });
+    }
+  }
+
+  if (!culto.departamentoId) return; // Culto geral não pertence à agenda de um departamento.
+  const [escalasDia, cultosDia] = await Promise.all([
+    getDocs(query(collection(db, "escalas"), where("data", ">=", Timestamp.fromDate(inicio)), where("data", "<", Timestamp.fromDate(fim)))),
+    getDocs(query(collection(db, "cultos"), where("data", ">=", Timestamp.fromDate(inicio)), where("data", "<", Timestamp.fromDate(fim))))
+  ]);
+  const candidatos = cultosDia.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !!c.departamentoId);
+  for (const escalaDoc of escalasDia.docs) {
+    const item = escalaDoc.data();
+    if (item.cultoId && item.cultoId !== cultoId) continue;
+    let correspondente = candidatos.length === 1 ? candidatos[0] : null;
+    if (candidatos.length > 1 && item.cultoTipo) {
+      const iguais = candidatos.filter((c) => normalizarTipoCulto(c.tipo) === normalizarTipoCulto(item.cultoTipo));
+      if (iguais.length === 1) correspondente = iguais[0];
+    }
+    if (correspondente?.id !== cultoId) continue;
+    if (item.cultoId === cultoId && item.departamentoId === culto.departamentoId) continue;
+    await updateDoc(escalaDoc.ref, {
+      cultoId,
+      departamentoId: culto.departamentoId,
+      cultoTipo: culto.tipo || null,
+      data: dataPadrao,
+      atualizadoEm: serverTimestamp()
+    });
+  }
+}
+
+let backfillEscalasIniciado = false;
+async function sincronizarEscalasDosProximosCultos() {
+  if (backfillEscalasIniciado) return;
+  backfillEscalasIniciado = true;
+  try {
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const snap = await getDocs(query(collection(db, "cultos"), where("data", ">=", Timestamp.fromDate(hoje)), orderBy("data", "asc")));
+    for (const cultoDoc of snap.docs) {
+      const culto = { id: cultoDoc.id, ...cultoDoc.data() };
+      await sincronizarEscalasDoCulto(culto.id, culto);
+    }
+  } catch (e) {
+    backfillEscalasIniciado = false;
+    console.error("Não foi possível sincronizar as escalas antigas automaticamente:", e);
+  }
+}
+
 function carregarCultosDoMes() {
   atualizarLabelMes();
   const inicio = new Date(mesAtual.getFullYear(), mesAtual.getMonth(), 1);
@@ -123,6 +193,17 @@ function carregarCultosDoMes() {
   if (unsubscribe) unsubscribe();
   unsubscribe = onSnapshot(q, (snapshot) => {
     renderCultos(snapshot.docs);
+    snapshot.docs.forEach((cultoDoc) => {
+      const culto = { id: cultoDoc.id, ...cultoDoc.data() };
+      const chave = `${culto.id}_${culto.data?.seconds || 0}_${culto.departamentoId || "geral"}`;
+      if (!cultosComEscalaSincronizada.has(chave)) {
+        cultosComEscalaSincronizada.add(chave);
+        sincronizarEscalasDoCulto(culto.id, culto).catch((e) => {
+          cultosComEscalaSincronizada.delete(chave);
+          console.error("Falha ao associar automaticamente a escala ao culto:", e);
+        });
+      }
+    });
   }, (erro) => {
     console.error("Erro ao carregar cultos:", erro);
   });
@@ -501,6 +582,10 @@ async function excluirCulto(id) {
     `Excluir o culto "${c?.tipo || "sem nome"}" de ${c ? formatarData(c.data) : ""}? Essa ação não pode ser desfeita.`
   );
   if (!confirmar) return;
+  const vinculadas = await getDocs(query(collection(db, "escalas"), where("cultoId", "==", id)));
+  for (const escalaDoc of vinculadas.docs) {
+    await updateDoc(escalaDoc.ref, { cultoId: "", departamentoId: "", cultoTipo: null, atualizadoEm: serverTimestamp() });
+  }
   await deleteDoc(doc(db, "cultos", id));
 }
 
@@ -612,8 +697,9 @@ cultoForm.addEventListener("submit", async (e) => {
       editadoPor: usuarioAtual.nome,
       editadoEm: serverTimestamp()
     });
+    await sincronizarEscalasDoCulto(editandoId, payload);
   } else {
-    await addDoc(collection(db, "cultos"), {
+    const novoCulto = await addDoc(collection(db, "cultos"), {
       ...payload,
       status: "pendente",
       postadoPor: null,
@@ -622,6 +708,7 @@ cultoForm.addEventListener("submit", async (e) => {
       ...(fotosDaResposta?.fotoPregador ? { fotoPregador: fotosDaResposta.fotoPregador } : {}),
       ...(fotosDaResposta?.fotoLouvor ? { fotoLouvor: fotosDaResposta.fotoLouvor } : {})
     });
+    await sincronizarEscalasDoCulto(novoCulto.id, payload);
 
     const dataFormatada = `${String(dia).padStart(2,"0")}/${String(mes).padStart(2,"0")}`;
     dispararNotificacao(db, usuarioAtual, {
