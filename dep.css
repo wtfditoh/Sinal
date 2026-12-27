@@ -166,3 +166,5 @@ body.dp-travado{overflow:hidden}
 body.lider #dock[hidden]{display:none}
 .dp-item .dp-selo{margin-top:2px}
 @media(prefers-reduced-motion:reduce){.dp-splash img{animation:none}}
+
+.dp-public-updates{display:grid;gap:10px}.dp-public-update{padding:12px 0;border-bottom:1px solid var(--line)}.dp-public-update:last-child{border-bottom:0}.dp-public-update b{font-size:13px}.dp-public-update p{margin:5px 0;color:var(--dim);font-size:12px;line-height:1.5;white-space:pre-wrap}.dp-public-update small{color:var(--faint);font-size:10px}

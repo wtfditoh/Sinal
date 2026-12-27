@@ -6,8 +6,9 @@ import { prepararFoto } from "./foto-upload.js";
 import { AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, corValida, TIPOS } from "./dep.js";
 
-let deps = [], pedidos = [], lideres = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
+let deps = [], pedidos = [], lideres = [], pedidosEvento = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
 let pedidoDaNotificacao = new URLSearchParams(location.search).get("p");
+let eventoDaNotificacao = new URLSearchParams(location.search).get("evento");
 const GRUPOS = {
   abertos: (p) => p.status !== "concluido", novos: (p) => p.status === "aguardando",
   andamento: (p) => ["visualizado", "respondido", "producao"].includes(p.status), concluidos: (p) => p.status === "concluido", todos: () => true
@@ -32,13 +33,15 @@ exigirLogin((u) => {
     }
   }, () => toast("Não foi possível carregar os pedidos."));
   onSnapshot(query(collection(db, "usuarios"), where("papel", "==", "lider")), (s) => { lideres = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (aba === "deps") desenhar(); });
+  onSnapshot(collection(db, "pedidosEventoDept"), (s) => { pedidosEvento = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (aba === "eventos") desenhar(); if (eventoDaNotificacao && pedidosEvento.some((x) => x.id === eventoDaNotificacao)) { const id = eventoDaNotificacao; eventoDaNotificacao = null; aba = "eventos"; desenhar(); abrirPedidoEvento(id); history.replaceState(history.state, "", "/central-midia.html"); } }, () => toast("Não foi possível carregar os pedidos de evento."));
 });
 
 // ---------- telas ----------
 function desenhar() {
   const novos = pedidos.filter(GRUPOS.novos).length;
   $("#hero").innerHTML = `<div class="dp-top" style="padding-left:56px"><div class="dp-quem"><b class="brand-name">SINAL</b><small>Equipe de Mídia</small></div></div><h1>Central da Mídia</h1><p>${novos ? `${novos} ${novos === 1 ? "pedido novo esperando" : "pedidos novos esperando"} resposta` : "Tudo em dia por aqui 🎉"}</p>`;
-  $("#corpo").innerHTML = `<div class="dp-seg" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>${aba === "pedidos" ? listaPedidos() : listaDeps()}`;
+  const abertos = pedidos.filter((p) => p.status !== "concluido").length;
+  $("#corpo").innerHTML = `<div class="cm-overview"><div><b>${pedidos.filter(GRUPOS.novos).length}</b><small>Pedidos novos</small></div><div><b>${abertos}</b><small>Em aberto</small></div><div><b>${pedidosEvento.filter((x) => x.status === "novo").length}</b><small>Eventos solicitados</small></div><div><b>${deps.length}</b><small>Departamentos</small></div></div><div class="dp-seg" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos</button><button class="${aba === "eventos" ? "on" : ""}" data-aba="eventos">Eventos ${pedidosEvento.filter((x) => x.status === "novo").length ? `(${pedidosEvento.filter((x) => x.status === "novo").length})` : ""}</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : listaDeps()}`;
 }
 function listaPedidos() {
   const base = pedidos.filter((p) => !fDep || p.dep === fDep), lista = base.filter(GRUPOS[fSt]);
@@ -52,6 +55,29 @@ function itemPedido(p) {
   const d = depDe(p.dep);
   return `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></span>${p.status === "aguardando" ? `<i class="dp-novo" aria-label="Novo"></i>` : ""}</button>`;
 }
+function dataPedidoEvento(ts) {
+  return ts?.toDate ? ts.toDate().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "Data não informada";
+}
+function listaPedidosEvento() {
+  if (!pedidosEvento.length) return `<div class="dp-vazio dp-card"><span>🎟️</span><b>Nenhuma solicitação de evento</b><p>Quando um líder pedir a criação de um evento, ela aparecerá aqui para a equipe avaliar.</p></div>`;
+  const status = { novo: "Novo pedido", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
+  return `<section class="cm-event-requests"><div class="cm-event-intro"><span>ORGANIZAÇÃO DOS DEPARTAMENTOS</span><h2>Solicitações de eventos</h2><p>Os líderes enviam por aqui as informações iniciais. A equipe pode avaliar e seguir com a criação na área de Eventos.</p></div>${pedidosEvento.map((x) => `<button class="cm-event-request" data-evento-request="${esc(x.id)}"><span class="cm-event-icon">🎟️</span><span class="cm-event-copy"><b>${esc(x.titulo)}</b><small>${esc(depDe(x.dep).nome)} · ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</small><em>${status[x.status] || "Recebido"}</em></span><span class="cm-event-arrow">›</span></button>`).join("")}</section>`;
+}
+function abrirPedidoEvento(id) {
+  const x = pedidosEvento.find((p) => p.id === id); if (!x) return;
+  const status = { novo: "Novo pedido", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
+  const s = abrirSheet({ titulo: "Solicitação de evento", html: `<div class="dp-card cm-event-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)}</span><h2>${esc(x.titulo)}</h2><p><b>Data:</b> ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}${x.detalhes ? `<p class="cm-event-notes">${esc(x.detalhes)}</p>` : ""}<p><b>Solicitado por:</b> ${esc(x.autorNome || depDe(x.dep).lider || "Liderança")}</p><label class="dp-campo"><span>Status</span><select id="statusEvento">${Object.entries(status).map(([k,v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><p class="dp-erro" id="erroEvento" hidden></p><button class="dp-btn" id="salvarStatusEvento">Salvar andamento</button><button type="button" class="dp-btn sec" id="copiarDadosEvento" style="margin-top:9px">Copiar dados para criação</button><a class="dp-btn sec" href="/eventos.html" style="margin-top:9px">Abrir aba Eventos para criar</a></div>` });
+  $("#copiarDadosEvento", s.el).onclick = async () => {
+    const texto = [`Evento: ${x.titulo}`, `Departamento: ${depDe(x.dep).nome}`, `Data: ${dataPedidoEvento(x.data)}`, `Horário: ${x.hora || "A definir"}`, `Local: ${x.local || "A definir"}`, `Detalhes: ${x.detalhes || "Não informado"}`].join("\n");
+    try { await navigator.clipboard.writeText(texto); toast("Informações copiadas!"); } catch { window.prompt("Copie as informações do evento:", texto); }
+  };
+  $("#salvarStatusEvento", s.el).onclick = async (e) => {
+    const b = e.currentTarget, erro = $("#erroEvento", s.el); b.disabled = true; b.textContent = "Salvando…"; erro.hidden = true;
+    try { const novoStatus = $("#statusEvento", s.el).value; await updateDoc(doc(db, "pedidosEventoDept", id), { status: novoStatus, atualizadoEm: serverTimestamp() }); chamarFuncao("notificar-lider-evento", { pedidoId: id, status: novoStatus }).catch(() => {}); toast("Andamento atualizado!"); s.fechar(); }
+    catch { erro.textContent = "Não foi possível atualizar a solicitação."; erro.hidden = false; b.disabled = false; b.textContent = "Salvar andamento"; }
+  };
+}
+
 function listaDeps() {
   return `<button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button>
     ${deps.length ? `<div class="dp-lista">${deps.map((d) => {
@@ -64,10 +90,11 @@ function listaDeps() {
 
 // ---------- toques da tela principal ----------
 $("#corpo").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao]"); if (!t) return;
+  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao],[data-evento-request]"); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; return desenhar(); }
   if (t.dataset.st) { fSt = t.dataset.st; aba = "pedidos"; return desenhar(); }
   if (t.dataset.p) return abrirPedido(t.dataset.p);
+  if (t.dataset.eventoRequest) return abrirPedidoEvento(t.dataset.eventoRequest);
   const a = t.dataset.acao, d = t.dataset.d;
   if (a === "novo-dep") return abrirDep(null);
   if (a === "editar") return abrirDep(d);
@@ -98,7 +125,7 @@ function abrirPedido(id) {
     <div class="dp-card dp-chat" id="pdChat"></div>` });
   const f = $("#pdForm", s.el); f.resposta.value = p0.resposta || ""; f.material.value = p0.material || "";
   const atual = () => pedidos.find((p) => p.id === id);
-  const info = () => { const p = atual(); if (!p) return; const d = depDe(p.dep); $("#pdInfo", s.el).innerHTML = `<div class="dp-dep" style="margin-bottom:6px"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${quando(p.criadoEm)}${d.lider ? ` · Líder: ${esc(d.lider)}` : ""}</small></div><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></div>${resumo(p)}`; };
+  const info = () => { const p = atual(); if (!p) return; const d = depDe(p.dep); $("#pdInfo", s.el).innerHTML = `<div class="dp-dep" style="margin-bottom:6px"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${quando(p.criadoEm)}${d.lider ? ` · Líder: ${esc(d.lider)}` : ""}</small></div><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></div>${resumo(p)}${p.feedbackLider ? `<div class="cm-leader-feedback"><b>Retorno da liderança: ${p.feedbackLider === "aprovado" ? "Material aprovado" : p.feedbackLider === "recebido" ? "Recebimento confirmado" : "Solicitou ajuste"}</b>${p.feedbackTexto ? `<p>${esc(p.feedbackTexto)}</p>` : ""}</div>` : ""}`; };
   aberta = { atualizar: info }; info();
   if (p0.status === "aguardando") { updateDoc(doc(db, "pedidosDep", id), { status: "visualizado", historico: arrayUnion({ s: "visualizado", em: Date.now() }), atualizadoEm: serverTimestamp() }).then(() => avisar(id, "visualizado")).catch(() => {}); }
   parar = conversa($("#pdChat", s.el), id, "midia", () => avisar(id, "mensagem"));

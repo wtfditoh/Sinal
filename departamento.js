@@ -1,5 +1,5 @@
 // Página pública de um departamento (link que o departamento compartilha): qualquer pessoa pede à Mídia.
-import { db, doc, getDoc, $, esc, aplicarCores, formulario, toast } from "./dep.js";
+import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, aplicarCores, formulario, toast } from "./dep.js";
 
 const slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html$/, "").toLowerCase();
 
@@ -25,8 +25,21 @@ async function abrir() {
       <li style="display:flex;gap:12px"><span class="dp-ico" style="width:40px;height:40px;flex:none;font-size:1.1rem">2</span><span><b>A Mídia recebe na hora</b><br><small style="color:var(--dim)">A equipe vê, produz e responde.</small></span></li>
       <li style="display:flex;gap:12px"><span class="dp-ico" style="width:40px;height:40px;flex:none;font-size:1.1rem">3</span><span><b>Você recebe o material</b><br><small style="color:var(--dim)">Pronto para divulgar.</small></span></li></ol></div>
     <div class="dp-card"><h2>📲 É líder deste departamento?</h2><p>Use o app do líder para acompanhar os pedidos e conversar com a Mídia.</p><a class="dp-btn sec" href="/lider.html" style="margin-top:12px">Abrir o app do líder</a></div>
+    <section class="dp-card dp-public-updates" id="muralPublico" hidden><h2>📣 Avisos do departamento</h2><div id="listaAvisosPublicos"></div></section>
+    <section class="dp-card dp-public-updates" id="agendaPublica" hidden><h2>📅 Próximas programações</h2><div id="listaProgramacoesPublicas"></div></section>
     <p style="text-align:center;font-size:.8rem;color:var(--faint);margin:2px 0">Feito com ❤️ pelo SINAL</p>`;
   $("#carregando").hidden = true; $("#erro").hidden = true; $("#pagina").hidden = false;
+  onSnapshot(query(collection(db, "comunicadosDept"), where("dep", "==", slug)), (snap) => {
+    const itens = snap.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.ativo !== false && x.publicado !== false).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
+    $("#muralPublico").hidden = !itens.length;
+    $("#listaAvisosPublicos").innerHTML = itens.map((x) => `<article class="dp-public-update"><b>${esc(x.titulo)}</b><p>${esc(x.texto)}</p><small>${esc(x.autorNome || "Liderança")}</small></article>`).join("");
+  }, () => {});
+  onSnapshot(query(collection(db, "programacoesDept"), where("dep", "==", slug)), (snap) => {
+    const hoje = new Date(); hoje.setHours(0,0,0,0);
+    const itens = snap.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.publicado !== false && x.data?.toDate && x.data.toDate() >= hoje).sort((a,b) => a.data.toMillis() - b.data.toMillis());
+    $("#agendaPublica").hidden = !itens.length;
+    $("#listaProgramacoesPublicas").innerHTML = itens.map((x) => `<article class="dp-public-update"><b>${esc(x.titulo)}</b><p>${x.data.toDate().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}${x.hora ? ` · ${esc(x.hora)}` : ""}${x.local ? ` · ${esc(x.local)}` : ""}</p>${x.detalhes ? `<small>${esc(x.detalhes)}</small>` : ""}</article>`).join("");
+  }, () => {});
   $("#pedir").onclick = () => formulario(slug, false, (enviado) => { if (enviado) toast("Pedido enviado! A Mídia já foi avisada."); });
 }
 abrir();

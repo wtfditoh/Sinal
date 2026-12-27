@@ -26,6 +26,50 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if admin();
     }
+
+    function liderDoDep(depId) { return conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().get('departamento', '') == depId; }
+
+    match /comunicadosDept/{id} {
+      allow read: if true;
+      allow create: if liderDoDep(request.resource.data.dep)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 2 && request.resource.data.titulo.size() <= 90
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1200;
+      allow update: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo','texto','ativo','atualizadoEm']));
+      allow delete: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid);
+    }
+    match /programacoesDept/{id} {
+      allow read: if true;
+      allow create: if liderDoDep(request.resource.data.dep)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 2 && request.resource.data.titulo.size() <= 100
+        && request.resource.data.detalhes is string && request.resource.data.detalhes.size() <= 1200;
+      allow update, delete: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid);
+    }
+    match /pedidosEventoDept/{id} {
+      allow read: if admin() || liderDoDep(resource.data.dep);
+      allow create: if liderDoDep(request.resource.data.dep)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 2 && request.resource.data.titulo.size() <= 100
+        && request.resource.data.status == 'novo';
+      allow update: if admin();
+      allow delete: if admin();
+    }
+    match /escalas/{id} {
+      // A liderança só pode ler escalas ligadas explicitamente a um culto
+      // cujo departamento relacionado seja o mesmo do cadastro do líder.
+      // A escala geral continua exclusiva da equipe/administração da Mídia.
+      allow read: if admin() || (
+        conta()
+        && meuDoc().get('papel', '') == 'lider'
+        && resource.data.get('cultoId', '') is string
+        && resource.data.get('cultoId', '').size() > 0
+        && get(/databases/$(database)/documents/cultos/$(resource.data.cultoId)).data.get('departamentoNome', '')
+          == meuDoc().get('departamento', '')
+      );
+    }
+
     match /pedidosDep/{id} {
       allow create: if request.resource.data.keys().hasOnly(['dep','tipo','titulo','data','hora','local','texto','detalhes','link','status','criadoEm','imagens'])
         && request.resource.data.get('imagens', []) is list && request.resource.data.get('imagens', []).size() <= 3
@@ -40,7 +84,11 @@ service cloud.firestore {
         && request.resource.data.link is string && request.resource.data.link.size() <= 500
         && request.resource.data.status == 'aguardando' && request.resource.data.criadoEm == request.time;
       allow read: if admin() || (conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().departamento == resource.data.dep);
-      allow update, delete: if admin();
+      allow update: if admin() || (conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().departamento == resource.data.dep
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['feedbackLider','feedbackTexto','feedbackEm'])
+        && request.resource.data.get('feedbackLider', '') in ['recebido','aprovado','ajuste']
+        && request.resource.data.get('feedbackTexto', '') is string && request.resource.data.get('feedbackTexto', '').size() <= 1000);
+      allow delete: if admin();
     }
 
     match /pedidosDep/{id}/msgs/{m} {

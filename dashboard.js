@@ -539,6 +539,7 @@ function abrirModalEdicao(id) {
   submitBtn.textContent = "Salvar alterações";
   document.getElementById("cData").value = formatarDataInput(c.data);
   document.getElementById("cTipo").value = c.tipo || "";
+  document.getElementById("cDepartamento").value = c.departamentoNome || "";
   document.getElementById("cTema").value = c.tema || "";
   document.getElementById("cPregador").value = c.pregador || "";
   document.getElementById("cEventoParte").value = c.eventoParte || "";
@@ -569,6 +570,7 @@ cultoForm.addEventListener("submit", async (e) => {
   const payload = {
     data: Timestamp.fromDate(dataCulto),
     tipo: document.getElementById("cTipo").value,
+    departamentoNome: document.getElementById("cDepartamento").value.trim(),
     tema: document.getElementById("cTema").value,
     pregador: document.getElementById("cPregador").value,
     eventoParte: document.getElementById("cEventoParte").value,
