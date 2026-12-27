@@ -1,5 +1,5 @@
 // Página pública de um departamento (link que o departamento compartilha): qualquer pessoa pede à Mídia.
-import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, aplicarCores, formulario, toast } from "./dep.js";
+import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, aplicarCores, logoDep, formulario, toast } from "./dep.js";
 
 const slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html$/, "").toLowerCase();
 
@@ -17,8 +17,7 @@ async function abrir() {
   if (!d || d.ativo === false) return erro("🔗", "Link indisponível", "Esse departamento não está recebendo pedidos agora. Fale com a Equipe de Mídia.");
 
   aplicarCores(d); document.title = `${d.nome} · Pedido para a Mídia`;
-  const logo = d.logo && /^https:\/\//.test(d.logo) ? `<img src="${esc(d.logo)}" alt="">` : esc((d.nome || "?").trim().charAt(0).toUpperCase());
-  $("#hero").innerHTML = `<div class="dp-top"><span class="dp-avatar ${d.logo && /^https:\/\//.test(d.logo) ? "dp-dept-logo-avatar" : ""}">${logo}</span><div class="dp-quem"><b>${esc(d.nome)}</b><small>Equipe de Mídia</small></div></div><h1>Precisa de arte, foto ou vídeo?</h1><p>Faça o seu pedido em poucos passos. A Mídia responde por aqui.</p><button class="dp-btn claro" id="pedir">＋ Fazer um pedido</button>`;
+  $("#hero").innerHTML = `${logoDep(d, "grande")}<h1 style="margin-top:20px">${esc(d.nome)}</h1><p>Precisa de arte, foto ou vídeo? Faça o seu pedido em poucos passos e a Equipe de Mídia recebe na hora.</p><button class="dp-btn claro" id="pedir">＋ Fazer um pedido</button>`;
   $("#corpo").innerHTML = `
     <div class="dp-card"><h2>Como funciona</h2><ol style="margin:12px 0 0;padding:0;list-style:none;display:grid;gap:14px">
       <li style="display:flex;gap:12px"><span class="dp-ico" style="width:40px;height:40px;flex:none;font-size:1.1rem">1</span><span><b>Você faz o pedido</b><br><small style="color:var(--dim)">Escolhe o que precisa e conta os detalhes.</small></span></li>

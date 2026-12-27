@@ -3,7 +3,7 @@ import { auth, AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
 import { baixarImagem } from "./baixar.js";
-import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, app, resumo, zap, conversa, formulario, avisarMidia, avisarMidiaEvento, avisarMidiaRotina, recentes, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs } from "./dep.js";
+import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, logoDep, app, resumo, zap, conversa, formulario, avisarMidia, avisarMidiaEvento, avisarMidiaRotina, recentes, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs } from "./dep.js";
 
 let u = null, dep = null, pedidos = [], filtro = "todos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
 const ICONES = {
@@ -88,7 +88,7 @@ $("#btnInstalar").onclick = instalar;
 // ---------- sessão ----------
 onAuthStateChanged(auth, async (user) => {
   desligar();
-  if (!user) { u = dep = null; return mostrarEntrada(); }
+  if (!user) { u = dep = null; document.body.classList.remove("lider-app"); return mostrarEntrada(); }
   try {
     const s = await getDoc(doc(db, "usuarios", user.uid)); const d = s.exists() ? s.data() : null;
     if (!d) return telaAviso({ emoji: "🔒", titulo: "Conta não encontrada", texto: "Não achamos o seu cadastro. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
@@ -98,7 +98,7 @@ onAuthStateChanged(auth, async (user) => {
     if (!u.departamento) return telaAviso({ emoji: "🧩", titulo: "Falta ligar ao departamento", texto: "Sua conta ainda não está ligada a um departamento. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
     const ds = await getDoc(doc(db, "departamentos", u.departamento));
     if (!ds.exists() || ds.data().ativo === false) return telaAviso({ emoji: "⏸️", titulo: "Departamento desativado", texto: "Esse departamento não está recebendo pedidos no momento. Fale com a Equipe de Mídia.", botoes: [{ id: "sair", texto: "Sair", cls: "contorno", fazer: sair }] });
-    dep = { id: ds.id, ...ds.data() }; aplicarCores(dep); iniciar();
+    dep = { id: ds.id, ...ds.data() }; aplicarCores(dep); document.body.classList.add("lider-app"); iniciar();
   } catch (e) {
     telaAviso({ emoji: "📶", titulo: "Sem conexão", texto: "Não consegui abrir o app agora. Confira a internet e tente de novo.", botoes: [{ id: "t", texto: "Tentar de novo", fazer: () => location.reload() }] });
   }
@@ -113,8 +113,8 @@ function iniciar() {
   try { vistos = JSON.parse(localStorage.getItem(`sinal_lider_vistos_${u.uid}`) || "null") ?? null; } catch { vistos = null; }
   const primeiraVez = vistos === null; vistos = vistos || {};
   if (suportaAvisos() && Notification.permission === "granted") { registrarTokenNotificacao(u).catch(() => {}); escutarNotificacoes(); }
-  offAvisos = onSnapshot(query(collection(db, "comunicadosDept"), where("dep", "==", u.departamento)), (snap) => { comunicados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,12); if (vista === "inicio" || vista === "rotina") desenhar(); }, () => {});
-  offRotina = onSnapshot(query(collection(db, "programacoesDept"), where("dep", "==", u.departamento)), (snap) => { programacoes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.data?.toDate || x.data.toDate() >= new Date(new Date().setHours(0,0,0,0))).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)).slice(0,30); if (vista === "inicio" || vista === "rotina") desenhar(); }, () => {});
+  offAvisos = onSnapshot(query(collection(db, "comunicadosDept"), where("dep", "==", u.departamento)), (snap) => { comunicados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,12); if (["inicio", "rotina"].includes(vista)) desenhar(); }, () => {});
+  offRotina = onSnapshot(query(collection(db, "programacoesDept"), where("dep", "==", u.departamento)), (snap) => { programacoes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.data?.toDate || x.data.toDate() >= new Date(new Date().setHours(0,0,0,0))).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)).slice(0,30); if (["inicio", "agenda", "rotina"].includes(vista)) desenhar(); }, () => {});
   offEventoDep = onSnapshot(query(collection(db, "pedidosEventoDept"), where("dep", "==", u.departamento)), (snap) => { pedidoEventoDep = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,20); if (vista === "rotina") desenhar(); }, () => {});
   offCulto = onSnapshot(query(collection(db, "cultos"), where("departamentoId", "==", dep.id)), async (snap) => {
     const hoje = new Date(); hoje.setHours(0,0,0,0);
@@ -153,15 +153,15 @@ function ir(v, id = null, empurrar = true) {
   desenhar(); window.scrollTo(0, 0);
 }
 addEventListener("popstate", (e) => { if (!u || $$(".wz").length) return; const s = e.state || { v: "inicio" }; vista = s.v || "inicio"; aberto = s.id || null; if (vista !== "detalhe") { offChat?.(); offChat = null; } desenhar(); });
-$("#dock").addEventListener("click", (e) => { const a = e.target.closest("[data-aba]"); if (!a) return; e.preventDefault(); a.dataset.aba === vista || (a.dataset.aba === "pedidos" && vista === "detalhe" ? false : false); ir(a.dataset.aba); });
+$("#dock").addEventListener("click", (e) => { const a = e.target.closest("[data-aba]"); if (!a) return; e.preventDefault(); ir(a.dataset.aba); });
 function novoPedido() {
   formulario(u.departamento, true, (enviado) => { if (enviado) { toast("Pedido enviado! A Mídia já foi avisada."); filtro = "todos"; ir("pedidos"); } });
 }
 
 // ---------- desenho das telas ----------
-function topo(extra = "") {
-  const logo = dep.logo && /^https:\/\//.test(dep.logo) ? `<img src="${esc(dep.logo)}" alt="">` : esc((dep.nome || "?").trim().charAt(0).toUpperCase());
-  return `<div class="dp-top"><span class="dp-avatar ${dep.logo && /^https:\/\//.test(dep.logo) ? "dp-dept-logo-avatar" : ""}">${logo}</span><div class="dp-quem"><b>${esc(dep.nome)}</b><small>${u.nivelDepartamento === "vice" ? "Vice-liderança" : "Liderança"} · ${esc(u.nome || "")}</small></div>${extra}</div>`;
+const papel = () => (u.nivelDepartamento === "vice" ? "Vice-liderança" : "Liderança");
+function cabecalho(titulo, texto, acao = "") {
+  return `<div class="lid-topo">${logoDep(dep)}<div class="dp-quem"><b>${esc(dep.nome)}</b><small>${papel()} · ${esc(u.nome || "")}</small></div></div><div class="lid-titulo"><div><h1>${titulo}</h1><p>${texto}</p></div>${acao}</div>`;
 }
 function desenhar() {
   if (!u || !dep) return;
@@ -174,30 +174,48 @@ function desenhar() {
 const etapas = (p) => { const n = ETAPA[p.status] || 1; return `<ol class="dp-etapas">${["Enviado", "Visto", "Em produção", "Pronto"].map((t, k) => `<li class="${k < n ? "feito" : ""} ${k === n - 1 ? "agora" : ""}">${t}</li>`).join("")}</ol>`; };
 const itemPedido = (p) => `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></span>${novidade(p) ? `<i class="dp-novo" aria-label="Novidade"></i>` : ""}</button>`;
 
+const nomeCulto = (c) => c.tipo || c.nome || c.titulo || "Culto";
+function emQuantosDias(ts) {
+  const d = ts.toDate(); d.setHours(0, 0, 0, 0); const h = new Date(); h.setHours(0, 0, 0, 0);
+  const n = Math.round((d - h) / 86400000);
+  return n <= 0 ? "Hoje" : n === 1 ? "Amanhã" : `Em ${n} dias`;
+}
+const blocoData = (ts) => ts?.toDate ? `<span class="leader-program-date"><b>${ts.toDate().getDate()}</b><small>${ts.toDate().toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></span>` : `<span class="leader-program-date"><b>?</b></span>`;
+const confirmado = (x) => x.status === "confirmado" || (!x.status && x.confirmado);
+function cardCulto(c, clicavel) {
+  const n = escaladosCulto.length, ok = escaladosCulto.filter(confirmado).length;
+  const tag = clicavel ? "button" : "div";
+  return `<${tag} class="lid-culto" ${clicavel ? 'type="button" data-ir="agenda"' : ""}>${blocoData(c.data)}<span class="lid-culto-txt"><small>Próximo culto · <em>${emQuantosDias(c.data)}</em></small><b>${esc(nomeCulto(c))}</b><small>${dataBonita(c.data)}${c.horario ? ` · ${esc(c.horario)}` : ""}</small>${c.tema ? `<small>Tema: ${esc(c.tema)}</small>` : ""}${c.local ? `<small>${esc(c.local)}</small>` : ""}<span class="lid-equipe">${n ? `Mídia: ${ok} de ${n} ${ok === 1 ? "confirmado" : "confirmados"}` : "Equipe da Mídia ainda não escalada"}</span></span>${clicavel ? svgIcon("chevron", 18) : ""}</${tag}>`;
+}
+const linhaAtividade = (x) => `<button type="button" class="leader-program-row leader-click-row" data-atividade="${esc(x.id)}">${blocoData(x.data)}<span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}${x.local ? ` · ${esc(x.local)}` : ""}</small><small class="lid-visivel">${x.publicado === true ? "Visível no link público" : "Somente liderança e Mídia"}</small></span>${svgIcon("chevron", 17)}</button>`;
+const painel = (titulo, extra, corpo) => `<section class="dp-card leader-panel"><div class="leader-panel-head"><h2>${titulo}</h2>${extra}</div>${corpo}</section>`;
+const botaoNovo = (acao, texto) => `<button type="button" class="leader-text-button" data-acao="${acao}">${svgIcon("plus", 15)} ${texto}</button>`;
+const contador = (n) => `<span class="leader-count">${n}</span>`;
+
 function telaInicio() {
   const ultimo = pedidos[0], n = (g) => pedidos.filter(GRUPOS[g]).length;
   const cardAvisos = suportaAvisos() && Notification.permission === "default" && !(ios && !app.instalado)
-    ? `<div class="dp-card"><h2>🔔 Quer ser avisado?</h2><p>A gente avisa no celular quando a Mídia responder ou terminar o seu pedido.</p><button class="dp-btn sec" data-acao="avisos" style="margin-top:12px">Ativar avisos</button></div>` : "";
-  $("#hero").innerHTML = `${topo()}<h1>A paz do Senhor, ${esc(primeiroNome(u.nome) || "líder")}!</h1><p>Cuide da rotina do seu departamento em um só lugar.</p><button class="dp-btn claro" data-ir="novo">＋ Pedir à Mídia</button>`;
+    ? `<div class="dp-card"><h2>Quer ser avisado?</h2><p>A gente avisa no celular quando a Mídia responder ou terminar o seu pedido.</p><button class="dp-btn sec" data-acao="avisos" style="margin-top:12px">Ativar avisos</button></div>` : "";
+  $("#hero").innerHTML = `<section class="lid-capa">${logoDep(dep, "grande")}<small>${esc(dep.nome)} · ${papel()}</small><h1>A paz do Senhor, ${esc(primeiroNome(u.nome) || "líder")}!</h1><button class="dp-btn claro" data-ir="novo">＋ Pedir à Mídia</button></section>`;
   $("#vista").innerHTML = `${cardAvisos}
-    ${proximoCulto ? `<button class="leader-next-service" data-ir="agenda"><span class="leader-kicker">PRÓXIMO CULTO</span><b>${esc(proximoCulto.nome || proximoCulto.titulo || "Programação")}</b><small>${dataBonita(proximoCulto.data)}${proximoCulto.horario ? ` · ${esc(proximoCulto.horario)}` : ""}</small><span>Ver equipe da Mídia e escala <b>→</b></span></button>` : `<div class="dp-card leader-empty-next"><b>📅 Nenhum próximo culto cadastrado</b><p>Quando a equipe cadastrar a próxima programação, ela aparecerá aqui.</p></div>`}
-    ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : `<div class="dp-vazio dp-card"><span>📭</span><b>Nenhum pedido ainda</b><p>Peça uma arte, uma cobertura de fotos ou um vídeo. É rapidinho.</p><button class="dp-btn" data-ir="novo">Fazer o primeiro pedido</button></div>`}
-    ${pedidos.length ? `<div class="dp-nums"><button class="dp-num" data-filtro="esperando"><b>${n("esperando")}</b><span>Aguardando</span></button><button class="dp-num" data-filtro="andamento"><b>${n("andamento")}</b><span>Em andamento</span></button><button class="dp-num" data-filtro="concluidos"><b>${n("concluidos")}</b><span>Concluídos</span></button><button class="dp-num" data-filtro="todos"><b>${pedidos.length}</b><span>Todos os pedidos</span></button></div>` : ""}
-    ${comunicados.length ? `<section class="leader-inline-section"><div class="leader-inline-heading"><h2>Comunicados</h2><button data-ir="rotina">Ver todos</button></div>${comunicados.slice(0,2).map(cardComunicado).join("")}</section>` : ""}
-    <div class="dp-atalhos leader-shortcuts"><button class="dp-atalho" data-ir="novo"><i>${svgIcon("file",22)}</i><b>Pedir à Mídia</b><small>Arte, foto ou vídeo</small></button><button class="dp-atalho" data-ir="pedidos"><i>${svgIcon("layers",22)}</i><b>Meus pedidos</b><small>Acompanhe as entregas</small></button><button class="dp-atalho" data-ir="agenda"><i>${svgIcon("calendar",22)}</i><b>Agenda e escala</b><small>Próximo culto e equipe</small></button><button class="dp-atalho" data-ir="rotina"><i>${svgIcon("megaphone",22)}</i><b>Rotina do departamento</b><small>Programações e avisos</small></button></div>`;
+    ${proximoCulto ? cardCulto(proximoCulto, true) : `<div class="leader-soft-empty">Nenhum próximo culto do departamento cadastrado. Quando a Mídia cadastrar, ele aparece aqui.</div>`}
+    ${pedidos.length ? `<div class="lid-nums">${["esperando", "andamento", "concluidos"].map((g) => `<button class="dp-num" data-filtro="${g}"><b>${n(g)}</b><span>${NOME_FILTRO[g]}</span></button>`).join("")}</div>` : ""}
+    ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : `<div class="dp-vazio dp-card"><b>Nenhum pedido ainda</b><p>Peça uma arte, uma cobertura de fotos ou um vídeo.</p><button class="dp-btn" data-ir="novo">Fazer o primeiro pedido</button></div>`}
+    ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.slice(0, 3).map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Cadastre ensaios, reuniões e ações do departamento.</div>`)}
+    ${comunicados.length ? `<section class="leader-inline-section"><div class="leader-inline-heading"><h2>Comunicados</h2><button data-ir="rotina">Ver todos</button></div>${comunicados.slice(0, 2).map(cardComunicado).join("")}</section>` : ""}`;
 }
 function telaPedidos() {
   const lista = pedidos.filter(GRUPOS[filtro]);
-  $("#hero").innerHTML = `${topo()}<h1>Meus pedidos</h1><p>${pedidos.length ? `${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"} do seu departamento` : "Nada por aqui ainda"}</p>`;
+  $("#hero").innerHTML = cabecalho("Pedidos", pedidos.length ? `${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"} do seu departamento` : "Nada por aqui ainda", `<button type="button" class="page-add" data-ir="novo">＋ Novo</button>`);
   $("#vista").innerHTML = `<div class="dp-chips" role="tablist">${Object.keys(GRUPOS).map((k) => `<button class="${filtro === k ? "on" : ""}" data-filtro="${k}">${NOME_FILTRO[k]}${k !== "todos" ? ` (${pedidos.filter(GRUPOS[k]).length})` : ""}</button>`).join("")}</div>
     ${lista.length ? `<div class="dp-lista">${lista.map(itemPedido).join("")}</div>` : `<div class="dp-vazio dp-card"><span>${pedidos.length ? "🔎" : "📭"}</span><b>${pedidos.length ? "Nada nesta lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Toque em outro filtro para ver os demais." : "Faça o seu primeiro pedido para a Mídia."}</p>${pedidos.length ? "" : `<button class="dp-btn" data-ir="novo">Fazer um pedido</button>`}</div>`}`;
 }
 function infoDetalhe(p) {
   const marcos = [{ s: "aguardando", em: p.criadoEm?.toDate?.().getTime() }, ...(p.historico || [])].filter((h) => h.em);
-  $("#hero").innerHTML = `<div class="dp-top"><button class="dp-icone-topo" data-ir="pedidos" aria-label="Voltar">←</button><div class="dp-quem"><b>${esc(p.tipo)}</b><small>Pedido ${esc(p.id.slice(0, 6).toUpperCase())}</small></div></div><h1>${esc(p.titulo)}</h1><p><span class="dp-selo ${esc(p.status)}" style="background:rgba(255,255,255,.22);color:#fff">${STATUS[p.status] || ""}</span></p>${etapas(p)}`;
+  $("#hero").innerHTML = `<div class="lid-topo"><button type="button" class="lid-voltar" data-ir="pedidos" aria-label="Voltar">←</button><div class="dp-quem"><b>${esc(p.tipo)}</b><small>Pedido ${esc(p.id.slice(0, 6).toUpperCase())}</small></div></div><div class="lid-titulo"><div><h1>${esc(p.titulo)}</h1><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></div></div><div class="dp-card">${etapas(p)}</div>`;
   $("#detInfo").innerHTML = `
     ${p.resposta ? `<div class="dp-card"><h2>💬 Resposta da Mídia</h2><p style="color:var(--ink);white-space:pre-wrap">${esc(p.resposta)}</p></div>` : ""}
-    ${/^https?:\/\//.test(p.material || "") ? `<div class="dp-card dp-material"><h2>🎁 Seu material está pronto</h2><a class="dp-btn" href="${esc(p.material)}" target="_blank" rel="noopener">Abrir o material</a><button class="dp-btn verde" data-acao="baixar-material" data-url="${esc(p.material)}" data-nome="${esc(p.titulo)}">${svgIcon("download",16)} Baixar material</button><div class="leader-material-feedback"><button class="dp-btn sec" data-acao="feedback-material" data-feedback="recebido">✓ Recebi</button><button class="dp-btn sec" data-acao="feedback-material" data-feedback="aprovado">Material aprovado</button><button class="dp-btn contorno" data-acao="feedback-material" data-feedback="ajuste">Solicitar alteração</button></div><button class="dp-btn verde" data-acao="zap-material">Compartilhar no WhatsApp</button></div>` : ""}
+    ${/^https?:\/\//.test(p.material || "") ? `<div class="dp-card dp-material"><h2>🎁 Seu material está pronto</h2><a class="dp-btn" href="${esc(p.material)}" target="_blank" rel="noopener">Abrir o material</a><button class="dp-btn verde" data-acao="baixar-material" data-url="${esc(p.material)}" data-nome="${esc(p.titulo)}">${svgIcon("download",16)} Baixar material</button>${p.feedbackLider ? `<div class="dp-ok">Seu retorno: ${({ recebido: "recebimento confirmado", aprovado: "material aprovado", ajuste: "alteração solicitada" })[p.feedbackLider] || "enviado"}</div>` : ""}<div class="leader-material-feedback"><button class="dp-btn sec" data-acao="feedback-material" data-feedback="recebido">✓ Recebi</button><button class="dp-btn sec" data-acao="feedback-material" data-feedback="aprovado">Material aprovado</button><button class="dp-btn contorno" data-acao="feedback-material" data-feedback="ajuste">Solicitar alteração</button></div><button class="dp-btn verde" data-acao="zap-material">Compartilhar no WhatsApp</button></div>` : ""}
     <div class="dp-card"><h2>Seu pedido</h2>${resumo(p)}</div>
     <div class="dp-card"><h2>Andamento</h2><ul class="dp-linha-tempo">${marcos.map((h) => `<li><span>${STATUS[h.s] || h.s}</span><small>${new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul></div>`;
 }
@@ -215,25 +233,23 @@ function cardComunicado(c, gerenciar = false) {
   return `<button type="button" class="leader-comm-card leader-click-row" data-comunicado="${esc(c.id)}"><span class="leader-comm-icon">${svgIcon("megaphone",17)} COMUNICADO</span><b>${esc(c.titulo)}</b><p>${esc(c.texto)}</p><small>${esc(c.autorNome || "Liderança")} · ${quando(c.criadoEm)}</small><span class="leader-card-open">Ver detalhes ${svgIcon("chevron",15)}</span></button>`;
 }
 function telaAgenda() {
-  const culto = proximoCulto;
-  const equipes = escaladosCulto.length ? escaladosCulto.map((x) => `<div class="leader-scale-row"><span class="leader-scale-icon">${svgIcon(/foto|câmera|camera|vídeo|video/i.test(x.funcao || "") ? "camera" : "users",19)}</span><div><b>${esc(x.funcao || "Equipe de Mídia")}</b><small>${esc(x.pessoa || "A definir")}</small></div><span class="leader-scale-state">${x.status === "confirmado" || x.confirmado ? "Confirmado" : x.status === "recusado" ? "Não poderá" : "Aguardando"}</span></div>`).join("") : `<div class="leader-soft-empty">A equipe de Mídia ainda não foi vinculada a este culto. Quando a escala for cadastrada com o culto correto, ela aparecerá aqui.</div>`;
-  const futuras = programacoes.filter((x) => x.data?.toDate && x.data.toDate() >= new Date(new Date().setHours(0,0,0,0))).slice(0,8);
-  $("#hero").innerHTML = `${topo()}<h1>Agenda do departamento</h1><p>Uma visão da rotina do seu departamento e da equipe de Mídia no próximo culto.</p>`;
-  $("#vista").innerHTML = `${culto ? `<section class="leader-service-card"><span class="leader-kicker">PRÓXIMO CULTO DO DEPARTAMENTO</span><h2>${esc(culto.tipo || culto.nome || culto.titulo || "Culto")}</h2><p>${dataBonita(culto.data)}${culto.horario ? ` · ${esc(culto.horario)}` : ""}</p>${culto.tema ? `<small>Tema: ${esc(culto.tema)}</small>` : ""}${culto.local ? `<small>${svgIcon("pin",14)} ${esc(culto.local)}</small>` : ""}</section><section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">EQUIPE DE MÍDIA DESTE CULTO</span><h2>Quem estará servindo</h2></div><span class="leader-count">${escaladosCulto.length}</span></div>${equipes}<p class="leader-panel-foot">Esta lista mostra somente as pessoas vinculadas a este culto. A escala geral continua exclusiva da Mídia.</p></section>` : `<div class="dp-card leader-soft-empty"><b>${svgIcon("calendar",20)} Ainda não há próximo culto vinculado.</b><p>Quando a Mídia cadastrar um culto relacionado a ${esc(dep.nome)}, ele aparecerá aqui.</p></div>`}
-  <section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">AGENDA INTERNA</span><h2>Próximas atividades</h2></div><button class="leader-text-button" data-acao="nova-programacao">${svgIcon("plus",15)} Adicionar</button></div>${futuras.length ? futuras.map((x) => `<button type="button" class="leader-program-row leader-click-row" data-atividade="${esc(x.id)}"><span class="leader-program-date"><b>${x.data.toDate().getDate()}</b><small>${x.data.toDate().toLocaleDateString("pt-BR",{month:"short"})}</small></span><span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}${x.local ? ` · ${esc(x.local)}` : ""}</small></span>${svgIcon("chevron",17)}</button>`).join("") : `<div class="leader-soft-empty">Nenhuma atividade futura cadastrada. Você pode adicionar ensaios, reuniões, ações e outras datas do departamento.</div>`}</section>`;
+  const equipes = escaladosCulto.length ? `<div>${escaladosCulto.map((x) => `<div class="leader-scale-row"><span class="leader-scale-icon">${svgIcon(/foto|câmera|camera|vídeo|video/i.test(x.funcao || "") ? "camera" : "users", 19)}</span><div><b>${esc(x.funcao || "Equipe de Mídia")}</b><small>${esc(x.pessoa || "A definir")}</small></div><span class="leader-scale-state ${confirmado(x) ? "ok" : x.status === "recusado" ? "nao" : ""}">${confirmado(x) ? "Confirmado" : x.status === "recusado" ? "Não poderá" : "Aguardando"}</span></div>`).join("")}</div>` : `<div class="leader-soft-empty">A equipe de Mídia ainda não foi escalada para este culto.</div>`;
+  $("#hero").innerHTML = cabecalho("Agenda", "Próximo culto, equipe da Mídia e atividades");
+  $("#vista").innerHTML = `${proximoCulto ? `${cardCulto(proximoCulto)}${painel("Quem estará servindo", contador(escaladosCulto.length), equipes)}` : `<div class="leader-soft-empty">Quando a Mídia cadastrar um culto de ${esc(dep.nome)}, ele aparece aqui.</div>`}
+  ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Nenhuma atividade futura. Adicione ensaios, reuniões e outras datas.</div>`)}`;
 }
 function telaRotina() {
   const materiais = pedidos.filter((p) => /^https?:\/\//.test(p.material || ""));
-  $("#hero").innerHTML = `${topo()}<h1>Rotina do departamento</h1><p>Organize atividades, publique avisos e encaminhe eventos para a Central da Mídia.</p>`;
+  const situacao = { novo: "Recebido pela Mídia", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
+  $("#hero").innerHTML = cabecalho("Rotina", "Avisos, eventos e materiais do departamento");
   $("#vista").innerHTML = `<div class="leader-action-grid">
-    <button type="button" data-acao="novo-evento"><span>${svgIcon("ticket",21)}</span><b>Solicitar criação de evento</b><small>O pedido chega à Central da Mídia para análise e criação no SINAL.</small></button>
-    <button type="button" data-acao="nova-programacao"><span>${svgIcon("calendar",21)}</span><b>Cadastrar programação</b><small>Ensaio, reunião, culto especial ou atividade do departamento.</small></button>
-    <button type="button" data-acao="novo-comunicado"><span>${svgIcon("megaphone",21)}</span><b>Publicar comunicado</b><small>Compartilhe um aviso com a equipe do departamento.</small></button>
+    <button type="button" data-acao="novo-comunicado"><span>${svgIcon("megaphone", 21)}</span><b>Publicar comunicado</b></button>
+    <button type="button" data-acao="nova-programacao"><span>${svgIcon("calendar", 21)}</span><b>Cadastrar programação</b></button>
+    <button type="button" data-acao="novo-evento"><span>${svgIcon("ticket", 21)}</span><b>Solicitar evento</b></button>
   </div>
-  <section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">MURAL DO DEPARTAMENTO</span><h2>Comunicados</h2></div><span class="leader-count">${comunicados.length}</span></div>${comunicados.length ? comunicados.map((c) => cardComunicado(c, true)).join("") : `<div class="leader-soft-empty">Nenhum comunicado cadastrado. Publique o primeiro aviso para a equipe.</div>`}</section>
-  <section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">SOLICITAÇÕES PARA A MÍDIA</span><h2>Pedidos de evento</h2></div><span class="leader-count">${pedidoEventoDep.length}</span></div>${pedidoEventoDep.length ? pedidoEventoDep.map((x) => `<button type="button" class="leader-program-row leader-click-row" data-pedido-evento="${esc(x.id)}"><span class="leader-event-icon">${svgIcon("ticket",18)}</span><span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)} · ${({novo:"Recebido pela Mídia",em_analise:"Em análise",criado:"Evento criado",recusado:"Não aprovado"})[x.status] || "Recebido"}</small></span>${svgIcon("chevron",17)}</button>`).join("") : `<div class="leader-soft-empty">Ainda não há pedidos de evento. Quando você enviar uma solicitação, o andamento aparecerá aqui.</div>`}</section>
-  <section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">PROGRAMAÇÕES DO DEPARTAMENTO</span><h2>Atividades cadastradas</h2></div><button class="leader-text-button" data-acao="nova-programacao">${svgIcon("plus",15)} Nova</button></div>${programacoes.length ? programacoes.map((x) => `<button type="button" class="leader-program-row leader-click-row" data-atividade="${esc(x.id)}"><span class="leader-event-icon">${svgIcon("calendar",18)}</span><span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""} · ${x.publicado === true ? "Visível no link público" : "Somente liderança e Mídia"}</small></span>${svgIcon("chevron",17)}</button>`).join("") : `<div class="leader-soft-empty">Nenhuma atividade cadastrada. As programações que você criar ficam aqui e também na Central da Mídia.</div>`}</section>
-  <section class="dp-card leader-panel"><div class="leader-panel-head"><div><span class="leader-kicker">MATERIAIS ENTREGUES</span><h2>Biblioteca do departamento</h2></div><span class="leader-count">${materiais.length}</span></div>${materiais.length ? materiais.map((p) => `<div class="leader-library-row"><span>${svgIcon("file",19)}</span><div><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.atualizadoEm || p.criadoEm)}</small></div><button type="button" class="leader-download-button" data-acao="baixar-material" data-url="${esc(p.material)}" data-nome="${esc(p.titulo)}">${svgIcon("download",16)} Baixar</button></div>`).join("") : `<div class="leader-soft-empty">Quando a Mídia entregar uma arte, foto ou arquivo em um pedido, ele aparecerá aqui. Use o botão “Baixar” para salvar no aparelho.</div>`}</section>`;
+  ${painel("Comunicados", contador(comunicados.length), comunicados.length ? comunicados.map(cardComunicado).join("") : `<div class="leader-soft-empty">Publique o primeiro aviso para a equipe.</div>`)}
+  ${painel("Pedidos de evento", contador(pedidoEventoDep.length), pedidoEventoDep.length ? `<div>${pedidoEventoDep.map((x) => `<button type="button" class="leader-program-row leader-click-row" data-pedido-evento="${esc(x.id)}"><span class="leader-event-icon">${svgIcon("ticket", 18)}</span><span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)} · ${situacao[x.status] || "Recebido"}</small></span>${svgIcon("chevron", 17)}</button>`).join("")}</div>` : `<div class="leader-soft-empty">O andamento das solicitações de evento aparece aqui.</div>`)}
+  ${painel("Materiais entregues", contador(materiais.length), materiais.length ? `<div>${materiais.map((p) => `<div class="leader-library-row"><span>${svgIcon("file", 19)}</span><div><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.atualizadoEm || p.criadoEm)}</small></div><button type="button" class="leader-download-button" data-acao="baixar-material" data-url="${esc(p.material)}" data-nome="${esc(p.titulo)}">${svgIcon("download", 16)} Baixar</button></div>`).join("")}</div>` : `<div class="leader-soft-empty">Quando a Mídia entregar um material, ele aparece aqui.</div>`)}`;
 }
 function abrirFormularioRotina(tipo, item = null) {
   const evento = tipo === "evento", comunicado = tipo === "comunicado", edicao = !!item;
@@ -253,19 +269,18 @@ function abrirFormularioRotina(tipo, item = null) {
       const autoria = { autorUid: u.uid, autorNome: u.nome || (u.nivelDepartamento === "vice" ? "Vice-liderança" : "Liderança") };
       if (comunicado) {
         const dados = { ...base, texto: f.elements.namedItem("texto").value.trim(), ativo: true, publicado: f.elements.namedItem("publicado").checked };
-        if (edicao) { await updateDoc(doc(db, "comunicadosDept", item.id), dados); Object.assign(item, dados); }
-        else { const ref = await addDoc(collection(db, "comunicadosDept"), { ...dados, ...autoria, criadoEm: serverTimestamp() }); comunicados.unshift({ id: ref.id, ...dados, ...autoria, criadoEm: new Date() }); await avisarMidiaRotina("comunicado", ref.id); }
+        if (edicao) { const { dep: _d, departamentoNome: _n, ...muda } = dados; await updateDoc(doc(db, "comunicadosDept", item.id), muda); Object.assign(item, muda); }
+        else { const ref = await addDoc(collection(db, "comunicadosDept"), { ...dados, ...autoria, criadoEm: serverTimestamp() }); await avisarMidiaRotina("comunicado", ref.id); }
       } else {
         const [a,m,d] = f.elements.namedItem("data").value.split("-").map(Number); const data = Timestamp.fromDate(new Date(a,m-1,d,12,0,0));
         const dados = { ...base, data, hora: f.elements.namedItem("hora").value || "", local: f.elements.namedItem("local").value.trim(), detalhes: f.elements.namedItem("detalhes").value.trim() };
         if (evento) {
           const ref = await addDoc(collection(db, "pedidosEventoDept"), { ...dados, ...autoria, status: "novo", criadoEm: serverTimestamp(), nivelSolicitante: u.nivelDepartamento || "lider" });
-          pedidoEventoDep.unshift({ id: ref.id, ...dados, ...autoria, status: "novo", criadoEm: new Date() });
           await avisarMidiaEvento(ref.id);
         } else {
           dados.publicado = f.elements.namedItem("publicado").checked;
-          if (edicao) { await updateDoc(doc(db, "programacoesDept", item.id), dados); Object.assign(item, dados); }
-          else { const ref = await addDoc(collection(db, "programacoesDept"), { ...dados, ...autoria, criadoEm: serverTimestamp() }); programacoes.push({ id: ref.id, ...dados, ...autoria, criadoEm: new Date() }); await avisarMidiaRotina("programacao", ref.id); }
+          if (edicao) { const { dep: _d, departamentoNome: _n, ...muda } = dados; await updateDoc(doc(db, "programacoesDept", item.id), muda); Object.assign(item, muda); }
+          else { const ref = await addDoc(collection(db, "programacoesDept"), { ...dados, ...autoria, criadoEm: serverTimestamp() }); await avisarMidiaRotina("programacao", ref.id); }
         }
       }
       toast(evento ? "Solicitação enviada! A Mídia verá na Central." : comunicado ? (edicao ? "Comunicado atualizado." : "Comunicado publicado.") : (edicao ? "Programação atualizada." : "Programação cadastrada."));
@@ -296,9 +311,9 @@ function abrirDetalhePedidoEvento(id) {
 function telaDepto() {
   const permissao = suportaAvisos() ? Notification.permission : "indisponivel";
   const avisoTxt = { granted: "Ativados neste aparelho", denied: "Bloqueados. Libere nas configurações do navegador.", default: "Desativados", indisponivel: ios && !app.instalado ? "No iPhone, instale o app primeiro." : "Este navegador não recebe avisos." }[permissao];
-  $("#hero").innerHTML = `${topo()}<h1>Meu departamento</h1><p>Link, avisos e configurações da sua conta</p>`;
+  $("#hero").innerHTML = cabecalho("Meu departamento", "Link, avisos e sua conta");
   $("#vista").innerHTML = `
-    <div class="dp-card"><div class="dp-dep"><span class="dp-ico" style="width:56px;height:56px">${dep.logo ? `<img src="${esc(dep.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : "👥"}</span><div class="dp-dep-txt"><b>${esc(dep.nome)}</b><small>${[dep.lider && `Líder: ${dep.lider}`, dep.vice && `Vice: ${dep.vice}`].filter(Boolean).map(esc).join(" · ") || "Departamento"}</small></div></div></div>
+    <div class="dp-card lid-identidade">${logoDep(dep, "grande")}<h2>${esc(dep.nome)}</h2><p>${[dep.lider && `Líder: ${dep.lider}`, dep.vice && `Vice: ${dep.vice}`].filter(Boolean).map(esc).join(" · ") || "Departamento"}</p></div>
     <div class="dp-card"><h2>🔗 Link do departamento</h2><p>Quem tiver esse link consegue mandar pedidos para a Mídia em nome do seu departamento. Compartilhe só com a sua equipe.</p><div class="dp-campo" style="margin:12px 0 0"><input readonly value="${esc(linkDep())}" aria-label="Link do departamento"></div><div class="dp-acoes"><button class="dp-btn sec" data-acao="copiar">Copiar link</button><button class="dp-btn verde" data-acao="zap-link">Enviar no WhatsApp</button></div></div>
     <div class="dp-card"><h2>Ajustes</h2>
       <label class="dp-switch" style="margin-top:12px"><span>Letras maiores</span><input type="checkbox" id="chkLetra" ${document.documentElement.classList.contains("grande") ? "checked" : ""}></label>

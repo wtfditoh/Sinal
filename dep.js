@@ -27,6 +27,9 @@ export function aplicarCores(dep) {
   raiz.setProperty("--cor", c1); raiz.setProperty("--cor2", corValida(dep?.cor2, c1));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", c1);
 }
+// Logo do departamento sempre inteira (nunca cortada). Sem logo, mostra a inicial.
+export const temLogo = (d) => /^https:\/\//.test(d?.logo || "");
+export const logoDep = (d, classe = "") => `<span class="dp-logo ${classe}" style="--logo-cor:${corValida(d?.cor)}">${temLogo(d) ? `<img src="${esc(d.logo)}" alt="Logo ${esc(d.nome)}">` : `<b>${esc((d?.nome || "?").trim().charAt(0).toUpperCase())}</b>`}</span>`;
 export const primeiroNome = (n) => String(n || "").trim().split(/\s+/)[0] || "";
 export const mascaraData = (iso) => (iso ? String(iso).split("-").reverse().join("/") : "");
 

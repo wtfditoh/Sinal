@@ -64,3 +64,25 @@
 @media(max-width:720px){.cm-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-routine-columns{grid-template-columns:1fr}.cm-tabs button{font-size:10px;padding-inline:7px}}
 
 .cm-role-explainer{margin:0 0 12px;padding:12px;border-radius:13px;background:var(--violet-soft);border:0;box-shadow:none;color:var(--dim);font-size:11px;line-height:1.5}
+
+/* ===== Central no mesmo padrão das outras telas do app ===== */
+body.central .dp-corpo{max-width:none;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
+body.central .cm-tabs{display:flex;margin:0;border-radius:99px;border:0;background:var(--violet-soft);box-shadow:none;padding:4px}
+body.central .cm-tabs button{flex:1 0 auto;min-height:42px;padding:0 6px;font-size:.72rem;border-radius:99px}
+body.central .cm-tabs button.on{background:var(--card);color:var(--violet);box-shadow:var(--shadow)}
+.cm-resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cm-resumo button{display:grid;gap:2px;padding:14px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);text-align:left}
+.cm-resumo button.on{border-color:var(--violet)}
+.cm-resumo b{font-size:1.7rem;line-height:1.1;color:var(--violet)}.cm-resumo span{font-size:.72rem;font-weight:700;color:var(--dim)}
+.central .dp-logo.mini{width:58px;min-width:58px;height:52px}.central .dp-logo.mini img{max-width:46px}
+.central .dp-selo.ajuste{background:var(--bad-soft);color:var(--bad);margin-left:0}
+.cm-deps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.cm-dep{overflow:hidden;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--shadow)}
+.cm-dep-capa{padding:12px;background:linear-gradient(135deg,var(--cor),color-mix(in srgb,var(--cor) 60%,#fff))}
+.cm-dep-corpo{padding:14px 16px 16px}
+.cm-dep-nome{display:flex;align-items:center;justify-content:space-between;gap:10px}.cm-dep-nome h2{font-size:1.1rem;font-weight:800;min-width:0;overflow-wrap:anywhere}
+.cm-dep-nome .cm-status{flex:none}
+.cm-dep-corpo>p{margin:6px 0 0;font-size:.84rem;color:var(--dim);line-height:1.5}
+.cm-dep-corpo .dp-acoes{display:grid;grid-template-columns:1fr 1fr}.cm-dep-corpo .dp-acoes .dp-btn{width:100%;min-width:0;padding:0 8px;font-size:.8rem}
+.central .cm-routine-columns{grid-template-columns:1fr}
+.central .cm-empty{padding:14px}

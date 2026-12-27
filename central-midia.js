@@ -4,16 +4,16 @@ import { chamarFuncao } from "./api.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { prepararFoto } from "./foto-upload.js";
 import { AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
-import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, corValida, TIPOS, deleteDoc, Timestamp } from "./dep.js";
+import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, logoDep, corValida, TIPOS, deleteDoc, Timestamp } from "./dep.js";
 
 let deps = [], pedidos = [], lideres = [], pedidosEvento = [], programacoesDept = [], comunicadosDept = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
 let pedidoDaNotificacao = new URLSearchParams(location.search).get("p");
 let eventoDaNotificacao = new URLSearchParams(location.search).get("evento");
 const GRUPOS = {
-  abertos: (p) => p.status !== "concluido", novos: (p) => p.status === "aguardando",
+  abertos: (p) => p.status !== "concluido" || p.feedbackLider === "ajuste", ajustes: (p) => p.feedbackLider === "ajuste", novos: (p) => p.status === "aguardando",
   andamento: (p) => ["visualizado", "respondido", "producao"].includes(p.status), concluidos: (p) => p.status === "concluido", todos: () => true
 };
-const NOME = { abertos: "Em aberto", novos: "Novos", andamento: "Em andamento", concluidos: "Concluídos", todos: "Todos" };
+const NOME = { abertos: "Em aberto", ajustes: "Pedem ajuste", novos: "Novos", andamento: "Em andamento", concluidos: "Concluídos", todos: "Todos" };
 const depDe = (id) => deps.find((d) => d.id === id) || { id, nome: id };
 const linkDe = (id) => `${location.origin}/departamento/${id}`;
 const logoLogin = (n) => n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".");
@@ -35,34 +35,34 @@ exigirLogin((u) => {
     }
   }, () => toast("Não foi possível carregar os pedidos."));
   onSnapshot(query(collection(db, "usuarios"), where("papel", "==", "lider")), (s) => { lideres = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (aba === "deps") desenhar(); });
-  onSnapshot(collection(db, "pedidosEventoDept"), (s) => { pedidosEvento = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (aba === "eventos") desenhar(); if (eventoDaNotificacao && pedidosEvento.some((x) => x.id === eventoDaNotificacao)) { const id = eventoDaNotificacao; eventoDaNotificacao = null; aba = "eventos"; desenhar(); abrirPedidoEvento(id); history.replaceState(history.state, "", "/central-midia.html"); } }, () => toast("Não foi possível carregar os pedidos de evento."));
-  onSnapshot(collection(db, "programacoesDept"), (s) => { programacoesDept = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)); if (aba === "rotina") desenhar(); }, () => toast("Não foi possível carregar as programações dos departamentos."));
+  onSnapshot(collection(db, "pedidosEventoDept"), (s) => { pedidosEvento = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); desenhar(); if (eventoDaNotificacao && pedidosEvento.some((x) => x.id === eventoDaNotificacao)) { const id = eventoDaNotificacao; eventoDaNotificacao = null; aba = "eventos"; desenhar(); abrirPedidoEvento(id); history.replaceState(history.state, "", "/central-midia.html"); } }, () => toast("Não foi possível carregar os pedidos de evento."));
+  onSnapshot(collection(db, "programacoesDept"), (s) => { programacoesDept = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)); desenhar(); }, () => toast("Não foi possível carregar as programações dos departamentos."));
   onSnapshot(collection(db, "comunicadosDept"), (s) => { comunicadosDept = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (aba === "rotina") desenhar(); }, () => toast("Não foi possível carregar os comunicados dos departamentos."));
 });
 
 // ---------- telas ----------
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 function desenhar() {
-  const novos = pedidos.filter(GRUPOS.novos).length;
-  const abertos = pedidos.filter((p) => p.status !== "concluido").length;
+  const novos = pedidos.filter(GRUPOS.novos).length, ajustes = pedidos.filter(GRUPOS.ajustes).length;
   const eventosNovos = pedidosEvento.filter((x) => x.status === "novo").length;
-  const rotinaPendente = programacoesDept.filter((x) => x.publicado !== true).length + comunicadosDept.filter((x) => x.publicado !== true).length;
-  $("#hero").innerHTML = `<div class="dp-top cm-brand-top"><span class="cm-brand-symbol"><img src="/logo-sinal.svg" alt="SINAL"></span><div class="dp-quem"><b class="brand-name">SINAL</b><small>Equipe de Mídia</small></div></div><h1>Central da Mídia</h1><p>${novos ? `${novos} ${novos === 1 ? "pedido novo esperando" : "pedidos novos esperando"} · ${eventosNovos} ${eventosNovos === 1 ? "evento solicitado" : "eventos solicitados"}` : "Acompanhe os pedidos e a rotina de todos os departamentos."}</p>`;
-  $("#corpo").innerHTML = `<div class="cm-overview"><div><b>${novos}</b><small>Pedidos novos</small></div><div><b>${abertos}</b><small>Pedidos em aberto</small></div><div><b>${eventosNovos}</b><small>Eventos aguardando</small></div><div><b>${programacoesDept.length + comunicadosDept.length}</b><small>Itens da rotina</small></div><div><b>${deps.length}</b><small>Departamentos</small></div></div>
-    <div class="dp-seg cm-tabs" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos ${novos ? `<i>${novos}</i>` : ""}</button><button class="${aba === "eventos" ? "on" : ""}" data-aba="eventos">Eventos ${eventosNovos ? `<i>${eventosNovos}</i>` : ""}</button><button class="${aba === "rotina" ? "on" : ""}" data-aba="rotina">Rotina ${rotinaPendente ? `<i>${rotinaPendente}</i>` : ""}</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>
+  const esperando = [novos && plural(novos, "pedido novo", "pedidos novos"), ajustes && plural(ajustes, "ajuste pedido", "ajustes pedidos"), eventosNovos && plural(eventosNovos, "evento solicitado", "eventos solicitados")].filter(Boolean);
+  $("#cmSub").textContent = esperando.length ? `Esperando você: ${esperando.join(", ")}.` : "Tudo em dia com os departamentos.";
+  const tab = (id, nome, n) => `<button role="tab" aria-selected="${aba === id}" class="${aba === id ? "on" : ""}" data-aba="${id}">${nome}${n ? ` <i>${n}</i>` : ""}</button>`;
+  $("#corpo").innerHTML = `<div class="dp-seg cm-tabs" role="tablist">${tab("pedidos", "Pedidos", novos + ajustes)}${tab("eventos", "Eventos", eventosNovos)}${tab("rotina", "Rotina")}${tab("deps", "Departamentos")}</div>
     ${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : aba === "rotina" ? listaRotina() : listaDeps()}`;
 }
 
 function listaPedidos() {
   const base = pedidos.filter((p) => !fDep || p.dep === fDep), lista = base.filter(GRUPOS[fSt]);
   if (!deps.length && !pedidos.length) return `<div class="dp-vazio dp-card"><span>🏛️</span><b>Comece criando um departamento</b><p>Cada departamento ganha um link para pedir e uma conta de líder.</p><button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button></div>`;
-  return `<div class="dp-nums"><button class="dp-num" data-st="novos"><b>${pedidos.filter(GRUPOS.novos).length}</b><span>Novos</span></button><button class="dp-num" data-st="andamento"><b>${pedidos.filter(GRUPOS.andamento).length}</b><span>Em andamento</span></button></div>
-    <div class="dp-chips">${Object.keys(GRUPOS).map((k) => `<button class="${fSt === k ? "on" : ""}" data-st="${k}">${NOME[k]} (${base.filter(GRUPOS[k]).length})</button>`).join("")}</div>
+  return `<div class="cm-resumo">${[["novos", "Novos"], ["andamento", "Em andamento"], ["ajustes", "Pedem ajuste"]].map(([k, n]) => `<button type="button" class="${fSt === k ? "on" : ""}" data-st="${k}"><b>${base.filter(GRUPOS[k]).length}</b><span>${n}</span></button>`).join("")}</div>
+    <div class="dp-chips">${["abertos", "concluidos", "todos"].map((k) => `<button class="${fSt === k ? "on" : ""}" data-st="${k}">${NOME[k]} (${base.filter(GRUPOS[k]).length})</button>`).join("")}</div>
     <label class="dp-campo" style="margin:0"><select id="selDep" aria-label="Departamento"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label>
     ${lista.length ? `<div class="dp-lista">${lista.map(itemPedido).join("")}</div>` : `<div class="dp-vazio dp-card"><span>${pedidos.length ? "🔎" : "📭"}</span><b>${pedidos.length ? "Nada nessa lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Mude o filtro para ver os outros pedidos." : "Compartilhe o link de um departamento para os pedidos começarem a chegar."}</p></div>`}`;
 }
 function itemPedido(p) {
   const d = depDe(p.dep);
-  return `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico" style="--cor:${corValida(d.cor)}">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></span>${p.status === "aguardando" ? `<i class="dp-novo" aria-label="Novo"></i>` : ""}</button>`;
+  return `<button class="dp-item" data-p="${esc(p.id)}">${logoDep(d, "mini")}<span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${icone(p.tipo)} ${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span>${p.feedbackLider === "ajuste" ? `<span class="dp-selo ajuste">Pediu ajuste</span>` : ""}</span>${p.status === "aguardando" ? `<i class="dp-novo" aria-label="Novo"></i>` : ""}</button>`;
 }
 function dataPedidoEvento(ts) {
   return ts?.toDate ? ts.toDate().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "Data não informada";
@@ -76,9 +76,9 @@ function listaPedidosEvento() {
 function abrirPedidoEvento(id) {
   const x = pedidosEvento.find((p) => p.id === id); if (!x) return;
   const status = { novo: "Novo pedido", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
-  const s = abrirSheet({ titulo: "Solicitação de evento", html: `<div class="dp-card cm-event-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)} · ${esc(x.nivelSolicitante === "vice" ? "Vice-liderança" : "Liderança")}</span><h2>${esc(x.titulo)}</h2><p><b>Data:</b> ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}${x.detalhes ? `<p class="cm-event-notes">${esc(x.detalhes)}</p>` : ""}<p><b>Solicitado por:</b> ${esc(x.autorNome || depDe(x.dep).lider || "Liderança")}</p><div class="cm-event-current"><small>ANDAMENTO</small><b>${status[x.status] || "Recebido"}</b></div>${x.eventoId ? `<a class="dp-btn" href="/evento/${encodeURIComponent(x.eventoId)}" target="_blank" rel="noopener">${iconSvg("external")} Ver evento criado</a>` : `<button type="button" class="dp-btn" id="criarEventoPedido">${iconSvg("calendar")} Criar evento com estes dados</button>`}<label class="dp-campo"><span>Atualizar andamento</span><select id="statusEvento">${Object.entries({novo:"Recebido",em_analise:"Em análise",recusado:"Não aprovado"}).map(([k,v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><p class="dp-erro" id="erroEvento" hidden></p><button class="dp-btn sec" id="salvarStatusEvento">Salvar andamento</button></div>` });
+  const s = abrirSheet({ titulo: "Solicitação de evento", html: `<div class="dp-card cm-event-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)} · ${esc(x.nivelSolicitante === "vice" ? "Vice-liderança" : "Liderança")}</span><h2>${esc(x.titulo)}</h2><p><b>Data:</b> ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}${x.detalhes ? `<p class="cm-event-notes">${esc(x.detalhes)}</p>` : ""}<p><b>Solicitado por:</b> ${esc(x.autorNome || depDe(x.dep).lider || "Liderança")}</p><div class="cm-event-current"><small>ANDAMENTO</small><b>${status[x.status] || "Recebido"}</b></div>${x.eventoId ? `<a class="dp-btn" href="/evento/${encodeURIComponent(x.eventoId)}" target="_blank" rel="noopener">${iconSvg("external")} Ver evento criado</a>` : `<button type="button" class="dp-btn" id="criarEventoPedido">${iconSvg("calendar")} Criar evento com estes dados</button>`}${x.eventoId ? "" : `<label class="dp-campo"><span>Atualizar andamento</span><select id="statusEvento">${Object.entries({novo:"Recebido",em_analise:"Em análise",recusado:"Não aprovado"}).map(([k,v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><p class="dp-erro" id="erroEvento" hidden></p><button class="dp-btn sec" id="salvarStatusEvento">Salvar andamento</button>`}</div>` });
   $("#criarEventoPedido", s.el)?.addEventListener("click", () => { location.href = `/admin.html?solicitacaoEvento=${encodeURIComponent(id)}&secao=eventos`; });
-  $("#salvarStatusEvento", s.el).onclick = async (e) => {
+  if (!x.eventoId) $("#salvarStatusEvento", s.el).onclick = async (e) => {
     const b = e.currentTarget, erro = $("#erroEvento", s.el); b.disabled = true; b.textContent = "Salvando…"; erro.hidden = true;
     try { const novoStatus = $("#statusEvento", s.el).value; await updateDoc(doc(db, "pedidosEventoDept", id), { status: novoStatus, atualizadoEm: serverTimestamp() }); chamarFuncao("notificar-lider-evento", { pedidoId: id, status: novoStatus }).catch(() => {}); toast("Andamento atualizado e liderança avisada."); s.fechar(); }
     catch { erro.textContent = "Não foi possível atualizar a solicitação."; erro.hidden = false; b.disabled = false; b.textContent = "Salvar andamento"; }
@@ -106,12 +106,13 @@ function abrirDetalheRotina(tipo, id) {
 
 function listaDeps() {
   return `<button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button>
-    ${deps.length ? `<div class="dp-lista">${deps.map((d) => {
+    ${deps.length ? `<div class="cm-deps">${deps.map((d) => {
       const lids = lideres.filter((l) => l.departamento === d.id), abertos = pedidos.filter((p) => p.dep === d.id && p.status !== "concluido").length;
-      return `<div class="dp-card" style="--cor:${corValida(d.cor)}"><div class="dp-dep"><span class="dp-ico" style="width:54px;height:54px">${d.logo ? `<img src="${esc(d.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : "👥"}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${d.ativo === false ? "⏸️ Desativado" : abertos ? `${abertos} em aberto` : "Sem pedidos em aberto"}</small></div></div>
-        <p style="margin:12px 0 0;font-size:.85rem">${lids.length ? `🔑 Acesso: ${lids.map((l) => `${esc(l.nome)} (${l.nivelDepartamento === "vice" ? "vice" : "líder"})`).join(", ")}` : "Nenhum líder com acesso ainda."}</p>
-        <div class="dp-acoes"><button class="dp-btn sec peq" data-acao="conta-lider" data-d="${esc(d.id)}">＋ Acesso do líder</button><button class="dp-btn sec peq" data-acao="conta-vice" data-d="${esc(d.id)}">＋ Acesso do vice</button><button class="dp-btn sec peq" data-acao="link" data-d="${esc(d.id)}">Copiar link</button><button class="dp-btn contorno peq" data-acao="editar" data-d="${esc(d.id)}">Editar</button></div></div>`;
-    }).join("")}</div>` : `<div class="dp-vazio dp-card"><span>🏛️</span><b>Nenhum departamento ainda</b><p>Crie o primeiro para gerar o link de pedidos.</p></div>`}`;
+      return `<article class="cm-dep" style="--cor:${corValida(d.cor)}"><div class="cm-dep-capa">${logoDep(d, "grande")}</div><div class="cm-dep-corpo">
+        <div class="cm-dep-nome"><h2>${esc(d.nome)}</h2><span class="cm-status ${d.ativo === false ? "off" : ""}">${d.ativo === false ? "Desativado" : abertos ? `${abertos} em aberto` : "Em dia"}</span></div>
+        <p>${lids.length ? `Com acesso: ${lids.map((l) => `${esc(l.nome)} (${l.nivelDepartamento === "vice" ? "vice" : "líder"})`).join(", ")}` : "Ninguém da liderança tem acesso ainda."}</p>
+        <div class="dp-acoes"><button class="dp-btn sec peq" data-acao="conta-lider" data-d="${esc(d.id)}">＋ Acesso líder</button><button class="dp-btn sec peq" data-acao="conta-vice" data-d="${esc(d.id)}">＋ Acesso vice</button><button class="dp-btn contorno peq" data-acao="link" data-d="${esc(d.id)}">Copiar link</button><button class="dp-btn contorno peq" data-acao="editar" data-d="${esc(d.id)}">Editar</button></div></div></article>`;
+    }).join("")}</div>` : `<div class="dp-vazio dp-card"><b>Nenhum departamento ainda</b><p>Crie o primeiro para gerar o link de pedidos.</p></div>`}`;
 }
 
 // ---------- toques da tela principal ----------
@@ -172,6 +173,7 @@ function abrirPedido(id) {
     const dados = { status, resposta: f.resposta.value.trim().slice(0, 1000), material: material.slice(0, 500) };
     const aviso = dados.material && dados.material !== (p.material || "") ? "material" : p.status !== status && ["visualizado", "producao", "concluido", "respondido"].includes(status) ? status : dados.resposta !== (p.resposta || "") ? "respondido" : null;
     if (p.status !== status) dados.historico = arrayUnion({ s: status, em: Date.now() });
+    if (p.feedbackLider === "ajuste" && (aviso === "material" || aviso === "respondido" || status === "concluido" && p.status !== status)) dados.feedbackLider = "";
     b.disabled = true; b.textContent = "Salvando…";
     try { await updateDoc(doc(db, "pedidosDep", id), { ...dados, atualizadoEm: serverTimestamp() }); if (aviso) avisar(id, aviso); toast(aviso ? "Salvo! O líder foi avisado." : "Salvo."); }
     catch { erro.textContent = "Não foi possível salvar. Confira a internet."; erro.hidden = false; }
@@ -187,7 +189,7 @@ function abrirDep(id) {
     <label class="dp-campo"><span>Endereço do link</span><input name="slug" required pattern="[a-z0-9\\-]{2,40}" maxlength="40" value="${esc(d.id || "")}" ${novo ? "" : "readonly"}><small>${novo ? "Só letras minúsculas, números e hífen. Não dá para mudar depois." : "O link não pode ser mudado."}</small></label>
     <div class="dp-dois"><label class="dp-campo"><span>Líder</span><input name="lider" maxlength="60" value="${esc(d.lider || "")}"></label><label class="dp-campo"><span>Vice</span><input name="vice" maxlength="60" value="${esc(d.vice || "")}"></label></div>
     <label class="dp-campo"><span>WhatsApp do líder</span><input name="whatsapp" inputmode="tel" placeholder="(84) 90000-0000" value="${esc(d.whatsapp || "")}"></label>
-    <div class="dp-campo"><span>Logo</span><div class="dp-dep"><span class="dp-ico" id="logoPrev" style="width:64px;height:64px;overflow:hidden">${logo ? `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : "👥"}</span><label class="dp-btn sec peq" style="cursor:pointer">Escolher imagem<input id="arqLogo" type="file" accept="image/*" hidden></label></div></div>
+    <div class="dp-campo"><span>Logo</span><div id="logoPrev">${logoDep({ nome: d.nome || "?", cor, logo }, "grande")}</div><label class="dp-btn sec peq" style="cursor:pointer;margin-top:10px">Escolher imagem<input id="arqLogo" type="file" accept="image/*" hidden></label><small>PNG com fundo transparente fica melhor.</small></div>
     <div class="dp-campo"><span>Cor do departamento</span><div class="dp-cores" id="cores">${PRESETS.map((c) => `<button type="button" data-c="${c}" style="background:${c}" class="${c.toLowerCase() === cor.toLowerCase() ? "on" : ""}" aria-label="Cor ${c}"></button>`).join("")}</div></div>
     <label class="dp-switch" style="margin-bottom:14px"><span>Recebendo pedidos</span><input type="checkbox" name="ativo" ${d.ativo === false ? "" : "checked"}></label>
     <p class="dp-erro" id="erroDep" hidden></p><button class="dp-btn" id="salvarDep">Salvar departamento</button></form>` });
@@ -195,9 +197,10 @@ function abrirDep(id) {
   if (novo) f.nome.oninput = () => { if (!f.slug.dataset.mexeu) f.slug.value = slugar(f.nome.value); }, (f.slug.oninput = () => { f.slug.dataset.mexeu = "1"; });
   $("#cores", s.el).onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; cor = b.dataset.c; $$("#cores button", s.el).forEach((x) => x.classList.toggle("on", x === b)); };
   $("#arqLogo", s.el).onchange = async (e) => {
-    const a = e.target.files[0]; e.target.value = ""; if (!a) return; $("#logoPrev", s.el).textContent = "⏳";
-    try { const prep = await prepararFoto(a); logo = (await uploadImagemSinal(prep.arquivo)).data.url; $("#logoPrev", s.el).innerHTML = `<img src="${esc(logo)}" alt="" style="width:100%;height:100%;object-fit:cover">`; }
-    catch { $("#logoPrev", s.el).textContent = "👥"; toast("Não foi possível enviar a logo."); }
+    const a = e.target.files[0]; e.target.value = ""; if (!a) return; $("#logoPrev", s.el).textContent = "Enviando…";
+    try { const prep = await prepararFoto(a); logo = (await uploadImagemSinal(prep.arquivo)).data.url; }
+    catch { toast("Não foi possível enviar a logo."); }
+    $("#logoPrev", s.el).innerHTML = logoDep({ nome: f.nome.value || "?", cor, logo }, "grande");
   };
   f.onsubmit = async (e) => {
     e.preventDefault(); const erro = $("#erroDep", s.el), b = $("#salvarDep", s.el); erro.hidden = true;
