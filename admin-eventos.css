@@ -90,3 +90,5 @@
 .ae-order-card .ae-whatsapp-confirm{width:100%;margin-top:12px;padding:12px 14px;border:0;border-radius:12px;background:#eaf8ef;color:#16834a;font-weight:800;cursor:pointer}
 .ae-order-card .ae-payment-actions{display:flex;flex-wrap:wrap;gap:8px}
 .ae-order-card .ae-payment-actions button{flex:1 1 130px;min-height:40px;border-radius:11px}
+
+.ae-request-prefill{display:grid;gap:4px;margin:12px 0;padding:13px 15px;border:1px solid color-mix(in srgb,var(--violet) 28%,var(--line));border-radius:14px;background:var(--violet-soft);color:var(--ink);font-size:12px;line-height:1.45}.ae-request-prefill b{font-weight:850}.ae-request-prefill span{color:var(--dim);font-size:11px}

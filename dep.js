@@ -97,6 +97,7 @@ export function zap(texto, fone = "") {
 // avisa a equipe de Mídia (push). Falhar aqui nunca atrapalha o pedido.
 export const avisarMidia = (pedidoId, tipo) => chamarFuncao("notificar-midia", { pedidoId, tipo }).catch(() => {});
 export const avisarMidiaEvento = (pedidoId) => chamarFuncao("notificar-midia-evento", { pedidoId }).catch(() => {});
+export const avisarMidiaRotina = (tipo, itemId) => chamarFuncao("notificar-midia-rotina", { tipo, itemId }).catch(() => {});
 
 // ---------- conversa do pedido ----------
 export function conversa(el, id, eu, aoEnviar) {

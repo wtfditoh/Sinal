@@ -4,9 +4,9 @@ import { chamarFuncao } from "./api.js";
 import { uploadImagemSinal } from "./imgbb-upload.js";
 import { prepararFoto } from "./foto-upload.js";
 import { AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
-import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, corValida, TIPOS } from "./dep.js";
+import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot, serverTimestamp, arrayUnion, conversa, zap, $, $$, esc, STATUS, icone, resumo, recentes, quando, toast, abrirSheet, corValida, TIPOS, deleteDoc, Timestamp } from "./dep.js";
 
-let deps = [], pedidos = [], lideres = [], pedidosEvento = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
+let deps = [], pedidos = [], lideres = [], pedidosEvento = [], programacoesDept = [], comunicadosDept = [], aba = "pedidos", fDep = "", fSt = "abertos", aberta = null;
 let pedidoDaNotificacao = new URLSearchParams(location.search).get("p");
 let eventoDaNotificacao = new URLSearchParams(location.search).get("evento");
 const GRUPOS = {
@@ -24,6 +24,8 @@ const avisar = (pedidoId, aviso) => chamarFuncao("notificar-lider", { pedidoId, 
 
 exigirLogin((u) => {
   if (u.papel !== "admin") return location.replace("/inicio.html");
+  const abaInicial = new URLSearchParams(location.search).get("aba");
+  if (["pedidos", "eventos", "rotina", "deps"].includes(abaInicial)) aba = abaInicial;
   onSnapshot(collection(db, "departamentos"), (s) => { deps = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR")); desenhar(); }, () => toast("Não foi possível carregar os departamentos."));
   onSnapshot(collection(db, "pedidosDep"), (s) => {
     pedidos = recentes(s); desenhar(); aberta?.atualizar();
@@ -34,15 +36,22 @@ exigirLogin((u) => {
   }, () => toast("Não foi possível carregar os pedidos."));
   onSnapshot(query(collection(db, "usuarios"), where("papel", "==", "lider")), (s) => { lideres = s.docs.map((d) => ({ id: d.id, ...d.data() })); if (aba === "deps") desenhar(); });
   onSnapshot(collection(db, "pedidosEventoDept"), (s) => { pedidosEvento = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (aba === "eventos") desenhar(); if (eventoDaNotificacao && pedidosEvento.some((x) => x.id === eventoDaNotificacao)) { const id = eventoDaNotificacao; eventoDaNotificacao = null; aba = "eventos"; desenhar(); abrirPedidoEvento(id); history.replaceState(history.state, "", "/central-midia.html"); } }, () => toast("Não foi possível carregar os pedidos de evento."));
+  onSnapshot(collection(db, "programacoesDept"), (s) => { programacoesDept = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)); if (aba === "rotina") desenhar(); }, () => toast("Não foi possível carregar as programações dos departamentos."));
+  onSnapshot(collection(db, "comunicadosDept"), (s) => { comunicadosDept = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (aba === "rotina") desenhar(); }, () => toast("Não foi possível carregar os comunicados dos departamentos."));
 });
 
 // ---------- telas ----------
 function desenhar() {
   const novos = pedidos.filter(GRUPOS.novos).length;
-  $("#hero").innerHTML = `<div class="dp-top" style="padding-left:56px"><div class="dp-quem"><b class="brand-name">SINAL</b><small>Equipe de Mídia</small></div></div><h1>Central da Mídia</h1><p>${novos ? `${novos} ${novos === 1 ? "pedido novo esperando" : "pedidos novos esperando"} resposta` : "Tudo em dia por aqui 🎉"}</p>`;
   const abertos = pedidos.filter((p) => p.status !== "concluido").length;
-  $("#corpo").innerHTML = `<div class="cm-overview"><div><b>${pedidos.filter(GRUPOS.novos).length}</b><small>Pedidos novos</small></div><div><b>${abertos}</b><small>Em aberto</small></div><div><b>${pedidosEvento.filter((x) => x.status === "novo").length}</b><small>Eventos solicitados</small></div><div><b>${deps.length}</b><small>Departamentos</small></div></div><div class="dp-seg" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos</button><button class="${aba === "eventos" ? "on" : ""}" data-aba="eventos">Eventos ${pedidosEvento.filter((x) => x.status === "novo").length ? `(${pedidosEvento.filter((x) => x.status === "novo").length})` : ""}</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : listaDeps()}`;
+  const eventosNovos = pedidosEvento.filter((x) => x.status === "novo").length;
+  const rotinaPendente = programacoesDept.filter((x) => x.publicado !== true).length + comunicadosDept.filter((x) => x.publicado !== true).length;
+  $("#hero").innerHTML = `<div class="dp-top cm-brand-top"><span class="cm-brand-symbol"><img src="/logo-sinal.svg" alt="SINAL"></span><div class="dp-quem"><b class="brand-name">SINAL</b><small>Equipe de Mídia</small></div></div><h1>Central da Mídia</h1><p>${novos ? `${novos} ${novos === 1 ? "pedido novo esperando" : "pedidos novos esperando"} · ${eventosNovos} ${eventosNovos === 1 ? "evento solicitado" : "eventos solicitados"}` : "Acompanhe os pedidos e a rotina de todos os departamentos."}</p>`;
+  $("#corpo").innerHTML = `<div class="cm-overview"><div><b>${novos}</b><small>Pedidos novos</small></div><div><b>${abertos}</b><small>Pedidos em aberto</small></div><div><b>${eventosNovos}</b><small>Eventos aguardando</small></div><div><b>${programacoesDept.length + comunicadosDept.length}</b><small>Itens da rotina</small></div><div><b>${deps.length}</b><small>Departamentos</small></div></div>
+    <div class="dp-seg cm-tabs" role="tablist"><button class="${aba === "pedidos" ? "on" : ""}" data-aba="pedidos">Pedidos ${novos ? `<i>${novos}</i>` : ""}</button><button class="${aba === "eventos" ? "on" : ""}" data-aba="eventos">Eventos ${eventosNovos ? `<i>${eventosNovos}</i>` : ""}</button><button class="${aba === "rotina" ? "on" : ""}" data-aba="rotina">Rotina ${rotinaPendente ? `<i>${rotinaPendente}</i>` : ""}</button><button class="${aba === "deps" ? "on" : ""}" data-aba="deps">Departamentos</button></div>
+    ${aba === "pedidos" ? listaPedidos() : aba === "eventos" ? listaPedidosEvento() : aba === "rotina" ? listaRotina() : listaDeps()}`;
 }
+
 function listaPedidos() {
   const base = pedidos.filter((p) => !fDep || p.dep === fDep), lista = base.filter(GRUPOS[fSt]);
   if (!deps.length && !pedidos.length) return `<div class="dp-vazio dp-card"><span>🏛️</span><b>Comece criando um departamento</b><p>Cada departamento ganha um link para pedir e uma conta de líder.</p><button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button></div>`;
@@ -59,23 +68,40 @@ function dataPedidoEvento(ts) {
   return ts?.toDate ? ts.toDate().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "Data não informada";
 }
 function listaPedidosEvento() {
-  if (!pedidosEvento.length) return `<div class="dp-vazio dp-card"><span>🎟️</span><b>Nenhuma solicitação de evento</b><p>Quando um líder pedir a criação de um evento, ela aparecerá aqui para a equipe avaliar.</p></div>`;
+  if (!pedidosEvento.length) return `<div class="dp-vazio dp-card"><span>🎟️</span><b>Nenhuma solicitação de evento</b><p>Quando um líder solicitar um evento, ele aparecerá aqui com todas as informações para a Mídia avaliar e criar no SINAL.</p></div>`;
   const status = { novo: "Novo pedido", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
-  return `<section class="cm-event-requests"><div class="cm-event-intro"><span>ORGANIZAÇÃO DOS DEPARTAMENTOS</span><h2>Solicitações de eventos</h2><p>Os líderes enviam por aqui as informações iniciais. A equipe pode avaliar e seguir com a criação na área de Eventos.</p></div>${pedidosEvento.map((x) => `<button class="cm-event-request" data-evento-request="${esc(x.id)}"><span class="cm-event-icon">🎟️</span><span class="cm-event-copy"><b>${esc(x.titulo)}</b><small>${esc(depDe(x.dep).nome)} · ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</small><em>${status[x.status] || "Recebido"}</em></span><span class="cm-event-arrow">›</span></button>`).join("")}</section>`;
+  const base = pedidosEvento.filter((x) => !fDep || x.dep === fDep);
+  return `<section class="cm-event-requests"><div class="cm-event-intro"><span>FLUXO DE SOLICITAÇÃO</span><h2>Eventos solicitados pelos departamentos</h2><p>Abra uma solicitação, confira os dados e inicie o cadastro do evento com as informações preenchidas automaticamente.</p></div><label class="dp-campo cm-filter"><span>Filtrar departamento</span><select id="selDep"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label>${base.map((x) => `<button type="button" class="cm-event-request" data-evento-request="${esc(x.id)}"><span class="cm-event-icon">${iconSvg("ticket")}</span><span class="cm-event-copy"><b>${esc(x.titulo)}</b><small>${esc(depDe(x.dep).nome)} · ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</small><em>${status[x.status] || "Recebido"}</em></span><span class="cm-event-arrow">›</span></button>`).join("") || `<div class="dp-vazio dp-card"><b>Nenhum pedido neste departamento</b></div>`}</section>`;
 }
 function abrirPedidoEvento(id) {
   const x = pedidosEvento.find((p) => p.id === id); if (!x) return;
   const status = { novo: "Novo pedido", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
-  const s = abrirSheet({ titulo: "Solicitação de evento", html: `<div class="dp-card cm-event-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)}</span><h2>${esc(x.titulo)}</h2><p><b>Data:</b> ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}${x.detalhes ? `<p class="cm-event-notes">${esc(x.detalhes)}</p>` : ""}<p><b>Solicitado por:</b> ${esc(x.autorNome || depDe(x.dep).lider || "Liderança")}</p><label class="dp-campo"><span>Status</span><select id="statusEvento">${Object.entries(status).map(([k,v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><p class="dp-erro" id="erroEvento" hidden></p><button class="dp-btn" id="salvarStatusEvento">Salvar andamento</button><button type="button" class="dp-btn sec" id="copiarDadosEvento" style="margin-top:9px">Copiar dados para criação</button><a class="dp-btn sec" href="/eventos.html" style="margin-top:9px">Abrir aba Eventos para criar</a></div>` });
-  $("#copiarDadosEvento", s.el).onclick = async () => {
-    const texto = [`Evento: ${x.titulo}`, `Departamento: ${depDe(x.dep).nome}`, `Data: ${dataPedidoEvento(x.data)}`, `Horário: ${x.hora || "A definir"}`, `Local: ${x.local || "A definir"}`, `Detalhes: ${x.detalhes || "Não informado"}`].join("\n");
-    try { await navigator.clipboard.writeText(texto); toast("Informações copiadas!"); } catch { window.prompt("Copie as informações do evento:", texto); }
-  };
+  const s = abrirSheet({ titulo: "Solicitação de evento", html: `<div class="dp-card cm-event-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)} · ${esc(x.nivelSolicitante === "vice" ? "Vice-liderança" : "Liderança")}</span><h2>${esc(x.titulo)}</h2><p><b>Data:</b> ${dataPedidoEvento(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}${x.detalhes ? `<p class="cm-event-notes">${esc(x.detalhes)}</p>` : ""}<p><b>Solicitado por:</b> ${esc(x.autorNome || depDe(x.dep).lider || "Liderança")}</p><div class="cm-event-current"><small>ANDAMENTO</small><b>${status[x.status] || "Recebido"}</b></div>${x.eventoId ? `<a class="dp-btn" href="/evento/${encodeURIComponent(x.eventoId)}" target="_blank" rel="noopener">${iconSvg("external")} Ver evento criado</a>` : `<button type="button" class="dp-btn" id="criarEventoPedido">${iconSvg("calendar")} Criar evento com estes dados</button>`}<label class="dp-campo"><span>Atualizar andamento</span><select id="statusEvento">${Object.entries({novo:"Recebido",em_analise:"Em análise",recusado:"Não aprovado"}).map(([k,v]) => `<option value="${k}" ${x.status === k ? "selected" : ""}>${v}</option>`).join("")}</select></label><p class="dp-erro" id="erroEvento" hidden></p><button class="dp-btn sec" id="salvarStatusEvento">Salvar andamento</button></div>` });
+  $("#criarEventoPedido", s.el)?.addEventListener("click", () => { location.href = `/admin.html?solicitacaoEvento=${encodeURIComponent(id)}&secao=eventos`; });
   $("#salvarStatusEvento", s.el).onclick = async (e) => {
     const b = e.currentTarget, erro = $("#erroEvento", s.el); b.disabled = true; b.textContent = "Salvando…"; erro.hidden = true;
-    try { const novoStatus = $("#statusEvento", s.el).value; await updateDoc(doc(db, "pedidosEventoDept", id), { status: novoStatus, atualizadoEm: serverTimestamp() }); chamarFuncao("notificar-lider-evento", { pedidoId: id, status: novoStatus }).catch(() => {}); toast("Andamento atualizado!"); s.fechar(); }
+    try { const novoStatus = $("#statusEvento", s.el).value; await updateDoc(doc(db, "pedidosEventoDept", id), { status: novoStatus, atualizadoEm: serverTimestamp() }); chamarFuncao("notificar-lider-evento", { pedidoId: id, status: novoStatus }).catch(() => {}); toast("Andamento atualizado e liderança avisada."); s.fechar(); }
     catch { erro.textContent = "Não foi possível atualizar a solicitação."; erro.hidden = false; b.disabled = false; b.textContent = "Salvar andamento"; }
   };
+}
+function listaRotina() {
+  const ps = programacoesDept.filter((x) => !fDep || x.dep === fDep);
+  const cs = comunicadosDept.filter((x) => !fDep || x.dep === fDep);
+  const data = (ts) => ts?.toDate ? ts.toDate().toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"}) : "Data não informada";
+  return `<section class="cm-routine"><div class="cm-routine-head"><div><span>ACOMPANHAMENTO DOS DEPARTAMENTOS</span><h2>Programações e comunicados</h2><p>O que as lideranças estão organizando. Itens internos também aparecem aqui para a Mídia, mas só os publicados ficam no link público do departamento.</p></div></div><label class="dp-campo cm-filter"><span>Filtrar departamento</span><select id="selDep"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label><div class="cm-routine-columns"><section class="cm-routine-group"><div class="cm-routine-title"><h3>Programações</h3><b>${ps.length}</b></div>${ps.length ? ps.map((x) => `<button type="button" class="cm-routine-item" data-rotina="programacao" data-id="${esc(x.id)}"><span class="cm-routine-icon">${iconSvg("calendar")}</span><span><b>${esc(x.titulo)}</b><small>${esc(depDe(x.dep).nome)} · ${data(x.data)}${x.hora ? ` · ${esc(x.hora)}` : ""}</small><em class="${x.publicado === true ? "public" : "private"}">${x.publicado === true ? "Visível no link público" : "Somente liderança e Mídia"}</em></span><i>›</i></button>`).join("") : `<div class="cm-empty">Nenhuma programação cadastrada.</div>`}</section><section class="cm-routine-group"><div class="cm-routine-title"><h3>Comunicados</h3><b>${cs.length}</b></div>${cs.length ? cs.map((x) => `<button type="button" class="cm-routine-item" data-rotina="comunicado" data-id="${esc(x.id)}"><span class="cm-routine-icon">${iconSvg("message")}</span><span><b>${esc(x.titulo)}</b><small>${esc(depDe(x.dep).nome)} · ${quando(x.criadoEm)}</small><em class="${x.publicado === true ? "public" : "private"}">${x.publicado === true ? "Visível no link público" : "Somente liderança e Mídia"}</em></span><i>›</i></button>`).join("") : `<div class="cm-empty">Nenhum comunicado cadastrado.</div>`}</section></div></section>`;
+}
+const iconSvg = (nome) => {
+  const paths = { ticket:'<path d="M3 8a2 2 0 0 0 0 4v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2Z"/><path d="M13 5v2m0 4v2m0 4v2"/>',calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',external:'<path d="M14 3h7v7M10 14 21 3M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/>',message:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5Z"/>'};
+  return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[nome] || paths.calendar}</svg>`;
+};
+function abrirDetalheRotina(tipo, id) {
+  const colecao = tipo === "programacao" ? "programacoesDept" : "comunicadosDept";
+  const lista = tipo === "programacao" ? programacoesDept : comunicadosDept;
+  const x = lista.find((v) => v.id === id); if (!x) return;
+  const data = x.data?.toDate ? x.data.toDate().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}) : "";
+  const s = abrirSheet({ titulo: tipo === "programacao" ? "Programação do departamento" : "Comunicado do departamento", html: `<div class="dp-card cm-routine-detail"><span class="cm-event-label">${esc(depDe(x.dep).nome)} · ${x.publicado === true ? "PÚBLICO" : "INTERNO"}</span><h2>${esc(x.titulo)}</h2>${tipo === "programacao" ? `<p><b>Data:</b> ${data}${x.hora ? ` · ${esc(x.hora)}` : ""}</p>${x.local ? `<p><b>Local:</b> ${esc(x.local)}</p>` : ""}<p>${esc(x.detalhes || "Sem detalhes adicionais.")}</p>` : `<div class="cm-event-notes">${esc(x.texto || "")}</div>`}<p class="cm-routine-author">Criado por ${esc(x.autorNome || "Liderança")}</p><label class="dp-switch"><span>Exibir no link público do departamento</span><input type="checkbox" id="rotinaPublicada" ${x.publicado === true ? "checked" : ""}></label><p class="dp-erro" id="erroRotinaCentral" hidden></p><button type="button" class="dp-btn" id="salvarRotinaCentral">Salvar visibilidade</button><button type="button" class="dp-btn perigo" id="excluirRotinaCentral" style="margin-top:9px">Excluir registro</button></div>` });
+  $("#salvarRotinaCentral", s.el).onclick = async (e) => { const b=e.currentTarget, erro=$("#erroRotinaCentral",s.el); b.disabled=true;b.textContent="Salvando…";try{await updateDoc(doc(db,colecao,id),{publicado:$("#rotinaPublicada",s.el).checked,atualizadoEm:serverTimestamp()});toast("Visibilidade atualizada.");s.fechar();}catch{erro.textContent="Não foi possível atualizar.";erro.hidden=false;b.disabled=false;b.textContent="Salvar visibilidade";} };
+  $("#excluirRotinaCentral", s.el).onclick = async (e) => { if(!confirm("Excluir este registro do departamento?"))return; const b=e.currentTarget;b.disabled=true;try{await deleteDoc(doc(db,colecao,id));toast("Registro excluído.");s.fechar();}catch{toast("Não foi possível excluir.");b.disabled=false;} };
 }
 
 function listaDeps() {
@@ -83,22 +109,24 @@ function listaDeps() {
     ${deps.length ? `<div class="dp-lista">${deps.map((d) => {
       const lids = lideres.filter((l) => l.departamento === d.id), abertos = pedidos.filter((p) => p.dep === d.id && p.status !== "concluido").length;
       return `<div class="dp-card" style="--cor:${corValida(d.cor)}"><div class="dp-dep"><span class="dp-ico" style="width:54px;height:54px">${d.logo ? `<img src="${esc(d.logo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:15px">` : "👥"}</span><div class="dp-dep-txt"><b>${esc(d.nome)}</b><small>${d.ativo === false ? "⏸️ Desativado" : abertos ? `${abertos} em aberto` : "Sem pedidos em aberto"}</small></div></div>
-        <p style="margin:12px 0 0;font-size:.85rem">${lids.length ? `🔑 Acesso: ${lids.map((l) => esc(l.nome)).join(", ")}` : "Nenhum líder com acesso ainda."}</p>
-        <div class="dp-acoes"><button class="dp-btn sec peq" data-acao="conta" data-d="${esc(d.id)}">＋ Conta de líder</button><button class="dp-btn sec peq" data-acao="link" data-d="${esc(d.id)}">Copiar link</button><button class="dp-btn contorno peq" data-acao="editar" data-d="${esc(d.id)}">Editar</button></div></div>`;
+        <p style="margin:12px 0 0;font-size:.85rem">${lids.length ? `🔑 Acesso: ${lids.map((l) => `${esc(l.nome)} (${l.nivelDepartamento === "vice" ? "vice" : "líder"})`).join(", ")}` : "Nenhum líder com acesso ainda."}</p>
+        <div class="dp-acoes"><button class="dp-btn sec peq" data-acao="conta-lider" data-d="${esc(d.id)}">＋ Acesso do líder</button><button class="dp-btn sec peq" data-acao="conta-vice" data-d="${esc(d.id)}">＋ Acesso do vice</button><button class="dp-btn sec peq" data-acao="link" data-d="${esc(d.id)}">Copiar link</button><button class="dp-btn contorno peq" data-acao="editar" data-d="${esc(d.id)}">Editar</button></div></div>`;
     }).join("")}</div>` : `<div class="dp-vazio dp-card"><span>🏛️</span><b>Nenhum departamento ainda</b><p>Crie o primeiro para gerar o link de pedidos.</p></div>`}`;
 }
 
 // ---------- toques da tela principal ----------
 $("#corpo").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao],[data-evento-request]"); if (!t) return;
+  const t = e.target.closest("[data-aba],[data-st],[data-p],[data-acao],[data-evento-request],[data-rotina]"); if (!t) return;
   if (t.dataset.aba) { aba = t.dataset.aba; return desenhar(); }
   if (t.dataset.st) { fSt = t.dataset.st; aba = "pedidos"; return desenhar(); }
   if (t.dataset.p) return abrirPedido(t.dataset.p);
   if (t.dataset.eventoRequest) return abrirPedidoEvento(t.dataset.eventoRequest);
+  if (t.dataset.rotina) return abrirDetalheRotina(t.dataset.rotina, t.dataset.id);
   const a = t.dataset.acao, d = t.dataset.d;
   if (a === "novo-dep") return abrirDep(null);
   if (a === "editar") return abrirDep(d);
-  if (a === "conta") return abrirConta(d);
+  if (a === "conta-lider") return abrirConta(d, "lider");
+  if (a === "conta-vice") return abrirConta(d, "vice");
   if (a === "link") navigator.clipboard.writeText(linkDe(d)).then(() => toast("Link copiado!"), () => toast(linkDe(d)));
 });
 $("#corpo").addEventListener("change", (e) => { if (e.target.id === "selDep") { fDep = e.target.value; desenhar(); } });
@@ -178,8 +206,13 @@ function abrirDep(id) {
     b.disabled = true; b.textContent = "Salvando…";
     try {
       if (novo && (await getDoc(doc(db, "departamentos", slug))).exists()) throw new Error("Já existe um departamento com esse endereço. Escolha outro.");
-      await setDoc(doc(db, "departamentos", slug), { nome, lider: f.lider.value.trim(), vice: f.vice.value.trim(), whatsapp: f.whatsapp.value.trim(), logo, cor, cor2: clarear(cor), ativo: f.ativo.checked, atualizadoEm: serverTimestamp() }, { merge: true });
-      toast("Departamento salvo!"); s.fechar();
+      const dadosDep = { nome, lider: f.lider.value.trim(), vice: f.vice.value.trim(), whatsapp: f.whatsapp.value.trim(), logo, cor, cor2: clarear(cor), ativo: f.ativo.checked, atualizadoEm: serverTimestamp() };
+      await setDoc(doc(db, "departamentos", slug), dadosDep, { merge: true });
+      const pos = deps.findIndex((x) => x.id === slug);
+      const depLocal = { id: slug, ...dadosDep };
+      if (pos >= 0) deps[pos] = depLocal; else deps.push(depLocal);
+      deps.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+      toast("Departamento salvo!"); s.fechar(); desenhar();
       if (novo) abrirConta(slug);
     } catch (x) { erro.textContent = x.message || "Não foi possível salvar."; erro.hidden = false; b.disabled = false; b.textContent = "Salvar departamento"; }
   };
@@ -187,11 +220,13 @@ function abrirDep(id) {
 
 // ---------- conta de líder ----------
 const senhaFacil = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789", v = crypto.getRandomValues(new Uint32Array(8)); return [...v].map((n) => a[n % a.length]).join(""); };
-function abrirConta(depId) {
+function abrirConta(depId, nivel = "lider") {
   const d = depDe(depId);
-  const s = abrirSheet({ titulo: `Conta de líder · ${d.nome}`, html: `<form id="fConta" class="dp-card">
+  const rotulo = nivel === "vice" ? "vice-líder" : "líder";
+  const s = abrirSheet({ titulo: `Acesso do ${rotulo} · ${d.nome}`, html: `<form id="fConta" class="dp-card">
     <label class="dp-campo"><span>Nome da pessoa</span><input name="nome" required maxlength="60" placeholder="Ex.: Ana Souza" autocomplete="off"><small id="loginPrev">Ela vai entrar com o nome de acesso aqui.</small></label>
     <label class="dp-campo"><span>Senha</span><div class="dp-senha"><input name="senha" required minlength="6" maxlength="40" value="${senhaFacil()}" autocomplete="off"><button type="button" id="gerar">Gerar</button></div><small>Mínimo 6 letras ou números. Anote para enviar.</small></label>
+    <div class="dp-card cm-role-explainer">${nivel === "vice" ? "O vice pode criar programações, comunicados e pedidos, além de editar ou excluir o que ele próprio criou. Ele não altera registros criados pelo líder ou por outro vice." : "O líder principal administra a rotina do departamento e também pode editar ou excluir registros criados pelo vice."}</div>
     <p class="dp-erro" id="erroConta" hidden></p><button class="dp-btn" id="criarConta">Criar conta</button></form><div id="contaOk"></div>` });
   const f = $("#fConta", s.el);
   f.nome.oninput = () => { $("#loginPrev", s.el).innerHTML = f.nome.value.trim() ? `Nome de acesso: <b>${esc(logoLogin(f.nome.value))}</b>` : "Ela vai entrar com o nome de acesso aqui."; };
@@ -200,9 +235,11 @@ function abrirConta(depId) {
     e.preventDefault(); const b = $("#criarConta", s.el), erro = $("#erroConta", s.el); erro.hidden = true; b.disabled = true; b.textContent = "Criando…";
     const nome = f.nome.value.trim(), senha = f.senha.value;
     try {
-      const r = await chamarFuncao("criar-usuario", { nome, senha, papel: "lider", departamento: depId }), dados = await r.json().catch(() => ({}));
+      const r = await chamarFuncao("criar-usuario", { nome, senha, papel: "lider", departamento: depId, nivelDepartamento: nivel }), dados = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(dados.erro || "Não foi possível criar a conta.");
-      const acesso = logoLogin(nome), texto = `Olá, ${nome.split(" ")[0]}! Seu acesso ao app *SINAL Líder* (${d.nome}) está pronto 🎉\n\n1) Abra no Chrome ou Safari: ${location.origin}/lider.html\n2) Entre com:\n   Nome: ${acesso}\n   Senha: ${senha}\n3) Toque em *Baixar o app* para ter o ícone no celular.`;
+      try { await updateDoc(doc(db, "departamentos", depId), { [nivel === "vice" ? "vice" : "lider"]: nome, atualizadoEm: serverTimestamp() }); }
+      catch (e) { console.warn("Conta criada, mas o nome não foi atualizado no cadastro do departamento:", e); }
+      const acesso = logoLogin(nome), texto = `Olá, ${nome.split(" ")[0]}! Seu acesso como *${rotulo}* do departamento ${d.nome} no app *SINAL Líder* está pronto 🎉\n\n1) Abra no Chrome ou Safari: ${location.origin}/lider.html\n2) Entre com:\n   Nome: ${acesso}\n   Senha: ${senha}\n3) Toque em *Baixar o app* para ter o ícone no celular.`;
       f.hidden = true;
       $("#contaOk", s.el).innerHTML = `<div class="dp-card"><div class="dp-ok">Conta criada!</div><dl class="dp-dl"><div><dt>Nome de acesso</dt><dd><b>${esc(acesso)}</b></dd></div><div><dt>Senha</dt><dd><b>${esc(senha)}</b></dd></div></dl><div class="dp-acoes"><button class="dp-btn verde" id="zapConta">Enviar no WhatsApp</button><button class="dp-btn sec" id="copiarConta">Copiar mensagem</button></div></div>`;
       $("#zapConta", s.el).onclick = () => zap(texto, d.whatsapp);

@@ -28,24 +28,35 @@ service cloud.firestore {
     }
 
     function liderDoDep(depId) { return conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().get('departamento', '') == depId; }
+    function liderPrincipalDoDep(depId) { return liderDoDep(depId) && meuDoc().get('nivelDepartamento', 'lider') == 'lider'; }
+    function podeGerenciarRegistroDep(depId, autorUid) { return liderDoDep(depId) && (request.auth.uid == autorUid || liderPrincipalDoDep(depId)); }
 
     match /comunicadosDept/{id} {
-      allow read: if true;
+      // Conteúdo interno só é visível à liderança do departamento e à Mídia.
+      // Visitantes sem login leem apenas o que foi marcado como público.
+      allow read: if admin() || liderDoDep(resource.data.dep) || resource.data.get('publicado', false) == true;
       allow create: if liderDoDep(request.resource.data.dep)
         && request.resource.data.autorUid == request.auth.uid
         && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 2 && request.resource.data.titulo.size() <= 90
-        && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1200;
-      allow update: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo','texto','ativo','atualizadoEm']));
-      allow delete: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid);
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1200
+        && request.resource.data.publicado is bool;
+      allow update: if admin() || (podeGerenciarRegistroDep(resource.data.dep, resource.data.autorUid)
+        && request.resource.data.dep == resource.data.dep
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo','texto','ativo','publicado','atualizadoEm']));
+      allow delete: if admin() || podeGerenciarRegistroDep(resource.data.dep, resource.data.autorUid);
     }
     match /programacoesDept/{id} {
-      allow read: if true;
+      allow read: if admin() || liderDoDep(resource.data.dep) || resource.data.get('publicado', false) == true;
       allow create: if liderDoDep(request.resource.data.dep)
         && request.resource.data.autorUid == request.auth.uid
         && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 2 && request.resource.data.titulo.size() <= 100
-        && request.resource.data.detalhes is string && request.resource.data.detalhes.size() <= 1200;
-      allow update, delete: if admin() || (liderDoDep(resource.data.dep) && resource.data.autorUid == request.auth.uid);
+        && request.resource.data.detalhes is string && request.resource.data.detalhes.size() <= 1200
+        && request.resource.data.data is timestamp
+        && request.resource.data.publicado is bool;
+      allow update: if admin() || (podeGerenciarRegistroDep(resource.data.dep, resource.data.autorUid)
+        && request.resource.data.dep == resource.data.dep
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo','data','hora','local','detalhes','publicado','atualizadoEm']));
+      allow delete: if admin() || podeGerenciarRegistroDep(resource.data.dep, resource.data.autorUid);
     }
     match /pedidosEventoDept/{id} {
       allow read: if admin() || liderDoDep(resource.data.dep);
@@ -57,14 +68,13 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /escalas/{id} {
-      // A liderança só pode ler escalas ligadas explicitamente a um culto
-      // cujo departamento relacionado seja o mesmo do cadastro do líder.
-      // A escala geral continua exclusiva da equipe/administração da Mídia.
+      // Líder e vice só leem registros com o departamento do próprio cadastro.
+      // O cultoId também precisa apontar para um culto desse mesmo departamento.
       allow read: if admin() || (
-        conta()
-        && meuDoc().get('papel', '') == 'lider'
+        liderDoDep(resource.data.get('departamentoId', ''))
         && resource.data.get('cultoId', '') is string
         && resource.data.get('cultoId', '').size() > 0
+        && resource.data.get('departamentoId', '') == meuDoc().get('departamento', '')
         && get(/databases/$(database)/documents/cultos/$(resource.data.cultoId)).data.get('departamentoId', '')
           == meuDoc().get('departamento', '')
       );

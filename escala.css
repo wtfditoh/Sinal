@@ -59,3 +59,7 @@ main{display:flex;flex-direction:column}
 .solicitacao-item .btn{min-height:36px;padding:0 12px;font-size:12px}
 .dia-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
 .field-hint{font-size:12px;color:var(--dim);line-height:1.5}
+
+/* Vínculo explícito entre cada pessoa escalada e o culto correspondente */
+.escala-link{min-height:30px;padding:0 9px;border:1px solid var(--violet);border-radius:9px;background:var(--violet-soft);color:var(--violet);font:800 10px var(--font);white-space:nowrap;cursor:pointer}
+.escala-vinculada{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ok);font-size:9px;font-weight:800}

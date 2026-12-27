@@ -208,3 +208,38 @@ body.central .dp-corpo{max-width:1120px;margin-top:-30px;padding-inline:20px;gap
 body.central .dp-seg{display:flex;gap:6px;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
 body.central .dp-seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--dim);font-weight:850}
 body.central .dp-seg button.on{background:var(--violet-soft);color:var(--violet)}
+
+
+/* Ajustes funcionais e de leitura da rotina */
+.dp-hero .dp-brand-avatar{width:auto;height:34px;min-width:0;padding:0;overflow:visible;border:0;border-radius:0;background:transparent}
+.dp-hero .dp-brand-avatar img{display:block;width:auto;height:34px;max-width:132px;object-fit:contain;object-position:left center}
+#dock .nav-item>svg{display:block;width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.leader-action-grid button>span svg,.leader-program-row>svg,.leader-program-row .leader-event-icon svg,.leader-scale-icon svg,.leader-library-row>span svg,.leader-text-button svg,.leader-comm-icon svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.leader-action-grid button>span{color:var(--violet)}
+.leader-comm-card{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;cursor:pointer}
+.leader-comm-icon{display:flex;align-items:center;gap:7px;color:var(--violet);font-size:9px;font-weight:900;letter-spacing:.12em}
+.leader-card-open{display:flex;align-items:center;gap:4px;justify-self:end;color:var(--violet);font-size:10px;font-weight:850}
+.leader-click-row{width:100%;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.leader-program-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}
+.leader-program-row:last-child{border-bottom:0}
+.leader-program-copy{display:grid;gap:3px;flex:1;min-width:0}
+.leader-program-copy b{font-size:12px;font-weight:850}
+.leader-program-copy small{font-size:10px;color:var(--dim);line-height:1.45}
+.leader-event-icon{color:var(--violet)}
+.leader-library-row{gap:10px}
+.leader-download-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 11px;border:1px solid var(--violet);border-radius:11px;background:var(--violet-soft);color:var(--violet);font-size:11px;font-weight:850;white-space:nowrap}
+.leader-download-button:disabled{opacity:.55}
+.leader-visibility{display:flex;align-items:flex-start;gap:11px;margin:12px 0 16px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.leader-visibility input{width:19px;height:19px;flex:none;margin:2px 0 0;accent-color:var(--violet)}
+.leader-visibility span{display:grid;gap:3px}.leader-visibility b{font-size:12px}.leader-visibility small{font-size:10px;color:var(--dim);line-height:1.45}
+.leader-form-card{padding:18px;border:0;box-shadow:none;background:transparent}
+.leader-detail-card{display:grid;gap:10px}.leader-detail-card h2{font-size:20px}.leader-detail-note{padding:13px;border-radius:13px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.55;white-space:pre-wrap}.leader-detail-meta{font-size:10px!important;color:var(--dim)!important}.leader-request-status{padding:13px;border-radius:14px;background:var(--violet-soft);color:var(--violet)}.leader-request-status b{font-size:13px}.leader-request-status p{margin:4px 0 0;color:var(--ink);font-size:11px;line-height:1.5}
+.leader-service-card small svg,.leader-detail-card p svg{display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:420px){.leader-download-button{padding:0 8px;font-size:10px}.leader-download-button svg{width:14px;height:14px}}
+.leader-library-row .leader-download-button{width:auto;flex:none}
+
+.leader-shortcuts .dp-atalho i svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Logo do departamento no topo: respeita a proporção original, inclusive marcas horizontais. */
+.dp-hero .dp-dept-logo-avatar{width:auto;max-width:118px;height:40px;min-width:42px;padding:4px 7px;overflow:hidden;border-radius:13px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.28)}
+.dp-hero .dp-dept-logo-avatar img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;object-position:center}

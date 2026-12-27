@@ -9,7 +9,7 @@ import { lerCorCapa } from "./cor-capa.js";
 import { EventoCampos } from "./evento-campos.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  collection, addDoc, updateDoc, setDoc, doc, getDocs, deleteDoc,
+  collection, addDoc, updateDoc, setDoc, doc, getDoc, getDocs, deleteDoc,
   query, where, orderBy, limit, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -19,6 +19,8 @@ import {
 // ===============================
 
 let usuarioAtual = null;
+let solicitacaoEventoId = null;
+let solicitacaoEventoDados = null;
 
 let tituloAtual = "";
 let mensagemAtual = "";
@@ -47,17 +49,52 @@ const previewImagem = document.getElementById("previewImagem");
 // VERIFICA LOGIN ADMIN
 // ===============================
 
-onAuthStateChanged(auth, (usuario) => {
-
-  if (!usuario) {
-    window.location.href = "index.html";
-    return;
-  }
-
+onAuthStateChanged(auth, async (usuario) => {
+  if (!usuario) { window.location.href = "index.html"; return; }
   usuarioAtual = usuario;
   console.log("Admin conectado:", usuario.email);
-
+  const params = new URLSearchParams(location.search);
+  const pedidoId = params.get("solicitacaoEvento");
+  if (pedidoId) await carregarSolicitacaoEvento(pedidoId);
 });
+
+async function carregarSolicitacaoEvento(id) {
+  const aviso = document.getElementById("eventoSolicitacaoInfo");
+  try {
+    const snap = await getDoc(doc(db, "pedidosEventoDept", id));
+    if (!snap.exists()) throw new Error("A solicitação não foi encontrada.");
+    solicitacaoEventoId = id; solicitacaoEventoDados = { id, ...snap.data() };
+    const p = solicitacaoEventoDados;
+    document.querySelector('[data-secao="eventos"]')?.click();
+    if (p.eventoId) {
+      if (aviso) { aviso.hidden = false; aviso.innerHTML = `<b>Esta solicitação já foi atendida.</b><span>O evento já está cadastrado no SINAL. <a href="/evento/${encodeURIComponent(p.eventoId)}" target="_blank" rel="noopener">Abrir evento</a>.</span>`; }
+      history.replaceState(history.state, "", "/admin.html?secao=eventos");
+      solicitacaoEventoId = null; solicitacaoEventoDados = null;
+      return;
+    }
+    // Recupera com segurança um evento que já foi publicado caso a conexão caia
+    // antes de a solicitação receber o eventoId.
+    const eventosVinculados = await getDocs(query(collection(db, "eventos"), where("pedidoDepartamentoId", "==", id), limit(1)));
+    if (!eventosVinculados.empty) {
+      const eventoExistente = eventosVinculados.docs[0];
+      await updateDoc(doc(db, "pedidosEventoDept", id), { status: "criado", eventoId: eventoExistente.id, eventoLink: `${location.origin}/evento/${eventoExistente.id}`, atualizadoEm: serverTimestamp(), atendidoPor: usuarioAtual?.uid || "admin" });
+      chamarFuncao("notificar-lider-evento", { pedidoId: id, status: "criado" }).catch(() => {});
+      if (aviso) { aviso.hidden = false; aviso.innerHTML = `<b>Evento já publicado e solicitação vinculada.</b><span><a href="/evento/${encodeURIComponent(eventoExistente.id)}" target="_blank" rel="noopener">Abrir evento criado</a>.</span>`; }
+      history.replaceState(history.state, "", "/admin.html?secao=eventos");
+      solicitacaoEventoId = null; solicitacaoEventoDados = null;
+      return;
+    }
+    const data = p.data?.toDate ? p.data.toDate() : null;
+    const iso = data ? `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,"0")}-${String(data.getDate()).padStart(2,"0")}` : "";
+    const set = (id, value) => { const el = document.getElementById(id); if (el && value != null) el.value = value; };
+    set("eventoNome", p.titulo || ""); set("eventoData", iso); set("eventoHorario", p.hora || ""); set("eventoLocal", p.local || ""); set("eventoDescricao", p.detalhes || "");
+    if (aviso) { aviso.hidden = false; aviso.innerHTML = `<b>Solicitação de ${escapeHtml(p.departamentoNome || p.dep || "departamento")}</b><span>Os dados básicos foram preenchidos a partir do pedido de ${escapeHtml(p.autorNome || "liderança")}. Complete a capa, inscrições e demais detalhes antes de publicar.</span>`; }
+    history.replaceState(history.state, "", `/admin.html?secao=eventos&solicitacaoEvento=${encodeURIComponent(id)}`);
+  } catch (e) {
+    console.error("Falha ao carregar solicitação de evento:", e);
+    if (aviso) { aviso.hidden = false; aviso.textContent = e.message || "Não foi possível carregar os dados da solicitação."; }
+  }
+}
 
 
 // ===============================
@@ -643,7 +680,7 @@ if (btnPublicarEvento) {
       const camposEvento = EventoCampos.get("create");
       const controleQR = document.getElementById("eventoControleEntrada");
       if (camposEvento.produtos.length || camposEvento.ingressos.some(t => ["combo","produto"].includes(t.tipo))) if (controleQR) controleQR.checked = true;
-      await addDoc(collection(db, "eventos"), {
+      const eventoCriadoRef = await addDoc(collection(db, "eventos"), {
         nome,
         data: dataEvento,
         horario: horario || null,
@@ -666,9 +703,31 @@ if (btnPublicarEvento) {
         ...camposEvento,
         controleEntrada: controleQR?.checked === true,
         criadoPor: usuarioAtual?.uid || "admin",
+        ...(solicitacaoEventoDados?.dep ? { departamentoId: solicitacaoEventoDados.dep, departamentoNome: solicitacaoEventoDados.departamentoNome || solicitacaoEventoDados.dep } : {}),
+        ...(solicitacaoEventoId ? { pedidoDepartamentoId: solicitacaoEventoId } : {}),
         criadoEm: serverTimestamp()
       });
       eventoSalvo = true;
+      if (solicitacaoEventoId) {
+        let pedidoVinculado = false;
+        try {
+          await updateDoc(doc(db, "pedidosEventoDept", solicitacaoEventoId), { status: "criado", eventoId: eventoCriadoRef.id, eventoLink: `${location.origin}/evento/${eventoCriadoRef.id}`, atualizadoEm: serverTimestamp(), atendidoPor: usuarioAtual?.uid || "admin" });
+          chamarFuncao("notificar-lider-evento", { pedidoId: solicitacaoEventoId, status: "criado" }).catch(() => {});
+          if (document.getElementById("eventoSolicitacaoInfo")) document.getElementById("eventoSolicitacaoInfo").innerHTML = "<b>Evento publicado e solicitação concluída.</b><span>A liderança foi avisada e já pode abrir o evento.</span>";
+          pedidoVinculado = true;
+        } catch (e) {
+          console.error("Evento criado, mas não foi possível atualizar o pedido de origem:", e);
+          mostrarToast("Evento publicado", "A conexão falhou ao vincular o pedido. Recarregue a página para concluir a vinculação automaticamente.");
+          const aviso = document.getElementById("eventoSolicitacaoInfo");
+          if (aviso) aviso.innerHTML = "<b>Evento publicado; falta concluir o vínculo.</b><span>Recarregue esta página. O SINAL vai localizar o evento já criado e atualizar a solicitação sem duplicá-lo.</span>";
+        }
+        if (pedidoVinculado) {
+          solicitacaoEventoId = null; solicitacaoEventoDados = null;
+          history.replaceState(history.state, "", "/admin.html?secao=eventos");
+        } else {
+          const publicar = document.getElementById("btnPublicarEvento"); if (publicar) publicar.disabled = true;
+        }
+      }
       limparFormEvento();
 
       // Notifica a equipe (se falhar, o evento já está salvo)

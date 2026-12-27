@@ -168,3 +168,7 @@ body.lider #dock[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.dp-splash img{animation:none}}
 
 .dp-public-updates{display:grid;gap:10px}.dp-public-update{padding:12px 0;border-bottom:1px solid var(--line)}.dp-public-update:last-child{border-bottom:0}.dp-public-update b{font-size:13px}.dp-public-update p{margin:5px 0;color:var(--dim);font-size:12px;line-height:1.5;white-space:pre-wrap}.dp-public-update small{color:var(--faint);font-size:10px}
+
+/* Marcas horizontais dos departamentos: não cortar a logo no avatar quadrado. */
+.dp-hero .dp-dept-logo-avatar{width:auto;max-width:118px;height:40px;min-width:42px;padding:4px 7px;overflow:hidden;border-radius:13px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.28)}
+.dp-hero .dp-dept-logo-avatar img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;object-position:center}

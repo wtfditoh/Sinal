@@ -15,3 +15,11 @@
       });
     });
   });
+
+// Deep link interno: permite abrir diretamente a seção de eventos ao atender
+// uma solicitação enviada por um departamento.
+const secaoInicial = new URLSearchParams(location.search).get('secao');
+if (secaoInicial) {
+  const botaoInicial = [...navBtns].find((b) => b.dataset.secao === secaoInicial);
+  botaoInicial?.click();
+}

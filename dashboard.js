@@ -207,7 +207,7 @@ async function abrirModalCultoDetalhe(id) {
   if (c.fotoLouvor)   fotosPredefinidas.push({ url: c.fotoLouvor,   legenda: "Louvor" });
 
   await renderGaleriaCulto(id, fotosPredefinidas);
-  await renderEscaladosDia(c.data);
+  await renderEscaladosDia(c.data, id);
 
   const ckBtn = document.getElementById("detalheChecklistBtn");
   if (ckBtn) ckBtn.href = `checklist.html?id=${id}`;
@@ -295,19 +295,15 @@ async function renderGaleriaCulto(cultoId, fotosPredefinidas = []) {
   });
 }
 
-async function renderEscaladosDia(dataCulto) {
+async function renderEscaladosDia(dataCulto, cultoId) {
   const container = document.getElementById("detalheEscalados");
   container.innerHTML = "";
   if (!dataCulto) { container.innerHTML = `<div class="cd-vazio">—</div>`; return; }
 
   try {
-    const d = dataCulto.toDate();
-    const inicio = new Date(d); inicio.setHours(0,0,0,0);
-    const fim = new Date(d); fim.setHours(23,59,59,999);
     const snap = await getDocs(query(
       collection(db, "escalas"),
-      where("data", ">=", Timestamp.fromDate(inicio)),
-      where("data", "<=", Timestamp.fromDate(fim))
+      where("cultoId", "==", cultoId)
     ));
 
     if (snap.empty) {
