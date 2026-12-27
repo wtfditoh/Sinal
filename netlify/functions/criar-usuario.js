@@ -14,18 +14,23 @@ exports.handler = async (event) => {
   try {
     const quem = await exigirAdmin(event);
     const { auth, db } = init();
-    const { nome, senha, papel, departamento } = JSON.parse(event.body || "{}");
+    const { nome, senha, papel, departamento, nivelDepartamento } = JSON.parse(event.body || "{}");
 
     if (!nome || !senha) return resposta(400, { erro: "Nome e senha são obrigatórios" });
     if (senha.length < 6) return resposta(400, { erro: "Senha deve ter pelo menos 6 caracteres" });
 
     const papelFinal = PAPEIS.includes(papel) ? papel : "membro";
     if (papelFinal === "lider" && !/^[a-z0-9-]{2,40}$/.test(departamento || "")) return resposta(400, { erro: "Escolha o departamento" });
+    const nivelFinal = papelFinal === "lider" ? (nivelDepartamento === "vice" ? "vice" : "lider") : null;
+    if (papelFinal === "lider") {
+      const depSnap = await db.collection("departamentos").doc(departamento).get();
+      if (!depSnap.exists || depSnap.data().ativo === false) return resposta(400, { erro: "Departamento não encontrado ou desativado" });
+    }
     const email = nomeParaEmail(nome);
 
     const userRecord = await auth.createUser({ email, password: senha, displayName: nome, disabled: false });
     await db.collection("usuarios").doc(userRecord.uid).set({
-      nome, papel: papelFinal, ...(papelFinal === "lider" ? { departamento } : {}), criadoEm: FieldValue.serverTimestamp(), criadoPor: quem.nome || quem.uid
+      nome, papel: papelFinal, ...(papelFinal === "lider" ? { departamento, nivelDepartamento: nivelFinal } : {}), criadoEm: FieldValue.serverTimestamp(), criadoPor: quem.nome || quem.uid
     });
     return resposta(200, { sucesso: true, uid: userRecord.uid, email });
   } catch (erro) {
