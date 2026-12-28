@@ -103,14 +103,12 @@ export const app = {
 
 // ---------- resumo do pedido ----------
 export function resumo(p) {
-  const linhas = [
-    ["Tipo", p.tipo],
-    ["Quando", [mascaraData(p.data), p.hora && `às ${p.hora}`].filter(Boolean).join(" ")],
-    ["Onde", p.local], ["Texto na arte", p.texto], ["Detalhes", p.detalhes]
-  ].filter(([, v]) => v);
-  const link = /^https?:\/\//.test(p.link || "") ? `<div><dt>Link de referência</dt><dd><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a></dd></div>` : "";
-  const fotos = (p.imagens || []).filter((u) => /^https:\/\//.test(u)).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Foto enviada" loading="lazy"></a>`).join("");
-  return `<dl class="dp-dl">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}${link}</dl>${fotos ? `<div class="dp-fotos">${fotos}</div>` : ""}`;
+  const det = String(p.detalhes || "").split("\n"), legendas = [], extras = [], soltas = [];
+  for (const l of det) { const m = l.match(/^([^:]{2,60}): (.+)$/); if (!m) soltas.push(l); else if (/^Foto \d$/.test(m[1])) legendas.push(m[2]); else extras.push([m[1], m[2]]); }
+  const linhas = [["Tipo", p.tipo], ["Quando", [mascaraData(p.data), p.hora && `às ${p.hora}`].filter(Boolean).join(" ")], ["Onde", p.local], ["Texto na arte", p.texto], ...extras, ["Detalhes", soltas.join("\n").trim()]].filter(([, v]) => v);
+  const link = /^https?:\/\//.test(p.link || "") ? `<div><dt>Link</dt><dd><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a></dd></div>` : "";
+  const fotos = (p.imagens || []).filter((u) => /^https:\/\//.test(u)).map((u, n) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(legendas[n] || "Foto enviada")}" loading="lazy">${legendas[n] ? `<small>${esc(legendas[n])}</small>` : ""}</a>`).join("");
+  return `<dl class="dp-dl">${linhas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}${link}</dl>${fotos ? `<div class="dp-fotos">${fotos}</div>` : ""}`;
 }
 export const recentes = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.criadoEm?.seconds || 9e9) - (a.criadoEm?.seconds || 9e9));
 export function zap(texto, fone = "") {
@@ -145,8 +143,22 @@ export function conversa(el, id, eu, aoEnviar) {
 }
 
 // ---------- assistente de novo pedido ----------
-const CAMPOS = { titulo: "Nome da programação", data: "Data", hora: "Horário", local: "Local", texto: "Texto na arte", detalhes: "Detalhes", link: "Link de referência" };
-const MAX = { titulo: 120, data: 10, hora: 5, local: 120, texto: 1000, detalhes: 2000, link: 500 };
+// Um formulário por tipo de pedido. Passo: [id, pergunta, campos]. Campo: [chave, rótulo, tipo, opções]. tipo "foto" pede a imagem no próprio passo.
+const QUANDO = ["quando", "Quando vai ser?", [["data", "Data", "date"], ["hora", "Horário", "time"], ["local", "Local"]]];
+const NOME = (p) => ["titulo", p, [["titulo", "Nome"]]];
+const REF = ["referencia", "Tem alguma referência?", [["estilo", "Cores ou estilo que você quer", "area"], ["link", "Link de referência", "url"], ["f_ref", "Imagem de referência", "foto"]]];
+const FLUXOS = {
+  "Arte para divulgação": [NOME("O que vamos divulgar?"), ["formato", "Que arte você precisa?", [["formato", "Formato", "op", ["Post do feed", "Story", "Telão", "Impresso"]], ["prazo_arte", "Precisa receber até", "date"]]], QUANDO, ["texto", "O que escrever na arte?", [["texto", "Texto na arte", "area"]]], ["pessoa", "Alguém vai aparecer na arte?", [["pessoa", "Nome e função"], ["f_pessoa", "Foto da pessoa", "foto"]]], REF],
+  "Cartaz de programação": [NOME("Qual é a programação?"), ["periodo", "Que datas entram no cartaz?", [["agenda", "Uma linha por dia: data, horário e atividade", "area"], ["local", "Local"]]], ["formato", "Onde vai ser usado?", [["formato", "Formato", "op", ["WhatsApp e redes", "Telão", "Impresso"]]]], REF],
+  "Divulgação de culto": [NOME("Qual é o culto?"), QUANDO, ["pregador", "Quem vai pregar?", [["pregador", "Nome de quem prega"], ["f_pregador", "Foto de quem prega", "foto"]]], ["tema", "Qual é o tema?", [["tema", "Tema"], ["versiculo", "Versículo"]]], ["louvor", "Quem vai ministrar o louvor?", [["louvor", "Cantor ou grupo"], ["f_louvor", "Foto do louvor", "foto"]]], ["especial", "Vai ter algo especial?", [["especial", "Santa Ceia, batismo, convidado…", "area"]]]],
+  "Cobertura fotográfica": [NOME("O que vamos fotografar?"), QUANDO, ["momentos", "O que não pode faltar nas fotos?", [["momentos", "Momentos e pessoas importantes", "area"], ["contato", "Quem procurar no dia"]]]],
+  "Registro de evento": [NOME("O que vamos filmar?"), QUANDO, ["video", "Como vai ser a filmagem?", [["entrega", "O que entregar", "op", ["Evento completo", "Resumo curto", "Reels"]], ["momentos", "Momentos que não podem faltar", "area"], ["contato", "Quem procurar no dia"]]]],
+  "Edição de vídeo": [NOME("Que vídeo é esse?"), ["material", "Onde está o material?", [["link", "Link dos vídeos (Drive, YouTube…)", "url"]]], ["edicao", "O que fazer no vídeo?", [["formato", "Formato", "op", ["Reels em pé", "YouTube deitado", "Telão"]], ["edicao", "Cortes, legendas, música", "area"], ["duracao", "Duração desejada"], ["prazo_arte", "Precisa receber até", "date"]]]],
+  "Outros": [NOME("Dê um nome ao pedido"), ["explique", "O que você precisa?", [["explique", "Explique", "area"]]], QUANDO, REF]
+};
+const DIRETOS = ["titulo", "data", "hora", "local", "texto", "link"];
+const MAXIMO = { titulo: 120, data: 10, hora: 5, local: 120, texto: 1000, link: 500 };
+const CAMPOS_DE = (tipo) => (FLUXOS[tipo] || []).flatMap(([id, , cs]) => cs.map((c) => [...c, id]));
 const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 // abre/gira a foto do jeito certo e reduz para 1600 px (bem mais leve para enviar)
@@ -160,22 +172,21 @@ async function reduzir(arquivo) {
 // aoFechar(enviado, protocolo). Guarda rascunho no aparelho, então fechar sem querer não perde nada.
 export function formulario(slug, comFotos, aoFechar) {
   const chave = `sinal_rascunho_pedido_${slug}`;
-  const d = { dep: slug, tipo: "", fotos: [] };
-  for (const k in CAMPOS) d[k] = "";
+  const d = { dep: slug, tipo: "", v: {}, fotos: [] };
   let i = 0, restaurado = false, ocupado = false, fechado = false, aviso = "", salvar;
-  try { const r = JSON.parse(localStorage.getItem(chave) || "null"); if (r?.d?.tipo || r?.d?.titulo) { Object.assign(d, r.d, { fotos: [] }); i = Math.min(r.i || 0, 6); restaurado = true; } } catch {}
+  try { const r = JSON.parse(localStorage.getItem(chave) || "null"); if (r?.d?.tipo && r.d.v) { Object.assign(d, r.d, { fotos: [] }); i = r.i || 0; restaurado = true; } } catch {}
   let prazo = 7;
   getDoc(ref_(db, "configuracoes", "departamentos")).then((s) => { prazo = s.data()?.prazoDias ?? 7; }).catch(() => {});
-  const emCima = () => prazo > 0 && d.data && (new Date(`${d.data}T00:00`) - new Date(`${hoje()}T00:00`)) / 86400000 < prazo;
+  const emCima = () => prazo > 0 && d.v.data && (new Date(`${d.v.data}T00:00`) - new Date(`${hoje()}T00:00`)) / 86400000 < prazo;
   const alerta = () => `<p class="dp-aviso" data-prazo ${emCima() ? "" : "hidden"}>Está em cima da hora: a Mídia pede pelo menos ${prazo} ${prazo === 1 ? "dia" : "dias"} de antecedência. Você pode enviar, mas talvez não dê tempo.</p>`;
   const guardar = () => { clearTimeout(salvar); salvar = setTimeout(() => { try { const { fotos, ...resto } = d; localStorage.setItem(chave, JSON.stringify({ d: resto, i })); } catch {} }, 250); };
   const limpar = () => { try { localStorage.removeItem(chave); } catch {} };
-  const arte = () => !/Cobertura|Registro|vídeo/.test(d.tipo);
-  const passos = () => [["tipo", "O que você precisa?"], ["titulo", "Qual o nome da programação?"], ["quando", "Quando vai ser?"], ["local", "Onde vai ser?"], arte() && ["texto", "O que escrever na arte?"], ["detalhes", "Quer explicar mais alguma coisa?"], comFotos && ["fotos", "Quer mandar fotos?"], ["revisar", "Confira se está certo"]].filter(Boolean);
+  const passos = () => [["tipo", "O que você precisa?"], ...(FLUXOS[d.tipo] || []).map(([id, p, cs]) => [id, p, cs.filter((c) => comFotos || c[2] !== "foto")]), ["revisar", "Confira se está certo"]];
   const subindo = () => d.fotos.some((f) => f.pct < 100 && !f.erro);
 
   const el = document.createElement("div"); el.className = "wz"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Novo pedido");
   document.body.appendChild(el); document.body.classList.add("dp-travado");
+  i = Math.min(i, passos().length - 1);
   const estado = { wz: Date.now() }; history.pushState(estado, "");
   const aoVoltar = () => encerrar(false, true); addEventListener("popstate", aoVoltar);
   function encerrar(enviado, viaVoltar, protocolo) {
@@ -186,34 +197,37 @@ export function formulario(slug, comFotos, aoFechar) {
     aoFechar?.(enviado, protocolo);
   }
 
-  const campo = (k, tipo = "text", extra = "") => `<label class="dp-campo"><span>${CAMPOS[k]}</span>${tipo === "area" ? `<textarea name="${k}" maxlength="${MAX[k]}" ${extra}>${esc(d[k])}</textarea>` : `<input type="${tipo}" name="${k}" maxlength="${MAX[k]}" value="${esc(d[k])}" ${extra}>`}</label>`;
-  function corpo(k, pergunta) {
-    const ajuda = (t) => `<p class="wz-ajuda">${t}</p>`;
-    const partes = {
-      tipo: () => `<div class="wz-opcoes">${TIPOS.map((t) => `<button type="button" class="wz-op ${d.tipo === t.id ? "on" : ""}" data-tipo="${esc(t.id)}"><i>${t.ico}</i><span><b>${t.id}</b><small>${t.dica}</small></span></button>`).join("")}</div>`,
-      titulo: () => ajuda("Como o pessoal conhece. Ex.: Congresso de Jovens, Santa Ceia.") + campo("titulo", "text", 'autofocus autocomplete="off"'),
-      quando: () => ajuda("Se ainda não sabe, pode deixar em branco.") + campo("data", "date", `min="${hoje()}"`) + campo("hora", "time") + alerta(),
-      local: () => ajuda("Endereço ou nome do lugar. Pode deixar em branco.") + campo("local", "text", 'autocomplete="off"'),
-      texto: () => ajuda("Escreva do jeito que deve aparecer na arte: versículo, convite, frase…") + campo("texto", "area"),
-      detalhes: () => ajuda("Tudo o que ajudar a Mídia: objetivo, cores, quem vai ministrar…") + campo("detalhes", "area") + campo("link", "url", 'placeholder="https://" inputmode="url"'),
-      fotos: () => `${ajuda("Até 3 fotos de referência. Opcional.")}<div class="wz-fotos">${d.fotos.map((f, n) => `<div class="wz-foto"><img src="${esc(f.local)}" alt="Foto ${n + 1}">${f.erro ? `<span class="pct" style="background:var(--bad)">Falhou</span>` : f.pct < 100 ? `<span class="pct">${f.pct}%</span>` : ""}<button type="button" data-tirar="${n}" aria-label="Tirar foto">✕</button></div>`).join("")}${d.fotos.length < 3 ? `<label class="wz-add"><span>＋</span>Adicionar<input type="file" accept="image/*" multiple hidden></label>` : ""}</div>`,
-      revisar: () => `${alerta()}<div class="wz-resumo"><button type="button" data-ir="tipo"><small>Tipo</small><span>${esc(d.tipo)}</span><em>Mudar</em></button>${[["titulo", "titulo"], ["data", "quando"], ["hora", "quando"], ["local", "local"], ["texto", "texto"], ["detalhes", "detalhes"], ["link", "detalhes"]].filter(([c]) => d[c] && (c !== "texto" || arte())).map(([c, p]) => `<button type="button" data-ir="${p}"><small>${CAMPOS[c]}</small><span>${esc(c === "data" ? mascaraData(d[c]) : d[c])}</span><em>Mudar</em></button>`).join("")}${d.fotos.filter((f) => f.url).length ? `<div class="wz-fotos">${d.fotos.filter((f) => f.url).map((f) => `<div class="wz-foto"><img src="${esc(f.local)}" alt=""></div>`).join("")}</div>` : ""}</div>`
-    };
-    return `<h2>${pergunta}</h2>${partes[k]()}${aviso ? `<p class="dp-erro" role="alert" style="margin-top:14px">${esc(aviso)}</p>` : ""}`;
+  const miniatura = (f) => `<div class="wz-foto"><img src="${esc(f.local)}" alt="${esc(f.de)}">${f.erro ? `<span class="pct">Falhou</span>` : f.pct < 100 ? `<span class="pct">${f.pct}%</span>` : ""}<button type="button" data-tirar="${f.k}" aria-label="Tirar foto">✕</button></div>`;
+  function campo([k, rotulo, tipo = "text", ops]) {
+    const v = esc(d.v[k] || ""), max = MAXIMO[k] || 300;
+    if (tipo === "op") return `<div class="dp-campo"><span>${rotulo}</span><div class="dp-chips">${ops.map((o) => `<button type="button" data-k="${k}" data-op="${esc(o)}" class="${d.v[k] === o ? "on" : ""}">${o}</button>`).join("")}</div></div>`;
+    if (tipo === "foto") { const f = d.fotos.find((x) => x.k === k); return `<div class="dp-campo"><span>${rotulo}</span><div class="wz-fotos">${f ? miniatura(f) : d.fotos.length < 3 ? `<label class="wz-add"><span>＋</span>Adicionar<input type="file" accept="image/*" data-foto="${k}" data-de="${esc(rotulo)}" hidden></label>` : "<small>Limite de 3 fotos atingido.</small>"}</div></div>`; }
+    return `<label class="dp-campo"><span>${rotulo}</span>${tipo === "area" ? `<textarea name="${k}" maxlength="${max}">${v}</textarea>` : `<input type="${tipo}" name="${k}" maxlength="${max}" value="${v}"${k === "data" ? ` min="${hoje()}"` : ""}>`}</label>`;
+  }
+  const preenchidos = () => CAMPOS_DE(d.tipo).filter(([k, , t]) => t !== "foto" && String(d.v[k] || "").trim());
+  const mostrar = (k, t) => (t === "date" ? mascaraData(d.v[k]) : d.v[k].trim());
+  function corpo([k, pergunta, campos]) {
+    let h;
+    if (k === "tipo") h = `<div class="wz-opcoes">${TIPOS.map((t) => `<button type="button" class="wz-op ${d.tipo === t.id ? "on" : ""}" data-tipo="${esc(t.id)}"><i>${t.ico}</i><span><b>${t.id}</b><small>${t.dica}</small></span></button>`).join("")}</div>`;
+    else if (k === "revisar") h = `${alerta()}<div class="wz-resumo"><button type="button" data-ir="tipo"><small>Tipo</small><span>${esc(d.tipo)}</span><em>Mudar</em></button>${preenchidos().map(([c, r, t, , p]) => `<button type="button" data-ir="${p}"><small>${r}</small><span>${esc(mostrar(c, t))}</span><em>Mudar</em></button>`).join("")}<div class="wz-fotos">${d.fotos.map(miniatura).join("")}</div></div>`;
+    else h = `<p class="wz-ajuda">Se não souber algum, pode deixar em branco.</p>${campos.map(campo).join("")}${k === "quando" ? alerta() : ""}`;
+    return `<h2>${pergunta}</h2>${h}${aviso ? `<p class="dp-erro" role="alert">${esc(aviso)}</p>` : ""}`;
   }
   function tela() {
-    const lista = passos(), [k, pergunta] = lista[i];
-    el.innerHTML = `<div class="wz-topo"><div class="wz-nav"><button class="wz-x" type="button" data-sair aria-label="Fechar">✕</button><span class="wz-passo">Passo ${i + 1} de ${lista.length}</span>${restaurado ? `<button class="wz-rascunho" type="button" data-novo>Começar de novo</button>` : ""}</div><div class="wz-prog">${lista.map((_, n) => `<i class="${n <= i ? "on" : ""}"></i>`).join("")}</div></div><div class="wz-corpo"><div>${corpo(k, pergunta)}</div></div>${k === "tipo" ? "" : `<div class="wz-rodape"><button class="dp-btn contorno" type="button" data-voltar>Voltar</button><button class="dp-btn" type="button" data-continuar ${ocupado || subindo() ? "disabled" : ""}>${k === "revisar" ? (ocupado ? "Enviando…" : "✅ Enviar pedido") : subindo() ? "Enviando fotos…" : "Continuar"}</button></div>`}`;
+    const lista = passos(), [k] = lista[i];
+    el.innerHTML = `<div class="wz-topo"><div class="wz-nav"><button class="wz-x" type="button" data-sair aria-label="Fechar">✕</button><span class="wz-passo">Passo ${i + 1} de ${lista.length}</span>${restaurado ? `<button class="wz-rascunho" type="button" data-novo>Começar de novo</button>` : ""}</div><div class="wz-prog">${lista.map((_, n) => `<i class="${n <= i ? "on" : ""}"></i>`).join("")}</div></div><div class="wz-corpo"><div>${corpo(lista[i])}</div></div>${k === "tipo" ? "" : `<div class="wz-rodape"><button class="dp-btn contorno" type="button" data-voltar>Voltar</button><button class="dp-btn" type="button" data-continuar ${ocupado || subindo() ? "disabled" : ""}>${k === "revisar" ? (ocupado ? "Enviando…" : "✅ Enviar pedido") : subindo() ? "Enviando fotos…" : "Continuar"}</button></div>`}`;
     aviso = ""; $(".wz-corpo", el).scrollTop = 0;
-    const af = $("[autofocus]", el); if (af && matchMedia("(pointer:fine)").matches) af.focus();
   }
   function avancar(para) { i = para ?? i + 1; restaurado = false; guardar(); tela(); }
   async function enviar() {
     if (ocupado || subindo()) return; ocupado = true; tela();
     try {
-      const txt = (k) => String(d[k] || "").trim().slice(0, MAX[k]);
+      const tem = new Set(CAMPOS_DE(d.tipo).map(([k]) => k));
+      const txt = (k) => (tem.has(k) ? String(d.v[k] || "").trim().slice(0, MAXIMO[k]) : "");
       let link = txt("link"); if (link && !/^https?:\/\//i.test(link)) link = "https://" + link;
-      const doc = { dep: slug, tipo: d.tipo.slice(0, 40), titulo: txt("titulo"), data: txt("data"), hora: txt("hora"), local: txt("local"), texto: arte() ? txt("texto") : "", detalhes: txt("detalhes"), link: link.slice(0, 500), imagens: d.fotos.filter((f) => f.url).map((f) => f.url).slice(0, 3), status: "aguardando", criadoEm: serverTimestamp() };
+      const fotos = d.fotos.filter((f) => f.url).slice(0, 3);
+      const detalhes = [...preenchidos().filter(([k]) => !DIRETOS.includes(k)).map(([k, r, t]) => `${r}: ${mostrar(k, t).replace(/\n+/g, t === "area" ? " / " : " ")}`), ...fotos.map((f, n) => `Foto ${n + 1}: ${f.de}`)].join("\n").slice(0, 2000);
+      const doc = { dep: slug, tipo: d.tipo.slice(0, 40), titulo: txt("titulo"), data: txt("data"), hora: txt("hora"), local: txt("local"), texto: txt("texto"), detalhes, link: link.slice(0, 500), imagens: fotos.map((f) => f.url), status: "aguardando", criadoEm: serverTimestamp() };
       const ref = await addDoc(collection(db, "pedidosDep"), doc);
       avisarMidia(ref.id, "pedido"); limpar(); ocupado = false; concluido(ref.id);
     } catch (e) { ocupado = false; aviso = e?.code === "permission-denied" ? "Esse departamento não está recebendo pedidos agora. Fale com a Mídia." : "Não foi possível enviar. Confira a internet e tente de novo."; tela(); }
@@ -222,30 +236,29 @@ export function formulario(slug, comFotos, aoFechar) {
     const prot = id.slice(0, 6).toUpperCase();
     el.innerHTML = `<div class="wz-corpo"><div class="wz-feito"><span class="big">🎉</span><h2>Pedido enviado!</h2><p>A equipe de Mídia já recebeu e vai responder por aqui.</p><span class="prot">${prot}</span><div style="width:100%;display:grid;gap:10px;margin-top:8px"><button class="dp-btn" data-fim type="button">Concluir</button><button class="dp-btn sec" data-outro type="button">Fazer outro pedido</button></div></div></div>`;
     $("[data-fim]", el).onclick = () => encerrar(true, false, prot);
-    $("[data-outro]", el).onclick = () => { for (const k in CAMPOS) d[k] = ""; d.tipo = ""; d.fotos = []; i = 0; tela(); };
+    $("[data-outro]", el).onclick = () => { d.v = {}; d.tipo = ""; d.fotos = []; i = 0; tela(); };
   }
-  el.addEventListener("input", (e) => { if (e.target.name in CAMPOS) { d[e.target.name] = e.target.value; guardar(); const a = $("[data-prazo]", el); if (a && e.target.name === "data") a.hidden = !emCima(); } });
+  el.addEventListener("input", (e) => { if (e.target.name) { d.v[e.target.name] = e.target.value; guardar(); const a = $("[data-prazo]", el); if (a && e.target.name === "data") a.hidden = !emCima(); } });
   el.addEventListener("change", async (e) => {
-    if (e.target.type !== "file") return;
-    const arqs = [...e.target.files].slice(0, 3 - d.fotos.length); e.target.value = "";
-    for (const a of arqs) {
-      const f = { local: URL.createObjectURL(a), pct: 0 }; d.fotos.push(f); tela();
-      try { const u = await uploadImagemSinal(await reduzir(a), (p) => { f.pct = Math.min(99, Math.round(p * 100)); if (!fechado && passos()[i][0] === "fotos") tela(); }); f.url = u.data.url; f.pct = 100; }
-      catch { f.erro = true; f.pct = 100; aviso = "Uma foto não foi enviada. Toque no ✕ e tente de novo."; }
-      if (!fechado) tela();
-    }
+    const { foto, de } = e.target.dataset, a = e.target.files?.[0];
+    if (!foto || !a) return;
+    const f = { k: foto, de, local: URL.createObjectURL(a), pct: 0 }; d.fotos.push(f); tela();
+    try { const u = await uploadImagemSinal(await reduzir(a), (p) => { f.pct = Math.min(99, Math.round(p * 100)); }); f.url = u.data.url; f.pct = 100; }
+    catch { f.erro = true; f.pct = 100; aviso = "Uma foto não foi enviada. Toque no ✕ e tente de novo."; }
+    if (!fechado) tela();
   });
   el.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
     if ("sair" in ds) return encerrar(false, false);
-    if ("novo" in ds) { if (!confirm("Apagar o que você já escreveu e começar de novo?")) return; for (const k in CAMPOS) d[k] = ""; d.tipo = ""; limpar(); restaurado = false; return avancar(0); }
-    if (ds.tipo) { d.tipo = ds.tipo; return avancar(); }
-    if (ds.tirar) { const [f] = d.fotos.splice(+ds.tirar, 1); if (f?.local) URL.revokeObjectURL(f.local); return tela(); }
+    if ("novo" in ds) { if (!confirm("Apagar o que você já escreveu e começar de novo?")) return; d.v = {}; d.tipo = ""; d.fotos = []; limpar(); restaurado = false; return avancar(0); }
+    if (ds.tipo) { if (d.tipo !== ds.tipo) d.fotos = []; d.tipo = ds.tipo; return avancar(); }
+    if (ds.op) { d.v[ds.k] = d.v[ds.k] === ds.op ? "" : ds.op; guardar(); return tela(); }
+    if (ds.tirar) { const [f] = d.fotos.splice(d.fotos.findIndex((x) => x.k === ds.tirar), 1); if (f?.local) URL.revokeObjectURL(f.local); return tela(); }
     if (ds.ir) { const n = passos().findIndex(([k]) => k === ds.ir); return avancar(n < 0 ? 0 : n); }
     if ("voltar" in ds) return i ? avancar(i - 1) : encerrar(false, false);
     if ("continuar" in ds) {
       const k = passos()[i][0];
-      if (k === "titulo" && d.titulo.trim().length < 2) { aviso = "Escreva o nome da programação para continuar."; return tela(); }
+      if (k === "titulo" && (d.v.titulo || "").trim().length < 2) { aviso = "Escreva o nome para continuar."; return tela(); }
       return k === "revisar" ? enviar() : avancar();
     }
   });

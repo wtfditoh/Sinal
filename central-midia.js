@@ -57,14 +57,18 @@ function desenhar() {
 function listaPedidos() {
   const base = pedidos.filter((p) => !fDep || p.dep === fDep), lista = base.filter(GRUPOS[fSt]);
   if (!deps.length && !pedidos.length) return `<div class="dp-vazio dp-card"><span>🏛️</span><b>Comece criando um departamento</b><p>Cada departamento ganha um link para pedir e uma conta de líder.</p><button class="dp-btn" data-acao="novo-dep">＋ Novo departamento</button></div>`;
-  return `<div class="cm-resumo">${[["novos", "Novos"], ["andamento", "Em andamento"], ["ajustes", "Pedem ajuste"]].map(([k, n]) => `<button type="button" class="${fSt === k ? "on" : ""}" data-st="${k}"><b>${base.filter(GRUPOS[k]).length}</b><span>${n}</span></button>`).join("")}</div>
-    <div class="dp-chips">${["abertos", "concluidos", "todos"].map((k) => `<button class="${fSt === k ? "on" : ""}" data-st="${k}">${NOME[k]} (${base.filter(GRUPOS[k]).length})</button>`).join("")}</div>
-    <label class="dp-campo" style="margin:0"><select id="selDep" aria-label="Departamento"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label>
-    ${lista.length ? `<div class="dp-lista">${lista.map(itemPedido).join("")}</div>` : `<div class="dp-vazio dp-card"><span>${pedidos.length ? "🔎" : "📭"}</span><b>${pedidos.length ? "Nada nessa lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Mude o filtro para ver os outros pedidos." : "Compartilhe o link de um departamento para os pedidos começarem a chegar."}</p></div>`}`;
+  const filtros = `<div class="cm-filtros">${["abertos", "novos", "andamento", "ajustes", "concluidos"].map((k) => `<button type="button" class="${fSt === k ? "on" : ""}" data-st="${k}"><b>${base.filter(GRUPOS[k]).length}</b><span>${NOME[k]}</span></button>`).join("")}</div>`;
+  const grupos = [["Pedem ajuste", GRUPOS.ajustes], ["Novos", GRUPOS.novos], ["Em andamento", GRUPOS.andamento], ["Concluídos", GRUPOS.concluidos]];
+  const resto = [...lista].sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
+  const blocos = grupos.map(([nome, teste]) => { const g = resto.filter(teste); g.forEach((p) => resto.splice(resto.indexOf(p), 1)); return g.length ? `<h3 class="cm-grupo">${nome} <i>${g.length}</i></h3><div class="cm-grade">${g.map(itemPedido).join("")}</div>` : ""; }).join("");
+  return `${filtros}<label class="dp-campo" style="margin:0"><select id="selDep" aria-label="Departamento"><option value="">Todos os departamentos</option>${deps.map((d) => `<option value="${esc(d.id)}" ${fDep === d.id ? "selected" : ""}>${esc(d.nome)}</option>`).join("")}</select></label>
+    ${blocos || `<div class="dp-vazio dp-card"><b>${pedidos.length ? "Nada nessa lista" : "Nenhum pedido ainda"}</b><p>${pedidos.length ? "Mude o filtro para ver os outros pedidos." : "Compartilhe o link de um departamento para os pedidos começarem a chegar."}</p></div>`}`;
 }
 function itemPedido(p) {
-  const d = depDe(p.dep);
-  return `<button class="dp-item" data-p="${esc(p.id)}">${logoDep(d, "mini")}<span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${icone(p.tipo)} ${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span>${p.feedbackLider === "ajuste" ? `<span class="dp-selo ajuste">Pediu ajuste</span>` : ""}</span>${p.status === "aguardando" ? `<i class="dp-novo" aria-label="Novo"></i>` : ""}</button>`;
+  const d = depDe(p.dep), dias = p.data ? Math.round((new Date(`${p.data}T00:00`) - new Date().setHours(0, 0, 0, 0)) / 86400000) : null;
+  const prazo = dias === null ? "Sem data" : `${p.data.split("-").reverse().slice(0, 2).join("/")}${p.status === "concluido" ? "" : dias < 0 ? " · já passou" : dias === 0 ? " · é hoje" : dias === 1 ? " · amanhã" : ` · em ${dias} dias`}`;
+  const foto = (p.imagens || []).find((u) => /^https:\/\//.test(u));
+  return `<button class="cm-pedido" data-p="${esc(p.id)}" style="--cor:${corValida(d.cor)}">${logoDep(d, "mini")}<span class="cm-pedido-txt"><b>${esc(p.titulo)}</b><small>${esc(d.nome)} · ${esc(p.tipo)}</small><span><em class="${dias !== null && dias <= 3 && p.status !== "concluido" ? "urgente" : ""}">${prazo}</em><em>${STATUS[p.status] || ""}</em></span></span>${foto ? `<img src="${esc(foto)}" alt="" loading="lazy">` : ""}</button>`;
 }
 function dataPedidoEvento(ts) {
   return ts?.toDate ? ts.toDate().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "Data não informada";

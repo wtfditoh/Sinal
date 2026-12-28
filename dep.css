@@ -184,3 +184,5 @@ body.lider #dock[hidden]{display:none}
 .dp-logo.clara{background:var(--logo-cor);border-color:transparent}
 .dp-logo.clara b{color:#fff}
 .lid-capa .dp-logo.clara,.dp-hero .dp-logo.clara,.cm-dep-capa .dp-logo.clara{background:transparent}
+
+.dp-fotos a small{display:block;margin-top:4px;font-size:.74rem;color:var(--dim)}
