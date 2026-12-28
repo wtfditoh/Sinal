@@ -186,3 +186,14 @@ body.lider #dock[hidden]{display:none}
 .lid-capa .dp-logo.clara,.dp-hero .dp-logo.clara,.cm-dep-capa .dp-logo.clara{background:transparent}
 
 .dp-fotos a small{display:block;margin-top:4px;font-size:.74rem;color:var(--dim)}
+
+/* Novo pedido no mesmo visual do formulário de cultos: grande e claro */
+.wz-corpo h2{font-size:clamp(1.7rem,7vw,2.1rem);line-height:1.2;letter-spacing:-.03em}
+.wz-corpo .wz-ajuda{font-size:18px;color:var(--dim)}
+.wz-corpo .dp-campo>span{font-size:16px}
+.wz-corpo .dp-campo input,.wz-corpo .dp-campo textarea{min-height:66px;padding:18px 20px;border:2px solid var(--line);border-radius:22px;font-size:20px;background:var(--card);box-shadow:var(--shadow)}
+.wz-corpo .dp-campo textarea{min-height:150px}
+.wz-corpo .wz-op{min-height:92px;padding:18px;border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.wz-corpo .wz-op b{font-size:19px}.wz-corpo .wz-op small{font-size:15px}
+.wz-corpo .dp-chips button{min-height:56px;padding:0 24px;font-size:17px}
+.wz-rodape .dp-btn{min-height:60px;border-radius:99px;font-size:18px}

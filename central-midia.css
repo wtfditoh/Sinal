@@ -109,3 +109,15 @@ body.central .cm-tabs button.on{background:var(--card);color:var(--violet);box-s
 .central .cm-pedido em{display:inline-block;margin:2px 6px 0 0;padding:3px 8px;border-radius:8px;background:var(--violet-soft);font-style:normal;font-size:.74rem;font-weight:700}
 .central .cm-pedido em.urgente{background:#b42318;color:#fff}
 .central .cm-pedido>img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+
+/* Central no mesmo visual da área da liderança */
+.central .page-heading{position:relative;overflow:hidden;padding:26px 22px;border-radius:24px;background:linear-gradient(135deg,var(--violet),var(--violet-2));color:#fff}
+.central .page-heading h1,.central .page-heading p{color:#fff;margin:0}
+.central .page-heading:after{content:"";position:absolute;width:190px;height:190px;right:-60px;top:-80px;border-radius:50%;background:#ffffff22}
+.central .cm-tabs{padding:5px;border-radius:99px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line)}
+.central .cm-tabs button{min-height:46px;border:0;border-radius:99px;font-size:13px}
+.central .cm-filtros button,.central .cm-pedido{border-radius:22px;box-shadow:var(--shadow)}
+.central .cm-pedido{border:1px solid var(--line);padding:18px}
+.central .cm-pedido b{font-size:1.05rem}
+.central .cm-grupo{font-size:1.15rem;font-weight:800;margin-top:18px}
+.central #selDep{min-height:52px;border-radius:99px;padding:0 18px}

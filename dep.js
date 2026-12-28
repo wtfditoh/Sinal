@@ -12,13 +12,10 @@ export const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.char
 export const STATUS = { aguardando: "Aguardando", visualizado: "Visto", respondido: "Respondido", producao: "Em produção", concluido: "Concluído" };
 export const ETAPA = { aguardando: 1, visualizado: 2, respondido: 2, producao: 3, concluido: 4 };
 export const TIPOS = [
-  { id: "Arte para divulgação", ico: "🎨", dica: "Banner, convite ou post" },
-  { id: "Cartaz de programação", ico: "📅", dica: "Programação do mês ou de um evento" },
-  { id: "Divulgação de culto", ico: "⛪", dica: "Aviso de culto ou reunião" },
-  { id: "Cobertura fotográfica", ico: "📷", dica: "Fotos de um culto ou evento" },
-  { id: "Registro de evento", ico: "🎥", dica: "Filmagem de um evento" },
-  { id: "Edição de vídeo", ico: "✂️", dica: "Cortar, legendar ou montar um vídeo" },
-  { id: "Outros", ico: "✨", dica: "Qualquer outra necessidade" }
+  { id: "Divulgação de culto", ico: "⛪", dica: "Arte para chamar a igreja para um culto" },
+  { id: "Arte para divulgação", ico: "📣", dica: "Arte para um evento, festa ou campanha" },
+  { id: "Cobertura fotográfica", ico: "📷", dica: "A mídia vai registrar no dia" },
+  { id: "Outros", ico: "💬", dica: "Vídeo ou qualquer outra ajuda" }
 ];
 export const icone = (tipo) => (TIPOS.find((t) => t.id === tipo) || { ico: "📌" }).ico;
 export const corValida = (v, padrao = "#5B3DF5") => (/^#[0-9a-fA-F]{6}$/.test(v || "") ? v : padrao);
@@ -147,14 +144,15 @@ export function conversa(el, id, eu, aoEnviar) {
 const QUANDO = ["quando", "Quando vai ser?", [["data", "Data", "date"], ["hora", "Horário", "time"], ["local", "Local"]]];
 const NOME = (p) => ["titulo", p, [["titulo", "Nome"]]];
 const REF = ["referencia", "Tem alguma referência?", [["estilo", "Cores ou estilo que você quer", "area"], ["link", "Link de referência", "url"], ["f_ref", "Imagem de referência", "foto"]]];
+const P = (id, pergunta, campo, dica = "") => [id, pergunta, [campo], dica];
+const DIA = ["dia", "Que dia vai ser?", [["data", "Dia", "date"], ["hora", "Horário", "time"]], "Se ainda não sabe, pode pular."];
+const LOCAL = P("local", "Onde vai ser?", ["local", "Local"], "Ex.: templo, salão, casa de um irmão.");
+const FOTO_REF = P("f_ref", "Tem uma foto ou modelo para nos mostrar?", ["f_ref", "Modelo", "foto"]);
 const FLUXOS = {
-  "Arte para divulgação": [NOME("O que vamos divulgar?"), ["formato", "Que arte você precisa?", [["formato", "Formato", "op", ["Post do feed", "Story", "Telão", "Impresso"]], ["prazo_arte", "Precisa receber até", "date"]]], QUANDO, ["texto", "O que escrever na arte?", [["texto", "Texto na arte", "area"]]], ["pessoa", "Alguém vai aparecer na arte?", [["pessoa", "Nome e função"], ["f_pessoa", "Foto da pessoa", "foto"]]], REF],
-  "Cartaz de programação": [NOME("Qual é a programação?"), ["periodo", "Que datas entram no cartaz?", [["agenda", "Uma linha por dia: data, horário e atividade", "area"], ["local", "Local"]]], ["formato", "Onde vai ser usado?", [["formato", "Formato", "op", ["WhatsApp e redes", "Telão", "Impresso"]]]], REF],
-  "Divulgação de culto": [NOME("Qual é o culto?"), QUANDO, ["pregador", "Quem vai pregar?", [["pregador", "Nome de quem prega"], ["f_pregador", "Foto de quem prega", "foto"]]], ["tema", "Qual é o tema?", [["tema", "Tema"], ["versiculo", "Versículo"]]], ["louvor", "Quem vai ministrar o louvor?", [["louvor", "Cantor ou grupo"], ["f_louvor", "Foto do louvor", "foto"]]], ["especial", "Vai ter algo especial?", [["especial", "Santa Ceia, batismo, convidado…", "area"]]]],
-  "Cobertura fotográfica": [NOME("O que vamos fotografar?"), QUANDO, ["momentos", "O que não pode faltar nas fotos?", [["momentos", "Momentos e pessoas importantes", "area"], ["contato", "Quem procurar no dia"]]]],
-  "Registro de evento": [NOME("O que vamos filmar?"), QUANDO, ["video", "Como vai ser a filmagem?", [["entrega", "O que entregar", "op", ["Evento completo", "Resumo curto", "Reels"]], ["momentos", "Momentos que não podem faltar", "area"], ["contato", "Quem procurar no dia"]]]],
-  "Edição de vídeo": [NOME("Que vídeo é esse?"), ["material", "Onde está o material?", [["link", "Link dos vídeos (Drive, YouTube…)", "url"]]], ["edicao", "O que fazer no vídeo?", [["formato", "Formato", "op", ["Reels em pé", "YouTube deitado", "Telão"]], ["edicao", "Cortes, legendas, música", "area"], ["duracao", "Duração desejada"], ["prazo_arte", "Precisa receber até", "date"]]]],
-  "Outros": [NOME("Dê um nome ao pedido"), ["explique", "O que você precisa?", [["explique", "Explique", "area"]]], QUANDO, REF]
+  "Divulgação de culto": [P("titulo", "Qual é o culto?", ["titulo", "Culto"], "Ex.: Culto de Senhoras."), DIA, LOCAL, P("pregador", "Quem vai pregar?", ["pregador", "Quem prega"]), P("f_pregador", "Tem foto de quem vai pregar?", ["f_pregador", "Quem prega", "foto"]), P("tema", "Qual é o tema?", ["tema", "Tema"]), P("versiculo", "Tem um versículo?", ["versiculo", "Versículo"]), P("louvor", "Quem vai cantar?", ["louvor", "Louvor"]), P("f_louvor", "Tem foto do louvor?", ["f_louvor", "Louvor", "foto"]), P("especial", "Vai ter algo especial?", ["especial", "Algo especial", "area"], "Ex.: Santa Ceia, batismo, convidado.")],
+  "Arte para divulgação": [P("titulo", "Qual é o nome do evento?", ["titulo", "Evento"]), DIA, LOCAL, P("texto", "O que não pode faltar na arte?", ["texto", "Texto na arte", "area"], "Escreva do seu jeito, a mídia organiza."), FOTO_REF],
+  "Cobertura fotográfica": [P("titulo", "O que vamos registrar?", ["titulo", "Evento"]), DIA, LOCAL, P("entrega", "Você quer foto ou vídeo?", ["entrega", "Registro", "op", ["Só fotos", "Só vídeo", "Os dois"]]), P("momentos", "Que momento não pode faltar?", ["momentos", "Não pode faltar", "area"])],
+  "Outros": [P("titulo", "Do que você precisa?", ["titulo", "Pedido"], "Em poucas palavras."), P("explique", "Conte para a gente", ["explique", "Explicação", "area"]), P("link", "Tem algum link?", ["link", "Link", "url"], "Ex.: vídeo no Drive ou YouTube. Se não tiver, pule.")]
 };
 const DIRETOS = ["titulo", "data", "hora", "local", "texto", "link"];
 const MAXIMO = { titulo: 120, data: 10, hora: 5, local: 120, texto: 1000, link: 500 };
@@ -174,14 +172,14 @@ export function formulario(slug, comFotos, aoFechar) {
   const chave = `sinal_rascunho_pedido_${slug}`;
   const d = { dep: slug, tipo: "", v: {}, fotos: [] };
   let i = 0, restaurado = false, ocupado = false, fechado = false, aviso = "", salvar;
-  try { const r = JSON.parse(localStorage.getItem(chave) || "null"); if (r?.d?.tipo && r.d.v) { Object.assign(d, r.d, { fotos: [] }); i = r.i || 0; restaurado = true; } } catch {}
+  try { const r = JSON.parse(localStorage.getItem(chave) || "null"); if (r?.d?.v && FLUXOS[r.d.tipo]) { Object.assign(d, r.d, { fotos: [] }); i = r.i || 0; restaurado = true; } } catch {}
   let prazo = 7;
   getDoc(ref_(db, "configuracoes", "departamentos")).then((s) => { prazo = s.data()?.prazoDias ?? 7; }).catch(() => {});
   const emCima = () => prazo > 0 && d.v.data && (new Date(`${d.v.data}T00:00`) - new Date(`${hoje()}T00:00`)) / 86400000 < prazo;
   const alerta = () => `<p class="dp-aviso" data-prazo ${emCima() ? "" : "hidden"}>Está em cima da hora: a Mídia pede pelo menos ${prazo} ${prazo === 1 ? "dia" : "dias"} de antecedência. Você pode enviar, mas talvez não dê tempo.</p>`;
   const guardar = () => { clearTimeout(salvar); salvar = setTimeout(() => { try { const { fotos, ...resto } = d; localStorage.setItem(chave, JSON.stringify({ d: resto, i })); } catch {} }, 250); };
   const limpar = () => { try { localStorage.removeItem(chave); } catch {} };
-  const passos = () => [["tipo", "O que você precisa?"], ...(FLUXOS[d.tipo] || []).map(([id, p, cs]) => [id, p, cs.filter((c) => comFotos || c[2] !== "foto")]), ["revisar", "Confira se está certo"]];
+  const passos = () => [["tipo", "O que você precisa?"], ...(FLUXOS[d.tipo] || []).filter(([, , cs]) => comFotos || cs[0][2] !== "foto"), ["revisar", "Confira se está certo"]];
   const subindo = () => d.fotos.some((f) => f.pct < 100 && !f.erro);
 
   const el = document.createElement("div"); el.className = "wz"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Novo pedido");
@@ -206,16 +204,17 @@ export function formulario(slug, comFotos, aoFechar) {
   }
   const preenchidos = () => CAMPOS_DE(d.tipo).filter(([k, , t]) => t !== "foto" && String(d.v[k] || "").trim());
   const mostrar = (k, t) => (t === "date" ? mascaraData(d.v[k]) : d.v[k].trim());
-  function corpo([k, pergunta, campos]) {
+  function corpo([k, pergunta, campos, dica]) {
     let h;
     if (k === "tipo") h = `<div class="wz-opcoes">${TIPOS.map((t) => `<button type="button" class="wz-op ${d.tipo === t.id ? "on" : ""}" data-tipo="${esc(t.id)}"><i>${t.ico}</i><span><b>${t.id}</b><small>${t.dica}</small></span></button>`).join("")}</div>`;
     else if (k === "revisar") h = `${alerta()}<div class="wz-resumo"><button type="button" data-ir="tipo"><small>Tipo</small><span>${esc(d.tipo)}</span><em>Mudar</em></button>${preenchidos().map(([c, r, t, , p]) => `<button type="button" data-ir="${p}"><small>${r}</small><span>${esc(mostrar(c, t))}</span><em>Mudar</em></button>`).join("")}<div class="wz-fotos">${d.fotos.map(miniatura).join("")}</div></div>`;
-    else h = `<p class="wz-ajuda">Se não souber algum, pode deixar em branco.</p>${campos.map(campo).join("")}${k === "quando" ? alerta() : ""}`;
+    else h = `${dica ? `<p class="wz-ajuda">${dica}</p>` : ""}${campos.map(campo).join("")}${k === "dia" ? alerta() : ""}`;
     return `<h2>${pergunta}</h2>${h}${aviso ? `<p class="dp-erro" role="alert">${esc(aviso)}</p>` : ""}`;
   }
+  const vazio = ([k, , cs]) => k !== "titulo" && !cs.some(([c, , t]) => (t === "foto" ? d.fotos.some((f) => f.k === c) : d.v[c]));
   function tela() {
     const lista = passos(), [k] = lista[i];
-    el.innerHTML = `<div class="wz-topo"><div class="wz-nav"><button class="wz-x" type="button" data-sair aria-label="Fechar">✕</button><span class="wz-passo">Passo ${i + 1} de ${lista.length}</span>${restaurado ? `<button class="wz-rascunho" type="button" data-novo>Começar de novo</button>` : ""}</div><div class="wz-prog">${lista.map((_, n) => `<i class="${n <= i ? "on" : ""}"></i>`).join("")}</div></div><div class="wz-corpo"><div>${corpo(lista[i])}</div></div>${k === "tipo" ? "" : `<div class="wz-rodape"><button class="dp-btn contorno" type="button" data-voltar>Voltar</button><button class="dp-btn" type="button" data-continuar ${ocupado || subindo() ? "disabled" : ""}>${k === "revisar" ? (ocupado ? "Enviando…" : "✅ Enviar pedido") : subindo() ? "Enviando fotos…" : "Continuar"}</button></div>`}`;
+    el.innerHTML = `<div class="wz-topo"><div class="wz-nav"><button class="wz-x" type="button" data-sair aria-label="Fechar">✕</button><span class="wz-passo">Passo ${i + 1} de ${lista.length}</span>${restaurado ? `<button class="wz-rascunho" type="button" data-novo>Começar de novo</button>` : ""}</div><div class="wz-prog">${lista.map((_, n) => `<i class="${n <= i ? "on" : ""}"></i>`).join("")}</div></div><div class="wz-corpo"><div>${corpo(lista[i])}</div></div>${k === "tipo" ? "" : `<div class="wz-rodape"><button class="dp-btn contorno" type="button" data-voltar>Voltar</button><button class="dp-btn" type="button" data-continuar ${ocupado || subindo() ? "disabled" : ""}>${k === "revisar" ? (ocupado ? "Enviando…" : "✅ Enviar pedido") : subindo() ? "Enviando fotos…" : vazio(lista[i]) ? "Pular" : "Continuar"}</button></div>`}`;
     aviso = ""; $(".wz-corpo", el).scrollTop = 0;
   }
   function avancar(para) { i = para ?? i + 1; restaurado = false; guardar(); tela(); }
@@ -238,7 +237,7 @@ export function formulario(slug, comFotos, aoFechar) {
     $("[data-fim]", el).onclick = () => encerrar(true, false, prot);
     $("[data-outro]", el).onclick = () => { d.v = {}; d.tipo = ""; d.fotos = []; i = 0; tela(); };
   }
-  el.addEventListener("input", (e) => { if (e.target.name) { d.v[e.target.name] = e.target.value; guardar(); const a = $("[data-prazo]", el); if (a && e.target.name === "data") a.hidden = !emCima(); } });
+  el.addEventListener("input", (e) => { if (e.target.name) { queueMicrotask(() => { const c = $("[data-continuar]", el), p = passos()[i]; if (c) c.textContent = vazio(p) ? "Pular" : "Continuar"; }); d.v[e.target.name] = e.target.value; guardar(); const a = $("[data-prazo]", el); if (a && e.target.name === "data") a.hidden = !emCima(); } });
   el.addEventListener("change", async (e) => {
     const { foto, de } = e.target.dataset, a = e.target.files?.[0];
     if (!foto || !a) return;
