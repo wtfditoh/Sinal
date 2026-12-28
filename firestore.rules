@@ -108,17 +108,29 @@ service cloud.firestore {
         && request.resource.data.link is string && request.resource.data.link.size() <= 500
         && request.resource.data.status == 'aguardando' && request.resource.data.criadoEm == request.time;
       allow read: if admin() || (conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().departamento == resource.data.dep);
-      allow update: if admin() || (liderDoDep(resource.data.dep) && (
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['feedbackLider','feedbackTexto','feedbackEm'])
-          && request.resource.data.get('feedbackLider', '') in ['recebido','aprovado','ajuste']
-          && request.resource.data.get('feedbackTexto', '') is string && request.resource.data.get('feedbackTexto', '').size() <= 1000)
-        || (resource.data.status in ['aguardando','visualizado'] && resource.data.get('arquivado', false) == false && resource.data.get('cancelado', false) == false
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titulo','data','hora','local','texto','detalhes','atualizadoEm'])
-          && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 120)
-        || (resource.data.status in ['aguardando','visualizado'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelado','canceladoEm','canceladoPor','atualizadoEm'])
-          && request.resource.data.cancelado == true && request.resource.data.canceladoPor == request.auth.uid)
-        || (resource.data.status == 'concluido' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['arquivado','arquivadoEm','atualizadoEm']))
-      ));
+      allow update: if admin() || (conta() && meuDoc().get('papel', '') == 'lider' && meuDoc().departamento == resource.data.dep
+        && request.resource.data.dep == resource.data.dep && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['feedbackLider','feedbackTexto','feedbackEm'])
+            && request.resource.data.get('feedbackLider', '') in ['recebido','aprovado','ajuste']
+            && request.resource.data.get('feedbackTexto', '') is string && request.resource.data.get('feedbackTexto', '').size() <= 1000)
+          || (resource.data.status in ['aguardando','visualizado'] && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tipo','titulo','data','hora','local','texto','detalhes','link','imagens','atualizadoEm','historico'])
+            && request.resource.data.tipo is string && request.resource.data.tipo.size() <= 40
+            && request.resource.data.titulo is string && request.resource.data.titulo.size() > 0 && request.resource.data.titulo.size() <= 120
+            && request.resource.data.data is string && request.resource.data.data.size() <= 10
+            && request.resource.data.hora is string && request.resource.data.hora.size() <= 5
+            && request.resource.data.local is string && request.resource.data.local.size() <= 120
+            && request.resource.data.texto is string && request.resource.data.texto.size() <= 1000
+            && request.resource.data.detalhes is string && request.resource.data.detalhes.size() <= 2000
+            && request.resource.data.link is string && request.resource.data.link.size() <= 500
+            && request.resource.data.imagens is list && request.resource.data.imagens.size() <= 3)
+          || (resource.data.status in ['aguardando','visualizado'] && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelado','cancelamentoMotivo','canceladoEm','atualizadoEm','historico'])
+            && request.resource.data.cancelado == true && request.resource.data.cancelamentoMotivo is string
+            && request.resource.data.cancelamentoMotivo.size() > 0 && request.resource.data.cancelamentoMotivo.size() <= 500)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['arquivado','arquivadoEm','atualizadoEm'])
+            && request.resource.data.arquivado is bool)
+        ));
       allow delete: if admin();
     }
 

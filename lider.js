@@ -2,13 +2,34 @@
 import { auth, AUTH_DOMAIN_SUFFIX } from "./firebase-config.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
-import { ouvirMembros, cardAniversarios, painelMembros, parabens, editarMembro, abrirFotos } from "./lider-extras.js";
+import { ouvirMembros, cardAniversarios, painelMembros, parabens, editarMembro, abrirFotos, editarPedido, cancelarPedido } from "./lider-extras.js";
 import { baixarImagem } from "./baixar.js";
 import { fundoTema, temaPorNome } from "./temas.js";
 import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, logoDep, app, resumo, zap, conversa, formulario, avisarMidia, avisarMidiaEvento, avisarMidiaRotina, recentes, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs } from "./dep.js";
 
-let membros = [], offMembros = null, cultosPassados = [], u = null, dep = null, pedidos = [], filtro = "ativos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
+let membros = [], offMembros = null, cultosPassados = [], u = null, dep = null, pedidos = [], filtro = "ativos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offPastCultos = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
 let temaLiderObserver = null;
+// Cores de destaque coordenadas com o fundo animado do departamento.
+const PALETAS_TEMA_LIDER = {
+  padrao:   ["#5B3DF5", "#7C5CFF"],
+  jovens:   ["#A855F7", "#EC4899"],
+  novoviver:["#059669", "#34D399"],
+  senhoras: ["#B85C83", "#E6A5B8"],
+  missoes:  ["#2563EB", "#38BDF8"],
+  familia:  ["#B77942", "#E5A35A"],
+  criancas: ["#0284C7", "#38BDF8"],
+  homens:   ["#1D4ED8", "#60A5FA"],
+  louvor:   ["#9333EA", "#C026D3"],
+  midia:    ["#6366F1", "#06B6D4"]
+};
+function aplicarPaletaTemaLider(tema) {
+  const [cor, cor2] = PALETAS_TEMA_LIDER[tema] || PALETAS_TEMA_LIDER.padrao;
+  const raiz = document.documentElement.style;
+  raiz.setProperty("--cor", cor);
+  raiz.setProperty("--cor2", cor2);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", cor);
+  document.body.dataset.temaCores = tema;
+}
 const ICONES = {
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
@@ -110,13 +131,14 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 async function sair() { desligar(); try { await signOut(auth); } catch {} location.replace("/lider.html"); }
-function desligar() { temaLiderObserver?.disconnect(); temaLiderObserver = null; offMembros?.(); offMembros = null; membros = []; cultosPassados = []; offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
+function desligar() { temaLiderObserver?.disconnect(); temaLiderObserver = null; offMembros?.(); offMembros = null; membros = []; cultosPassados = []; offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offPastCultos?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offPastCultos = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
 
 function instalarTemaLider() {
   const hero = $("#hero");
   if (!hero) return;
   temaLiderObserver?.disconnect();
   const tema = dep.tema && ["padrao","jovens","novoviver","senhoras","missoes","familia","criancas","homens","louvor","midia"].includes(dep.tema) ? dep.tema : temaPorNome(dep.nome);
+  aplicarPaletaTemaLider(tema);
   const aplicar = () => {
     // A capa inicial recebe o tema dentro do próprio cartão; as demais abas usam o cabeçalho inteiro.
     const alvo = hero.querySelector(".lid-capa") || hero;
@@ -140,22 +162,26 @@ function iniciar() {
   offAvisos = onSnapshot(query(collection(db, "comunicadosDept"), where("dep", "==", u.departamento)), (snap) => { comunicados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)).slice(0,12); if (["inicio", "rotina"].includes(vista)) desenhar(); }, () => {});
   offRotina = onSnapshot(query(collection(db, "programacoesDept"), where("dep", "==", u.departamento)), (snap) => { programacoes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.data?.toDate || x.data.toDate() >= new Date(new Date().setHours(0,0,0,0))).sort((a,b) => (a.data?.seconds || 0) - (b.data?.seconds || 0)).slice(0,30); if (["inicio", "agenda", "rotina"].includes(vista)) desenhar(); }, () => {});
   offEventoDep = onSnapshot(query(collection(db, "pedidosEventoDept"), where("dep", "==", u.departamento)), (snap) => { pedidoEventoDep = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a,b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0)); if (vista === "rotina") desenhar(); }, () => {});
-  offCulto = onSnapshot(query(collection(db, "cultos"), where("departamentoId", "==", dep.id)), async (snap) => {
-    const hoje = new Date(); hoje.setHours(0,0,0,0);
-    const cultosDoDep = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.data?.toDate && c.data.toDate() >= hoje).sort((a,b) => a.data.toMillis() - b.data.toMillis());
-    cultosPassados = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.data?.toDate && c.data.toDate() < new Date()).sort((a, b) => b.data.toMillis() - a.data.toMillis()).slice(0, 4);
-    proximoCulto = cultosDoDep[0] || null; escaladosCulto = [];
+  const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
+  const limiteHoje = Timestamp.fromDate(inicioHoje);
+  offCulto = onSnapshot(query(collection(db, "cultos"), where("departamentoId", "==", dep.id), where("data", ">=", limiteHoje), orderBy("data", "asc"), limit(1)), async (snap) => {
+    const proximo = snap.docs[0];
+    proximoCulto = proximo ? { id: proximo.id, ...proximo.data() } : null;
+    escaladosCulto = [];
     if (proximoCulto?.id) {
-       try {
-         // O líder consulta somente os registros vinculados ao ID do culto do próprio departamento.
-         // A regra do Firestore também valida o departamento do culto antes de liberar a leitura.
-         const ss = await getDocs(query(collection(db, "escalas"), where("cultoId", "==", proximoCulto.id), where("departamentoId", "==", dep.id)));
-         escaladosCulto = ss.docs.map((x) => ({ id: x.id, ...x.data() }))
-           .sort((a, b) => (a.data?.seconds || 0) - (b.data?.seconds || 0));
-       } catch { escaladosCulto = []; }
-     }
+      try {
+        // O líder consulta somente os registros vinculados ao ID do culto do próprio departamento.
+        // A regra do Firestore também valida o departamento do culto antes de liberar a leitura.
+        const ss = await getDocs(query(collection(db, "escalas"), where("cultoId", "==", proximoCulto.id), where("departamentoId", "==", dep.id)));
+        escaladosCulto = ss.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => (a.data?.seconds || 0) - (b.data?.seconds || 0));
+      } catch { escaladosCulto = []; }
+    }
     if (vista === "inicio" || vista === "agenda") desenhar();
   }, () => { proximoCulto = null; escaladosCulto = []; });
+  offPastCultos = onSnapshot(query(collection(db, "cultos"), where("departamentoId", "==", dep.id), where("data", "<", limiteHoje), orderBy("data", "desc"), limit(4)), (snap) => {
+    cultosPassados = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (vista === "inicio") desenhar();
+  }, () => { cultosPassados = []; });
   offPedidos = onSnapshot(query(collection(db, "pedidosDep"), where("dep", "==", u.departamento)), (snap) => {
     pedidos = recentes(snap);
     if (primeiraVez && !Object.keys(vistos).length) { pedidos.forEach((p) => (vistos[p.id] = marca(p))); salvarVistos(); }
@@ -197,7 +223,7 @@ function desenhar() {
   ({ inicio: telaInicio, pedidos: telaPedidos, detalhe: telaDetalhe, agenda: telaAgenda, rotina: telaRotina, depto: telaDepto }[vista] || telaInicio)();
 }
 const etapas = (p) => { const n = ETAPA[p.status] || 1; return `<ol class="dp-etapas">${["Enviado", "Visto", "Em produção", "Pronto"].map((t, k) => `<li class="${k < n ? "feito" : ""} ${k === n - 1 ? "agora" : ""}">${t}</li>`).join("")}</ol>`; };
-const itemPedido = (p) => `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${esc(p.status)}">${p.cancelado ? "Cancelado" : p.arquivado ? "Arquivado" : STATUS[p.status] || ""}</span></span>${novidade(p) ? `<i class="dp-novo" aria-label="Novidade"></i>` : ""}</button>`;
+const itemPedido = (p) => `<button class="dp-item" data-p="${esc(p.id)}"><span class="dp-ico">${icone(p.tipo)}</span><span class="dp-item-txt"><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${quando(p.criadoEm)}</small><span class="dp-selo ${p.cancelado ? "cancelado" : esc(p.status)}">${p.cancelado ? "Cancelado" : p.arquivado ? "Arquivado" : STATUS[p.status] || ""}</span></span>${novidade(p) ? `<i class="dp-novo" aria-label="Novidade"></i>` : ""}</button>`;
 
 const nomeCulto = (c) => c.tipo || c.nome || c.titulo || "Culto";
 function emQuantosDias(ts) {
@@ -240,12 +266,12 @@ function telaPedidos() {
 }
 function infoDetalhe(p) {
   const marcos = [{ s: "aguardando", em: p.criadoEm?.toDate?.().getTime() }, ...(p.historico || [])].filter((h) => h.em);
-  $("#hero").innerHTML = `<div class="lid-topo"><button type="button" class="lid-voltar" data-ir="pedidos" aria-label="Voltar">←</button><div class="dp-quem"><b>${esc(p.tipo)}</b><small>Pedido ${esc(p.id.slice(0, 6).toUpperCase())}</small></div></div><div class="lid-titulo"><div><h1>${esc(p.titulo)}</h1><span class="dp-selo ${esc(p.status)}">${STATUS[p.status] || ""}</span></div></div><div class="dp-card">${etapas(p)}</div>`;
+  $("#hero").innerHTML = `<div class="lid-topo"><button type="button" class="lid-voltar" data-ir="pedidos" aria-label="Voltar">←</button><div class="dp-quem"><b>${esc(p.tipo)}</b><small>Pedido ${esc(p.id.slice(0, 6).toUpperCase())}</small></div></div><div class="lid-titulo"><div><h1>${esc(p.titulo)}</h1><span class="dp-selo ${p.cancelado ? "cancelado" : esc(p.status)}">${p.cancelado ? "Cancelado" : STATUS[p.status] || ""}</span></div></div><div class="dp-card">${p.cancelado ? `<p class="leader-photo-end">Este pedido foi cancelado pela liderança.</p>` : etapas(p)}</div>`;
   $("#detInfo").innerHTML = `
     ${p.resposta ? `<div class="dp-card"><h2>💬 Resposta da Mídia</h2><p style="color:var(--ink);white-space:pre-wrap">${esc(p.resposta)}</p></div>` : ""}
     ${/^https?:\/\//.test(p.material || "") ? `<div class="dp-card dp-material"><h2>🎁 Seu material está pronto</h2><a class="dp-btn" href="${esc(p.material)}" target="_blank" rel="noopener">Abrir o material</a><button class="dp-btn verde" data-acao="baixar-material" data-url="${esc(p.material)}" data-nome="${esc(p.titulo)}">${svgIcon("download",16)} Baixar material</button>${p.feedbackLider ? `<div class="dp-ok">Seu retorno: ${({ recebido: "recebimento confirmado", aprovado: "material aprovado", ajuste: "alteração solicitada" })[p.feedbackLider] || "enviado"}</div>` : ""}<div class="leader-material-feedback"><button class="dp-btn sec" data-acao="feedback-material" data-feedback="recebido">✓ Recebi</button><button class="dp-btn sec" data-acao="feedback-material" data-feedback="aprovado">Material aprovado</button><button class="dp-btn contorno" data-acao="feedback-material" data-feedback="ajuste">Solicitar alteração</button></div><button class="dp-btn verde" data-acao="zap-material">Compartilhar no WhatsApp</button></div>` : ""}
-    <div class="dp-card"><h2>Seu pedido</h2>${resumo(p)}${!p.arquivado && !p.cancelado && ["aguardando","visualizado"].includes(p.status) ? `<div class="dp-acoes" style="margin-top:12px"><button class="dp-btn sec" data-acao="editar-pedido">${svgIcon("edit",16)} Corrigir pedido</button><button class="dp-btn contorno" data-acao="cancelar-pedido">Cancelar pedido</button></div>` : ""}${p.arquivado ? `<p class="dp-ok">Este pedido está arquivado.</p><button class="dp-btn sec" data-acao="restaurar-pedido">Restaurar pedido</button>` : p.status === "concluido" && !p.cancelado ? `<button class="dp-btn sec" data-acao="arquivar-pedido">Arquivar pedido</button>` : ""}${p.cancelado ? `<p class="dp-erro">Este pedido foi cancelado.</p>` : ""}</div>
-    <div class="dp-card"><h2>Andamento</h2><ul class="dp-linha-tempo">${marcos.map((h) => `<li><span>${STATUS[h.s] || h.s}</span><small>${new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul></div>`;
+    <div class="dp-card"><h2>Seu pedido</h2>${resumo(p)}${!p.arquivado && !p.cancelado && ["aguardando","visualizado"].includes(p.status) ? `<div class="leader-request-actions"><button class="dp-btn sec" data-acao="editar-pedido">${svgIcon("edit",16)} Corrigir pedido</button><button class="dp-btn contorno" data-acao="cancelar-pedido">Cancelar pedido</button></div>` : ""}${p.arquivado ? `<p class="dp-ok">Este pedido está arquivado.</p><button class="dp-btn sec" data-acao="restaurar-pedido">Restaurar pedido</button>` : p.status === "concluido" && !p.cancelado ? `<button class="dp-btn sec" data-acao="arquivar-pedido">Arquivar pedido</button>` : ""}${p.cancelado ? `<p class="dp-erro">Este pedido foi cancelado.</p>` : ""}</div>
+    <div class="dp-card"><h2>Andamento</h2><ul class="dp-linha-tempo">${marcos.map((h) => `<li><span>${h.s === "cancelado" ? "Pedido cancelado" : h.s === "editado" ? "Pedido corrigido" : STATUS[h.s] || h.s}</span><small>${new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></li>`).join("")}</ul></div>`;
 }
 function telaDetalhe() {
   const p = pedidos.find((x) => x.id === aberto);
@@ -382,12 +408,6 @@ async function compartilharMaterial(p) {
   } catch (e) { if (e?.name === "AbortError") return; }
   zap(texto);
 }
-function abrirEdicaoPedido(p) {
-  if (!["aguardando", "visualizado"].includes(p.status) || p.arquivado || p.cancelado) return toast("Este pedido já está em atendimento e não pode mais ser editado.");
-  const s = abrirSheet({ titulo: "Corrigir pedido", html: `<form id="editarPedidoLider" class="dp-card"><label class="dp-campo"><span>Título</span><input name="titulo" maxlength="120" required value="${esc(p.titulo)}"></label><label class="dp-campo"><span>Data</span><input name="data" type="date" value="${esc(p.data || "")}"></label><div class="dp-dois"><label class="dp-campo"><span>Horário</span><input name="hora" type="time" value="${esc(p.hora || "")}"></label><label class="dp-campo"><span>Local</span><input name="local" maxlength="120" value="${esc(p.local || "")}"></label></div><label class="dp-campo"><span>Informações e detalhes</span><textarea name="detalhes" maxlength="2000">${esc(p.detalhes || "")}</textarea></label><label class="dp-campo"><span>Texto para a arte</span><textarea name="texto" maxlength="1000">${esc(p.texto || "")}</textarea></label><p class="dp-erro" id="erroEditarPedido" hidden></p><button class="dp-btn" id="salvarEdicaoPedido">Salvar correções</button></form>` });
-  $("#editarPedidoLider",s.el).onsubmit=async(e)=>{e.preventDefault();const f=e.currentTarget,b=$("#salvarEdicaoPedido",s.el),err=$("#erroEditarPedido",s.el);b.disabled=true;b.textContent="Salvando…";err.hidden=true;try{await updateDoc(doc(db,"pedidosDep",p.id),{titulo:f.titulo.value.trim(),data:f.data.value||"",hora:f.hora.value||"",local:f.local.value.trim(),detalhes:f.detalhes.value.trim(),texto:f.texto.value.trim(),atualizadoEm:serverTimestamp()});avisarMidia(p.id,"mensagem");toast("Pedido corrigido. A Mídia foi avisada.");s.fechar();}catch{err.textContent="Não foi possível salvar. Confira a conexão e as permissões.";err.hidden=false;b.disabled=false;b.textContent="Salvar correções";}};
-}
-
 $("#app").addEventListener("input", (e) => { if (e.target.id === "buscaMateriais") { buscaMateriais=e.target.value; materiaisVisiveis=8; const pos=e.target.selectionStart; desenhar(); const campo=$("#buscaMateriais"); campo?.focus(); campo?.setSelectionRange(pos,pos); } });
 
 // ---------- toques ----------
@@ -420,8 +440,8 @@ $("#app").addEventListener("click", async (e) => {
   if (a === "mais-pedidos") { pedidosVisiveis += 20; return desenhar(); }
   if (a === "mais-materiais") { materiaisVisiveis += 8; return desenhar(); }
   if (a === "mais-eventos") { eventosVisiveis += 6; return desenhar(); }
-  if (a === "editar-pedido") { const p = pedidos.find((x) => x.id === aberto); if (p) return abrirEdicaoPedido(p); }
-  if (a === "cancelar-pedido") { const p = pedidos.find((x) => x.id === aberto); if (!p || !confirm("Cancelar este pedido? A Mídia será avisada e o histórico será preservado.")) return; try { await updateDoc(doc(db,"pedidosDep",p.id),{cancelado:true,canceladoEm:serverTimestamp(),canceladoPor:u.uid,atualizadoEm:serverTimestamp()}); avisarMidia(p.id,"mensagem"); toast("Pedido cancelado. O histórico foi preservado."); ir("pedidos"); } catch { toast("Não foi possível cancelar o pedido."); } return; }
+  if (a === "editar-pedido") { const p = pedidos.find((x) => x.id === aberto); if (p) return editarPedido(p, () => { avisarMidia(p.id, "mensagem"); desenhar(); }); }
+  if (a === "cancelar-pedido") { const p = pedidos.find((x) => x.id === aberto); if (p) cancelarPedido(p, () => { avisarMidia(p.id, "mensagem"); ir("pedidos"); }); return; }
   if (a === "arquivar-pedido" || a === "restaurar-pedido") { const p = pedidos.find((x) => x.id === aberto); if (!p) return; const arquivado = a === "arquivar-pedido"; try { await updateDoc(doc(db,"pedidosDep",p.id),{arquivado,arquivadoEm:arquivado?serverTimestamp():null,atualizadoEm:serverTimestamp()}); toast(arquivado?"Pedido arquivado.":"Pedido restaurado."); ir("pedidos"); } catch { toast("Não foi possível atualizar o arquivamento."); } return; }
   if (a === "baixar-material") return baixarImagem(t.dataset.url, t.dataset.nome || "material", t);
   if (a === "feedback-material") {

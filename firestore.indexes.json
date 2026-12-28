@@ -4,24 +4,70 @@
       "collectionGroup": "comunicadosDept",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "dep", "order": "ASCENDING" },
-        { "fieldPath": "publicado", "order": "ASCENDING" }
+        {
+          "fieldPath": "dep",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicado",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "programacoesDept",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "dep", "order": "ASCENDING" },
-        { "fieldPath": "publicado", "order": "ASCENDING" }
+        {
+          "fieldPath": "dep",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicado",
+          "order": "ASCENDING"
+        }
       ]
     },
     {
       "collectionGroup": "escalas",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "cultoId", "order": "ASCENDING" },
-        { "fieldPath": "departamentoId", "order": "ASCENDING" }
+        {
+          "fieldPath": "cultoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "departamentoId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "cultos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "departamentoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "data",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "cultos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "departamentoId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "data",
+          "order": "ASCENDING"
+        }
       ]
     }
   ],
