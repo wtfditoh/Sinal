@@ -4,9 +4,11 @@ import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https:/
 import { registrarTokenNotificacao, escutarNotificacoes } from "./notificacoes.js";
 import { ouvirMembros, cardAniversarios, painelMembros, parabens, editarMembro, abrirFotos } from "./lider-extras.js";
 import { baixarImagem } from "./baixar.js";
+import { fundoTema, temaPorNome } from "./temas.js";
 import { db, doc, getDoc, collection, query, where, onSnapshot, $, $$, esc, STATUS, ETAPA, icone, aplicarCores, primeiroNome, quando, toast, abrirSheet, logoDep, app, resumo, zap, conversa, formulario, avisarMidia, avisarMidiaEvento, avisarMidiaRotina, recentes, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, orderBy, limit, getDocs } from "./dep.js";
 
 let membros = [], offMembros = null, cultosPassados = [], u = null, dep = null, pedidos = [], filtro = "ativos", vista = "inicio", aberto = null, offPedidos = null, offChat = null, offAvisos = null, offRotina = null, offCulto = null, offEventoDep = null, vistos = {}, abriuLink = false, proximoCulto = null, escaladosCulto = [], comunicados = [], programacoes = [], pedidoEventoDep = [];
+let temaLiderObserver = null;
 const ICONES = {
   calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h6"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
@@ -108,10 +110,27 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 async function sair() { desligar(); try { await signOut(auth); } catch {} location.replace("/lider.html"); }
-function desligar() { offMembros?.(); offMembros = null; membros = []; cultosPassados = []; offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
+function desligar() { temaLiderObserver?.disconnect(); temaLiderObserver = null; offMembros?.(); offMembros = null; membros = []; cultosPassados = []; offPedidos?.(); offChat?.(); offAvisos?.(); offRotina?.(); offCulto?.(); offEventoDep?.(); offPedidos = offChat = offAvisos = offRotina = offCulto = offEventoDep = null; pedidos = []; comunicados = []; programacoes = []; pedidoEventoDep = []; proximoCulto = null; escaladosCulto = []; abriuLink = false; }
+
+function instalarTemaLider() {
+  const hero = $("#hero");
+  if (!hero) return;
+  temaLiderObserver?.disconnect();
+  const tema = dep.tema && ["padrao","jovens","novoviver","senhoras","missoes","familia","criancas","homens","louvor","midia"].includes(dep.tema) ? dep.tema : temaPorNome(dep.nome);
+  const aplicar = () => {
+    // A capa inicial recebe o tema dentro do próprio cartão; as demais abas usam o cabeçalho inteiro.
+    const alvo = hero.querySelector(".lid-capa") || hero;
+    if (alvo.querySelector(":scope > .ft")) return;
+    alvo.prepend(fundoTema(tema));
+  };
+  aplicar();
+  temaLiderObserver = new MutationObserver(aplicar);
+  temaLiderObserver.observe(hero, { childList: true, subtree: true });
+}
 
 function iniciar() {
   mostrar("app"); history.replaceState({ v: "inicio" }, ""); vista = "inicio"; aberto = null;
+  instalarTemaLider();
   const abaInicial = new URLSearchParams(location.search).get("aba");
   let atalhoInicial = new URLSearchParams(location.search).get("novo") === "1" ? "novo" : (["pedidos", "agenda", "rotina", "depto"].includes(abaInicial) ? abaInicial : null);
   try { vistos = JSON.parse(localStorage.getItem(`sinal_lider_vistos_${u.uid}`) || "null") ?? null; } catch { vistos = null; }

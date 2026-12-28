@@ -197,3 +197,9 @@ body.lider #dock[hidden]{display:none}
 .wz-corpo .wz-op b{font-size:19px}.wz-corpo .wz-op small{font-size:15px}
 .wz-corpo .dp-chips button{min-height:56px;padding:0 24px;font-size:17px}
 .wz-rodape .dp-btn{min-height:60px;border-radius:99px;font-size:18px}
+
+/* Tema animado nas páginas públicas: fica atrás do conteúdo e não bloqueia cliques. */
+.dp-hero{isolation:isolate;background:transparent}
+.dp-hero>.ft{position:absolute;inset:0;z-index:0;max-width:none;margin:0;pointer-events:none}
+.dp-hero>.ft::after{background:linear-gradient(115deg,rgba(8,7,24,.48),rgba(8,7,24,.16) 72%,rgba(8,7,24,.28))}
+.dp-hero>*:not(.ft){position:relative;z-index:1}

@@ -1,5 +1,6 @@
 // Página pública de um departamento (link que o departamento compartilha): qualquer pessoa pede à Mídia.
 import { db, doc, getDoc, collection, query, where, onSnapshot, $, esc, aplicarCores, logoDep, formulario, toast } from "./dep.js";
+import { fundoTema, temaPorNome } from "./temas.js";
 
 const slug = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html$/, "").toLowerCase();
 
@@ -17,7 +18,9 @@ async function abrir() {
   if (!d || d.ativo === false) return erro("🔗", "Link indisponível", "Esse departamento não está recebendo pedidos agora. Fale com a Equipe de Mídia.");
 
   aplicarCores(d); document.title = `${d.nome} · Pedido para a Mídia`;
+  const tema = d.tema && ["padrao","jovens","novoviver","senhoras","missoes","familia","criancas","homens","louvor","midia"].includes(d.tema) ? d.tema : temaPorNome(d.nome);
   $("#hero").innerHTML = `${logoDep(d, "grande")}<h1 style="margin-top:20px">${esc(d.nome)}</h1><p>Precisa de arte, foto ou vídeo? Faça o seu pedido em poucos passos e a Equipe de Mídia recebe na hora.</p><button class="dp-btn claro" id="pedir">＋ Fazer um pedido</button>`;
+  $("#hero").prepend(fundoTema(tema));
   $("#corpo").innerHTML = `
     <div class="dp-card"><h2>Como funciona</h2><ol style="margin:12px 0 0;padding:0;list-style:none;display:grid;gap:14px">
       <li style="display:flex;gap:12px"><span class="dp-ico" style="width:40px;height:40px;flex:none;font-size:1.1rem">1</span><span><b>Você faz o pedido</b><br><small style="color:var(--dim)">Escolhe o que precisa e conta os detalhes.</small></span></li>
