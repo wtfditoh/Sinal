@@ -10,6 +10,10 @@ body.lider-app .dp-btn:not(.sec,.claro,.contorno,.perigo,.verde),body.lider-app 
 /* A caixa da logo no topo acompanha a cor ativa do tema do departamento. */
 .lid-topo>.dp-logo{background:var(--cor)!important;border-color:transparent!important}
 .lid-topo>.dp-logo b{color:#fff!important}
+
+/* A logo grande da aba Meu departamento também acompanha o tema ativo. */
+.lid-identidade>.dp-logo.grande{background:var(--cor)!important;border-color:transparent!important}
+.lid-identidade>.dp-logo.grande b{color:#fff!important}
 .lid-voltar{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .lid-titulo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:18px 2px 0}
 .lid-titulo h1{margin:0 0 4px;font-size:1.75rem;font-weight:800;line-height:1.1;overflow-wrap:anywhere}
