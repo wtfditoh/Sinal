@@ -15,7 +15,10 @@ export const TIPOS = [
   { id: "Divulgação de culto", ico: "⛪", dica: "Arte para chamar a igreja para um culto" },
   { id: "Arte para divulgação", ico: "📣", dica: "Arte para um evento, festa ou campanha" },
   { id: "Cobertura fotográfica", ico: "📷", dica: "A mídia vai registrar no dia" },
-  { id: "Outros", ico: "💬", dica: "Vídeo ou qualquer outra ajuda" }
+  { id: "Cartaz de programação", ico: "🗓️", dica: "Arte com a programação de cultos e atividades" },
+  { id: "Registro de evento", ico: "🎥", dica: "Fotos e vídeos de um evento" },
+  { id: "Edição de vídeo", ico: "🎬", dica: "Montagem ou edição de um vídeo" },
+  { id: "Outros", ico: "💬", dica: "Outra necessidade da equipe" }
 ];
 export const icone = (tipo) => (TIPOS.find((t) => t.id === tipo) || { ico: "📌" }).ico;
 export const corValida = (v, padrao = "#5B3DF5") => (/^#[0-9a-fA-F]{6}$/.test(v || "") ? v : padrao);
@@ -152,6 +155,9 @@ const FLUXOS = {
   "Divulgação de culto": [P("titulo", "Qual é o culto?", ["titulo", "Culto"], "Ex.: Culto de Senhoras."), DIA, LOCAL, P("pregador", "Quem vai pregar?", ["pregador", "Quem prega"]), P("f_pregador", "Tem foto de quem vai pregar?", ["f_pregador", "Quem prega", "foto"]), P("tema", "Qual é o tema?", ["tema", "Tema"]), P("versiculo", "Tem um versículo?", ["versiculo", "Versículo"]), P("louvor", "Quem vai cantar?", ["louvor", "Louvor"]), P("f_louvor", "Tem foto do louvor?", ["f_louvor", "Louvor", "foto"]), P("especial", "Vai ter algo especial?", ["especial", "Algo especial", "area"], "Ex.: Santa Ceia, batismo, convidado.")],
   "Arte para divulgação": [P("titulo", "Qual é o nome do evento?", ["titulo", "Evento"]), DIA, LOCAL, P("texto", "O que não pode faltar na arte?", ["texto", "Texto na arte", "area"], "Escreva do seu jeito, a mídia organiza."), FOTO_REF],
   "Cobertura fotográfica": [P("titulo", "O que vamos registrar?", ["titulo", "Evento"]), DIA, LOCAL, P("entrega", "Você quer foto ou vídeo?", ["entrega", "Registro", "op", ["Só fotos", "Só vídeo", "Os dois"]]), P("momentos", "Que momento não pode faltar?", ["momentos", "Não pode faltar", "area"])],
+  "Cartaz de programação": [P("titulo", "Qual programação será divulgada?", ["titulo", "Programação"]), DIA, LOCAL, P("itens", "Quais cultos ou atividades precisam aparecer?", ["itens", "Programação", "area"]), P("texto", "Alguma informação que não pode faltar?", ["texto", "Informações", "area"]), FOTO_REF],
+  "Registro de evento": [P("titulo", "Qual evento será registrado?", ["titulo", "Evento"]), DIA, LOCAL, P("entrega", "O que precisa ser registrado?", ["entrega", "Entrega", "op", ["Fotos", "Vídeos", "Fotos e vídeos"]]), P("momentos", "Quais momentos são indispensáveis?", ["momentos", "Momentos importantes", "area"])],
+  "Edição de vídeo": [P("titulo", "Qual vídeo precisa ser editado?", ["titulo", "Vídeo"]), P("link", "Onde estão os arquivos?", ["link", "Link dos arquivos", "url"], "Cole um link do Drive ou de outra plataforma."), P("estilo", "Como deve ficar a edição?", ["estilo", "Estilo e orientações", "area"]), P("prazo", "Quando precisa ficar pronto?", ["prazo", "Prazo", "date"])],
   "Outros": [P("titulo", "Do que você precisa?", ["titulo", "Pedido"], "Em poucas palavras."), P("explique", "Conte para a gente", ["explique", "Explicação", "area"]), P("link", "Tem algum link?", ["link", "Link", "url"], "Ex.: vídeo no Drive ou YouTube. Se não tiver, pule.")]
 };
 const DIRETOS = ["titulo", "data", "hora", "local", "texto", "link"];

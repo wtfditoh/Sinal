@@ -87,7 +87,9 @@ async function carregarSolicitacaoEvento(id) {
     const data = p.data?.toDate ? p.data.toDate() : null;
     const iso = data ? `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,"0")}-${String(data.getDate()).padStart(2,"0")}` : "";
     const set = (id, value) => { const el = document.getElementById(id); if (el && value != null) el.value = value; };
-    set("eventoNome", p.titulo || ""); set("eventoData", iso); set("eventoHorario", p.hora || ""); set("eventoLocal", p.local || ""); set("eventoDescricao", p.detalhes || "");
+    set("eventoNome", p.titulo || ""); set("eventoData", iso); set("eventoHorario", p.hora || ""); set("eventoLocal", p.local || "");
+    const complemento = [p.categoria && `Tipo: ${p.categoria}`, p.tema && `Tema: ${p.tema}`, p.versiculo && `Versículo: ${p.versiculo}`, p.publico && `Público-alvo: ${p.publico}`, p.estimativa && `Participantes estimados: ${p.estimativa}`, p.dataFim && `Data de término: ${p.dataFim}`, p.necessidades?.length && `Necessidades: ${p.necessidades.join(", ")}`, p.detalhes].filter(Boolean).join("\n\n");
+    set("eventoDescricao", complemento);
     if (aviso) { aviso.hidden = false; aviso.innerHTML = `<b>Solicitação de ${escapeHtml(p.departamentoNome || p.dep || "departamento")}</b><span>Os dados básicos foram preenchidos a partir do pedido de ${escapeHtml(p.autorNome || "liderança")}. Complete a capa, inscrições e demais detalhes antes de publicar.</span>`; }
     history.replaceState(history.state, "", `/admin.html?secao=eventos&solicitacaoEvento=${encodeURIComponent(id)}`);
   } catch (e) {

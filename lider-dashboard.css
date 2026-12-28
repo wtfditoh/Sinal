@@ -83,3 +83,8 @@ body.lider-app .dp-btn:not(.sec,.claro,.contorno,.perigo,.verde),body.lider-app 
 #dock .nav-item.active .notif-dot{right:calc(50% - 20px)}
 .lid-fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lid-fotos figure{margin:0;display:grid;gap:6px;justify-items:stretch}
 .lid-fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}.lid-fotos .leader-download-button{justify-content:center}
+
+/* Solicitação de evento: seleção de necessidades */
+.leader-event-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.leader-event-checks label{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--line,rgba(127,127,127,.2));border-radius:12px;background:var(--card,transparent);font-size:.88rem}.leader-event-checks input{accent-color:var(--cor,#5b3df5);width:17px;height:17px;flex:none}@media(max-width:440px){.leader-event-checks{grid-template-columns:1fr}}
+
+.leader-material-search{margin:0 0 12px}.leader-material-search input{width:100%}

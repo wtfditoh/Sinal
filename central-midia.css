@@ -121,3 +121,6 @@ body.central .cm-tabs button.on{background:var(--card);color:var(--violet);box-s
 .central .cm-pedido b{font-size:1.05rem}
 .central .cm-grupo{font-size:1.15rem;font-weight:800;margin-top:18px}
 .central #selDep{min-height:52px;border-radius:99px;padding:0 18px}
+
+/* Busca e carregamento progressivo */
+.cm-search-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(180px,1fr);gap:12px;margin:14px 0}.cm-search-row .dp-campo{margin:0}.cm-search-row input,.cm-search-row select{width:100%}@media(max-width:560px){.cm-search-row{grid-template-columns:1fr;gap:8px}}
