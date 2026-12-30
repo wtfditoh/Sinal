@@ -244,18 +244,17 @@ const botaoNovo = (acao, texto) => `<button type="button" class="leader-text-but
 const contador = (n) => `<span class="leader-count">${n}</span>`;
 
 function telaInicio() {
-  const ultimo = pedidos.find((p) => !p.arquivado && !p.cancelado), n = (g) => pedidos.filter(GRUPOS[g]).length;
+  const ultimo = pedidos.find((p) => !p.arquivado && !p.cancelado);
   const cardAvisos = suportaAvisos() && Notification.permission === "default" && !(ios && !app.instalado)
     ? `<div class="dp-card"><h2>Quer ser avisado?</h2><p>A gente avisa no celular quando a Mídia responder ou terminar o seu pedido.</p><button class="dp-btn sec" data-acao="avisos" style="margin-top:12px">Ativar avisos</button></div>` : "";
-  $("#hero").innerHTML = `<section class="lid-capa">${logoDep(dep, "grande")}<small>${esc(dep.nome)} · ${papel()}</small><h1>A paz do Senhor, ${esc(primeiroNome(u.nome) || "líder")}!</h1><button class="dp-btn claro" data-ir="novo">＋ Pedir à Mídia</button></section>`;
-  $("#vista").innerHTML = `${cardAvisos}
-    ${proximoCulto ? cardCulto(proximoCulto, true) : `<div class="leader-soft-empty">Nenhum próximo culto do departamento cadastrado. Quando a Mídia cadastrar, ele aparece aqui.</div>`}
-    ${pedidos.length ? `<div class="lid-nums">${["esperando", "andamento", "concluidos"].map((g) => `<button class="dp-num" data-filtro="${g}"><b>${n(g)}</b><span>${NOME_FILTRO[g]}</span></button>`).join("")}</div>` : ""}
-    ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : `<div class="dp-vazio dp-card"><b>Nenhum pedido ainda</b><p>Peça uma arte, uma cobertura de fotos ou um vídeo.</p><button class="dp-btn" data-ir="novo">Fazer o primeiro pedido</button></div>`}
-    ${cardAniversarios(membros)}
-    ${cultosPassados.length ? painel("Fotos dos cultos", "", `<div>${cultosPassados.map((c) => `<button type="button" class="leader-program-row leader-click-row" data-fotos="${esc(c.id)}">${blocoData(c.data)}<span class="leader-program-copy"><b>${esc(nomeCulto(c))}</b><small>Ver fotos</small></span>${svgIcon("chevron", 17)}</button>`).join("")}</div>`) : ""}
-    ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.slice(0, 3).map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Cadastre ensaios, reuniões e ações do departamento.</div>`)}
-    ${comunicados.length ? `<section class="leader-inline-section"><div class="leader-inline-heading"><h2>Comunicados</h2><button data-ir="rotina">Ver todos</button></div>${comunicados.slice(0, 2).map(cardComunicado).join("")}</section>` : ""}`;
+  $("#hero").innerHTML = `<section class="lid-capa">${logoDep(dep, "grande")}<small>${esc(dep.nome)} · ${papel()}</small><h1>A paz do Senhor, ${esc(primeiroNome(u.nome) || "líder")}!</h1><button class="dp-btn claro" data-ir="novo">＋ Pedir arte, foto ou vídeo</button></section>`;
+  const atalho = (attr, icone, titulo, texto) => `<button type="button" class="lid-atalho" ${attr}>${svgIcon(icone, 26)}<span><b>${titulo}</b><small>${texto}</small></span>${svgIcon("chevron", 20)}</button>`;
+  $("#vista").innerHTML = `${atalho('data-ir="pedidos"', "file", "Ver meus pedidos", "Saber se já ficou pronto")}
+    ${atalho('data-acao="novo-comunicado"', "megaphone", "Escrever um aviso", "Recado para o departamento")}
+    ${atalho('data-ir="agenda"', "calendar", "Ver a agenda", "Cultos, ensaios e fotos")}
+    ${proximoCulto ? cardCulto(proximoCulto, true) : ""}
+    ${ultimo ? `<div class="dp-card"><h2>Seu último pedido</h2><div class="dp-lista" style="margin-top:12px">${itemPedido(ultimo)}</div>${etapas(ultimo)}</div>` : ""}
+    ${cardAvisos}`;
 }
 function telaPedidos() {
   const lista = pedidos.filter(GRUPOS[filtro] || GRUPOS.ativos);
@@ -290,16 +289,17 @@ function telaAgenda() {
   const equipes = escaladosCulto.length ? `<div>${escaladosCulto.map((x) => `<div class="leader-scale-row"><span class="leader-scale-icon">${svgIcon(/foto|câmera|camera|vídeo|video/i.test(x.funcao || "") ? "camera" : "users", 19)}</span><div><b>${esc(x.funcao || "Equipe de Mídia")}</b><small>${esc(x.pessoa || "A definir")}</small></div><span class="leader-scale-state ${confirmado(x) ? "ok" : x.status === "recusado" ? "nao" : ""}">${confirmado(x) ? "Confirmado" : x.status === "recusado" ? "Não poderá" : "Aguardando"}</span></div>`).join("")}</div>` : `<div class="leader-soft-empty">A equipe de Mídia ainda não foi escalada para este culto.</div>`;
   $("#hero").innerHTML = cabecalho("Agenda", "Próximo culto, equipe da Mídia e atividades");
   $("#vista").innerHTML = `${proximoCulto ? `${cardCulto(proximoCulto)}${painel("Quem estará servindo", contador(escaladosCulto.length), equipes)}` : `<div class="leader-soft-empty">Quando a Mídia cadastrar um culto de ${esc(dep.nome)}, ele aparece aqui.</div>`}
-  ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Nenhuma atividade futura. Adicione ensaios, reuniões e outras datas.</div>`)}`;
+  ${painel("Próximas atividades", botaoNovo("nova-programacao", "Adicionar"), programacoes.length ? `<div>${programacoes.map(linhaAtividade).join("")}</div>` : `<div class="leader-soft-empty">Nenhuma atividade futura. Adicione ensaios, reuniões e outras datas.</div>`)}
+  ${cultosPassados.length ? painel("Fotos dos cultos", "", `<div>${cultosPassados.map((c) => `<button type="button" class="leader-program-row leader-click-row" data-fotos="${esc(c.id)}">${blocoData(c.data)}<span class="leader-program-copy"><b>${esc(nomeCulto(c))}</b><small>Ver fotos</small></span>${svgIcon("chevron", 17)}</button>`).join("")}</div>`) : ""}`;
 }
 function telaRotina() {
   const materiais = pedidos.filter((p) => /^https?:\/\//.test(p.material || "") && !p.arquivado && !p.cancelado && (!buscaMateriais || `${p.titulo} ${p.tipo}`.toLowerCase().includes(buscaMateriais.toLowerCase()))).sort((a,b)=>(b.atualizadoEm?.seconds||b.criadoEm?.seconds||0)-(a.atualizadoEm?.seconds||a.criadoEm?.seconds||0));
   const situacao = { novo: "Recebido pela Mídia", em_analise: "Em análise", criado: "Evento criado", recusado: "Não aprovado" };
-  $("#hero").innerHTML = cabecalho("Rotina", "Avisos, eventos e materiais do departamento");
+  $("#hero").innerHTML = cabecalho("Avisos", "Recados, eventos e materiais prontos");
   $("#vista").innerHTML = `<div class="leader-action-grid">
-    <button type="button" data-acao="novo-comunicado"><span>${svgIcon("megaphone", 21)}</span><b>Publicar comunicado</b></button>
-    <button type="button" data-acao="nova-programacao"><span>${svgIcon("calendar", 21)}</span><b>Cadastrar programação</b></button>
-    <button type="button" data-acao="novo-evento"><span>${svgIcon("ticket", 21)}</span><b>Solicitar evento</b></button>
+    <button type="button" data-acao="novo-comunicado"><span>${svgIcon("megaphone", 21)}</span><b>Escrever um aviso</b></button>
+    <button type="button" data-acao="nova-programacao"><span>${svgIcon("calendar", 21)}</span><b>Marcar ensaio ou reunião</b></button>
+    <button type="button" data-acao="novo-evento"><span>${svgIcon("ticket", 21)}</span><b>Pedir um evento</b></button>
   </div>
   ${painel("Comunicados", contador(comunicados.length), comunicados.length ? comunicados.map(cardComunicado).join("") : `<div class="leader-soft-empty">Publique o primeiro aviso para a equipe.</div>`)}
   ${painel("Pedidos de evento", contador(pedidoEventoDep.filter((x)=>!x.arquivado).length), pedidoEventoDep.length ? `<div>${pedidoEventoDep.filter((x)=>!x.arquivado).slice(0,eventosVisiveis).map((x) => `<button type="button" class="leader-program-row leader-click-row" data-pedido-evento="${esc(x.id)}"><span class="leader-event-icon">${svgIcon("ticket", 18)}</span><span class="leader-program-copy"><b>${esc(x.titulo)}</b><small>${dataBonita(x.data)} · ${situacao[x.status] || "Recebido"}</small></span>${svgIcon("chevron", 17)}</button>`).join("")}${pedidoEventoDep.filter((x)=>!x.arquivado).length>eventosVisiveis?`<button class="dp-btn sec" data-acao="mais-eventos">Ver mais solicitações</button>`:""}</div>` : `<div class="leader-soft-empty">O andamento das solicitações de evento aparece aqui.</div>`)}
@@ -315,13 +315,15 @@ function abrirFormularioRotina(tipo, item = null) {
       ? `<label class="dp-campo"><span>Nome do evento</span><input name="titulo" maxlength="100" required value="${esc(item?.titulo || "")}" placeholder="Ex.: Congresso de Jovens"></label>
         <label class="dp-campo"><span>Tipo de evento</span><select name="categoria" required><option value="">Selecione</option>${["Congresso","Conferência","Retiro","Encontro","Culto especial","Campanha","Seminário","Outro"].map(v=>`<option ${item?.categoria===v?"selected":""}>${v}</option>`).join("")}</select></label>
         <div class="dp-dois"><label class="dp-campo"><span>Início</span><input name="data" type="date" required min="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}" value="${dataAtual}"></label><label class="dp-campo"><span>Horário</span><input name="hora" type="time" value="${esc(item?.hora || "")}"></label></div>
-        <label class="dp-campo"><span>Data de término (se houver)</span><input name="dataFim" type="date" value="${item?.dataFim || ""}"></label>
         <label class="dp-campo"><span>Local</span><input name="local" maxlength="120" value="${esc(item?.local || "")}" placeholder="Local do evento"></label>
+        <label class="dp-campo"><span>O que o evento precisa?</span><div class="leader-event-checks">${["Divulgação e artes","Inscrições pelo SINAL","Controle de vagas","Pagamento/Pix","Camisas ou produtos","Cobertura de fotos","Cobertura de vídeo"].map(v=>`<label><input type="checkbox" name="necessidades" value="${v}" ${(item?.necessidades||[]).includes(v)?"checked":""}><span>${v}</span></label>`).join("")}</div></label>
+        <label class="dp-campo"><span>Detalhes e orientações para a Mídia</span><textarea name="detalhes" maxlength="2000" placeholder="Conte o que a equipe precisa saber para avaliar e organizar o evento...">${esc(item?.detalhes || "")}</textarea></label>
+        <details class="lid-mais" ${edicao ? "open" : ""}><summary>Mais informações (se quiser)</summary>
+        <label class="dp-campo"><span>Data de término (se houver)</span><input name="dataFim" type="date" value="${item?.dataFim || ""}"></label>
         <div class="dp-dois"><label class="dp-campo"><span>Tema</span><input name="tema" maxlength="160" value="${esc(item?.tema || "")}"></label><label class="dp-campo"><span>Versículo</span><input name="versiculo" maxlength="120" value="${esc(item?.versiculo || "")}"></label></div>
         <label class="dp-campo"><span>Público-alvo</span><input name="publico" maxlength="120" value="${esc(item?.publico || "")}" placeholder="Ex.: Jovens, famílias, igreja toda"></label>
         <label class="dp-campo"><span>Previsão de participantes</span><input name="estimativa" type="number" min="1" max="10000" value="${esc(item?.estimativa || "")}"></label>
-        <label class="dp-campo"><span>O que o evento precisa?</span><div class="leader-event-checks">${["Divulgação e artes","Inscrições pelo SINAL","Controle de vagas","Pagamento/Pix","Camisas ou produtos","Cobertura de fotos","Cobertura de vídeo"].map(v=>`<label><input type="checkbox" name="necessidades" value="${v}" ${(item?.necessidades||[]).includes(v)?"checked":""}><span>${v}</span></label>`).join("")}</div></label>
-        <label class="dp-campo"><span>Detalhes e orientações para a Mídia</span><textarea name="detalhes" maxlength="2000" placeholder="Conte o que a equipe precisa saber para avaliar e organizar o evento...">${esc(item?.detalhes || "")}</textarea></label>`
+        </details>`
       : `<label class="dp-campo"><span>Nome da programação</span><input name="titulo" maxlength="100" required value="${esc(item?.titulo || "")}" placeholder="Ex.: Ensaio de jovens"></label><label class="dp-campo"><span>Data</span><input name="data" type="date" required min="${new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10)}" value="${dataAtual}"></label><div class="dp-dois"><label class="dp-campo"><span>Horário</span><input name="hora" type="time" value="${esc(item?.hora || "")}"></label><label class="dp-campo"><span>Local</span><input name="local" maxlength="120" value="${esc(item?.local || "")}" placeholder="Local da programação"></label></div><label class="dp-campo"><span>Detalhes</span><textarea name="detalhes" maxlength="1200" placeholder="Descreva as informações importantes...">${esc(item?.detalhes || "")}</textarea></label>`;
   const visibilidade = evento ? "" : `<label class="leader-visibility"><input type="checkbox" name="publicado" ${item?.publicado === true ? "checked" : ""}><span><b>Mostrar no link público do departamento</b><small>Se desmarcado, só a liderança e a Mídia verão este conteúdo.</small></span></label>`;
   const intro = evento ? "O pedido será enviado à Central da Mídia. A equipe vai analisar e, se aprovado, abrirá o cadastro do evento já preenchido no SINAL." : comunicado ? "O comunicado fica disponível para a liderança e para a Mídia. Você escolhe se ele também aparece no link público." : "A programação fica na agenda interna do departamento e na Central da Mídia. Você escolhe se ela também aparece no link público.";
@@ -381,6 +383,7 @@ function telaDepto() {
   $("#hero").innerHTML = cabecalho("Meu departamento", "Link, avisos e sua conta");
   $("#vista").innerHTML = `
     <div class="dp-card lid-identidade">${logoDep(dep, "grande")}<h2>${esc(dep.nome)}</h2><p>${[dep.lider && `Líder: ${dep.lider}`, dep.vice && `Vice: ${dep.vice}`].filter(Boolean).map(esc).join(" · ") || "Departamento"}</p></div>
+    ${cardAniversarios(membros)}
     ${painelMembros(membros)}
     <div class="dp-card"><h2>🔗 Link do departamento</h2><p>Quem tiver esse link consegue mandar pedidos para a Mídia em nome do seu departamento. Compartilhe só com a sua equipe.</p><div class="dp-campo" style="margin:12px 0 0"><input readonly value="${esc(linkDep())}" aria-label="Link do departamento"></div><div class="dp-acoes"><button class="dp-btn sec" data-acao="copiar">Copiar link</button><button class="dp-btn verde" data-acao="zap-link">Enviar no WhatsApp</button></div></div>
     <div class="dp-card"><h2>Ajustes</h2>

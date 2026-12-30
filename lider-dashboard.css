@@ -104,3 +104,18 @@ body.lider-app .dp-btn:not(.sec,.claro,.contorno,.perigo,.verde),body.lider-app 
 #app .lid-capa{background:transparent;isolation:isolate}
 #app .lid-capa>.ft{position:absolute;inset:0;z-index:0;pointer-events:none}
 #app .lid-capa>*:not(.ft){position:relative;z-index:1}
+
+/* Modo fácil: nomes sempre visíveis no menu, atalhos grandes e letras maiores. */
+body.lider-app #dock .nav-item,body.lider-app #dock .nav-item.active{flex:1 1 0;flex-direction:column;justify-content:center;gap:3px;height:60px}
+body.lider-app #dock .nav-label{max-width:none;margin:0;opacity:1;font-size:12px}
+body.lider-app #dock .notif-dot{right:14px}
+.lid-atalho{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:var(--shadow);color:inherit;text-align:left}
+.lid-atalho>svg{flex:none;color:var(--violet)}
+.lid-atalho span{flex:1;display:grid;gap:3px}
+.lid-atalho b{font-size:1.15rem}
+.lid-atalho small{font-size:.95rem;color:var(--dim)}
+.lid-capa .dp-btn{min-height:58px;font-size:1.1rem}
+#app .leader-program-copy b,#app .leader-scale-row b,#app .leader-library-row b,#app .lid-culto-txt b{font-size:1.1rem}
+#app .leader-program-copy small,#app .leader-scale-row small,#app .leader-library-row small,#app .lid-culto-txt small,#app .lid-equipe,#app .lid-titulo p{font-size:.92rem}
+#app .leader-text-button,#app .leader-inline-heading button{min-height:44px;font-size:.95rem}
+.lid-mais summary{min-height:44px;padding:12px 0;font-weight:800;color:var(--violet);cursor:pointer}
